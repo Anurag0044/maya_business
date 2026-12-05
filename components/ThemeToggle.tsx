@@ -44,13 +44,13 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
   }, [handleToggle]);
 
   return (
-    <div className={`relative inline-flex items-center ${className}`}>
+    <div data-theme-own-transition className={`relative inline-flex items-center ${className}`}>
       <button
         type="button"
         onClick={handleToggle}
         aria-label={isDay ? "Switch to Night mode" : "Switch to Day mode"}
         title={isDay ? "Switch to Night mode (T)" : "Switch to Day mode (T)"}
-        className={`group relative w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full flex items-center justify-center cursor-pointer select-none outline-none transition-all duration-200 active:scale-95 focus-visible:ring-1 focus-visible:ring-white/40 ${
+        className={`group relative w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full flex items-center justify-center cursor-pointer select-none outline-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 focus-visible:ring-1 focus-visible:ring-white/40 ${
           isDay
             ? "bg-[#141720] hover:bg-[#1c202c] border border-[#2b3140] hover:border-[#424c60] text-white"
             : "bg-[#0b0d11] hover:bg-[#13161e] border border-[#1e232f] hover:border-[#333c4e] text-[#f3f4f6]"
@@ -61,7 +61,7 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
           <svg
             viewBox="0 0 24 24"
             fill="none"
-            className={`w-full h-full transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${
+            className={`w-full h-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity ${
               isDay
                 ? "opacity-0 scale-75 rotate-45 pointer-events-none absolute"
                 : "opacity-100 scale-100 rotate-0"
@@ -96,7 +96,7 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
             stroke="currentColor"
             strokeWidth="1.85"
             strokeLinecap="round"
-            className={`w-full h-full transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${
+            className={`w-full h-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity ${
               isDay
                 ? "opacity-100 scale-100 rotate-0"
                 : "opacity-0 scale-75 -rotate-45 pointer-events-none absolute"

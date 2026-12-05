@@ -2,6 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
+import { List } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import MayaReceptionistVisualizer from "./MayaReceptionistVisualizer";
 import MayaWordmark from "./MayaWordmark";
@@ -19,29 +20,15 @@ export default function MayaReceptionist() {
         }`}
     >
       {/* ========================================================================= */}
-      {/* SEAMLESS AMBIENT HORIZON BLEND (Zero middle lines, tight optical focus)   */}
+      {/* ARCHITECTURAL HERO-TO-SECTION SEPARATOR                                   */}
       {/* ========================================================================= */}
-      <div className="absolute top-0 inset-x-0 pointer-events-none select-none z-20 overflow-hidden">
-        {/* Compact, Narrow Ambient Horizon Glint (narrow width, zero harsh line) */}
-        <div
-          className="w-full h-8 sm:h-9 pointer-events-none"
-          style={{
-            background: isDark
-              ? "radial-gradient(ellipse 20% 100% at 50% 0%, rgba(255, 255, 255, 0.02) 0%, transparent 100%)"
-              : "linear-gradient(180deg, #060709 0%, rgba(6, 7, 9, 0.45) 40%, rgba(255, 255, 255, 0.7) 85%, #ffffff 100%)",
-          }}
-        />
-      </div>
-
-      {/* Subtle Background Radial Light Diffuser (tightly focused, low noise) */}
       <div
-        className="absolute top-0 inset-x-0 h-40 pointer-events-none opacity-30 transition-opacity duration-300"
-        style={{
-          background: isDark
-            ? "radial-gradient(ellipse 24% 60% at 50% 0%, rgba(30, 41, 59, 0.25) 0%, transparent 100%)"
-            : "radial-gradient(ellipse 35% 60% at 50% 0%, rgba(241, 245, 249, 0.8) 0%, transparent 100%)",
-        }}
-      />
+        className="absolute top-0 inset-x-0 pointer-events-none select-none z-20"
+        aria-hidden="true"
+      >
+        <div className="w-full h-px hero-separator-hairline" />
+        <div className="w-full h-16 sm:h-20 hero-separator-wash" />
+      </div>
 
       <div className="relative max-w-7xl mx-auto px-6 sm:px-10 lg:px-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
@@ -56,8 +43,8 @@ export default function MayaReceptionist() {
             className="lg:col-span-5 flex flex-col justify-center"
           >
             {/* Eyebrow: Minimalist Architectural Light Sweep */}
-            <div className="mb-2 sm:mb-2.5">
-              <span className="text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.24em] inline-block animate-luxury-shimmer select-none">
+            <div className="mb-2.5 sm:mb-3">
+              <span className="text-[11.5px] sm:text-[12.5px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-luxury-shimmer select-none">
                 INTRODUCING
               </span>
             </div>
@@ -91,8 +78,8 @@ export default function MayaReceptionist() {
               appointments, and keeps your business moving — 24/7.
             </p>
 
-            {/* CTA Button matching Agent window discipline */}
-            <div className="flex items-center my-5 sm:my-6">
+            {/* CTA Buttons matching Agent window discipline */}
+            <div className="flex flex-wrap items-center gap-3 sm:gap-3.5 my-5 sm:my-6">
               <a
                 href="#action"
                 className={`group inline-flex items-center gap-2 px-5 py-2 sm:px-5.5 sm:py-2.5 rounded-full font-medium text-[12.5px] active:scale-[0.98] transition-all duration-300 shadow-sm ${
@@ -105,6 +92,22 @@ export default function MayaReceptionist() {
                 <span className="text-[12.5px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
                   →
                 </span>
+              </a>
+
+              <a
+                href="#maya-agent-showcase"
+                className={`group inline-flex items-center gap-2 px-5 py-2 sm:px-5.5 sm:py-2.5 rounded-full font-medium text-[12.5px] border active:scale-[0.98] transition-all duration-300 ${
+                  isDark
+                    ? "border-white/15 bg-white/[0.04] text-white hover:border-white/30 hover:bg-white/[0.08]"
+                    : "border-slate-300/90 bg-slate-100/75 text-[#0B0F17] hover:border-slate-400 hover:bg-slate-200/70"
+                }`}
+              >
+                <span>See details</span>
+                <List
+                  className="w-3.5 h-3.5 opacity-80 transition-opacity duration-200 group-hover:opacity-100"
+                  strokeWidth={1.65}
+                  aria-hidden="true"
+                />
               </a>
             </div>
           </motion.div>

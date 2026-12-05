@@ -11,7 +11,14 @@ const getApiOrigin = () => {
 };
 
 const apiOrigin = getApiOrigin();
-const connectSrc = ["'self'", "http://localhost:8000", "https:", "wss:", apiOrigin]
+const isDev = process.env.NODE_ENV === "development";
+const connectSrc = [
+  "'self'",
+  isDev ? "http://localhost:8000" : "",
+  "https:",
+  "wss:",
+  apiOrigin,
+]
   .filter(Boolean)
   .join(" ");
 

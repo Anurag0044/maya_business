@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { BackendUser } from "@/components/workspace/types";
-import { apiClient } from "@/lib/api";
+import { apiClient, isApiConfigured } from "@/lib/api";
 import { clearSession } from "@/app/actions/auth";
 
 interface AuthContextType {
@@ -34,6 +34,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   const login = async (access_token?: string, refresh_token?: string) => {
+    if (!isApiConfigured) {
+      setUser(DEFAULT_MOCK_USER);
+      return;
+    }
+
     try {
       const response = await apiClient.get("/auth/me");
       setUser(response?.data || response || DEFAULT_MOCK_USER);
@@ -56,6 +61,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let isMounted = true;
 
     const verifySession = async () => {
+      if (!isApiConfigured) {
+        if (isMounted) {
+          setUser(DEFAULT_MOCK_USER);
+          setIsLoading(false);
+        }
+        return;
+      }
+
       try {
         const response = await apiClient.get("/auth/me");
         if (!isMounted) return;

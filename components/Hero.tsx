@@ -37,9 +37,9 @@ export default function Hero() {
       animate={isPageReady ? "visible" : "hidden"}
       className="flex flex-col justify-center max-w-xl z-10 select-none"
     >
-      {/* Eyebrow: Minimalist Architectural Light Sweep */}
-      <motion.div variants={itemVariants} className="mb-2 sm:mb-2.5">
-        <span className="text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.24em] inline-block animate-luxury-shimmer select-none">
+      {/* Eyebrow: Specular Shiny Text Sweep */}
+      <motion.div variants={itemVariants} className="mb-2.5 sm:mb-3">
+        <span className="text-[11.5px] sm:text-[12.5px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-shiny-text select-none">
           Operate Business with MΛYΛ
         </span>
       </motion.div>

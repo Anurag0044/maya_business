@@ -143,8 +143,11 @@ export default function BackgroundVideo() {
       setNightZIndex(10);
       setNightOpacity(1);
 
-      const frame = requestAnimationFrame(() => {
-        setDayOpacity(1);
+      let frame2 = 0;
+      const frame1 = requestAnimationFrame(() => {
+        frame2 = requestAnimationFrame(() => {
+          setDayOpacity(1);
+        });
       });
 
       settleTimerRef.current = setTimeout(() => {
@@ -153,10 +156,11 @@ export default function BackgroundVideo() {
         if (nightVideoRef.current && !nightVideoRef.current.paused) {
           nightVideoRef.current.pause();
         }
-      }, 1250);
+      }, 950);
 
       return () => {
-        cancelAnimationFrame(frame);
+        cancelAnimationFrame(frame1);
+        cancelAnimationFrame(frame2);
       };
     } else {
       // Transitioning to NIGHT:
@@ -164,8 +168,11 @@ export default function BackgroundVideo() {
       setDayZIndex(10);
       setDayOpacity(1);
 
-      const frame = requestAnimationFrame(() => {
-        setNightOpacity(1);
+      let frame2 = 0;
+      const frame1 = requestAnimationFrame(() => {
+        frame2 = requestAnimationFrame(() => {
+          setNightOpacity(1);
+        });
       });
 
       settleTimerRef.current = setTimeout(() => {
@@ -174,10 +181,11 @@ export default function BackgroundVideo() {
         if (dayVideoRef.current && !dayVideoRef.current.paused) {
           dayVideoRef.current.pause();
         }
-      }, 1250);
+      }, 950);
 
       return () => {
-        cancelAnimationFrame(frame);
+        cancelAnimationFrame(frame1);
+        cancelAnimationFrame(frame2);
       };
     }
   }, [isLight, syncPlaybackTime, safePlay]);
@@ -243,6 +251,7 @@ export default function BackgroundVideo() {
 
   return (
     <div
+      data-theme-own-transition
       className="absolute inset-0 pointer-events-none z-0 overflow-hidden select-none bg-[#060709]"
       style={{
         contain: "strict",
@@ -261,7 +270,7 @@ export default function BackgroundVideo() {
         style={{
           opacity: nightOpacity,
           zIndex: nightZIndex - 1,
-          transition: "opacity 1200ms cubic-bezier(0.25, 0.1, 0.25, 1.0)",
+          transition: "opacity 900ms cubic-bezier(0.22, 1, 0.36, 1)",
           willChange: "opacity",
           transform: "translate3d(0, 0, 0)",
           backfaceVisibility: "hidden",
@@ -279,7 +288,7 @@ export default function BackgroundVideo() {
         style={{
           opacity: dayOpacity,
           zIndex: dayZIndex - 1,
-          transition: "opacity 1200ms cubic-bezier(0.25, 0.1, 0.25, 1.0)",
+          transition: "opacity 900ms cubic-bezier(0.22, 1, 0.36, 1)",
           willChange: "opacity",
           transform: "translate3d(0, 0, 0)",
           backfaceVisibility: "hidden",
@@ -297,7 +306,7 @@ export default function BackgroundVideo() {
         loop
         muted
         playsInline
-        preload={isLight ? "metadata" : "auto"}
+        preload="auto"
         poster="/videos/night_poster.webp"
         onPlaying={() => setNightVideoReady(true)}
         onLoadedData={() => setNightVideoReady(true)}
@@ -327,7 +336,7 @@ export default function BackgroundVideo() {
         style={{
           opacity: nightVideoReady ? nightOpacity : 0,
           zIndex: nightZIndex,
-          transition: "opacity 1200ms cubic-bezier(0.25, 0.1, 0.25, 1.0)",
+          transition: "opacity 900ms cubic-bezier(0.22, 1, 0.36, 1)",
           willChange: "opacity",
           transform: "translate3d(0, 0, 0)",
           backfaceVisibility: "hidden",
@@ -345,7 +354,7 @@ export default function BackgroundVideo() {
         loop
         muted
         playsInline
-        preload={isLight ? "auto" : "metadata"}
+        preload="auto"
         poster="/videos/day_poster.webp"
         onPlaying={() => setDayVideoReady(true)}
         onLoadedData={() => setDayVideoReady(true)}
@@ -375,7 +384,7 @@ export default function BackgroundVideo() {
         style={{
           opacity: dayVideoReady ? dayOpacity : 0,
           zIndex: dayZIndex,
-          transition: "opacity 1200ms cubic-bezier(0.25, 0.1, 0.25, 1.0)",
+          transition: "opacity 900ms cubic-bezier(0.22, 1, 0.36, 1)",
           willChange: "opacity",
           transform: "translate3d(0, 0, 0)",
           backfaceVisibility: "hidden",
@@ -394,7 +403,7 @@ export default function BackgroundVideo() {
         className="absolute inset-0 mix-blend-screen pointer-events-none z-25"
         style={{
           opacity: isLight ? 0 : 1,
-          transition: "opacity 1200ms cubic-bezier(0.25, 0.1, 0.25, 1.0)",
+          transition: "opacity 900ms cubic-bezier(0.22, 1, 0.36, 1)",
           background: `
             radial-gradient(ellipse 55% 45% at 48% 36%, rgba(245, 158, 11, 0.055) 0%, rgba(217, 119, 6, 0.02) 45%, transparent 75%),
             radial-gradient(ellipse 45% 30% at 75% 84%, rgba(245, 158, 11, 0.04) 0%, rgba(180, 83, 9, 0.015) 45%, transparent 70%)
@@ -407,7 +416,7 @@ export default function BackgroundVideo() {
         className="absolute inset-0 mix-blend-screen pointer-events-none z-25"
         style={{
           opacity: isLight ? 1 : 0,
-          transition: "opacity 1200ms cubic-bezier(0.25, 0.1, 0.25, 1.0)",
+          transition: "opacity 900ms cubic-bezier(0.22, 1, 0.36, 1)",
           background: `
             radial-gradient(ellipse 65% 55% at 68% 38%, rgba(186, 230, 253, 0.07) 0%, rgba(147, 197, 253, 0.025) 45%, transparent 75%),
             radial-gradient(ellipse 50% 35% at 82% 72%, rgba(255, 255, 255, 0.03) 0%, transparent 65%)

@@ -51,7 +51,7 @@ export default function MayaAgentShowcase() {
           >
             {/* Eyebrow: Minimalist Architectural Light Sweep */}
             <div className="mb-2.5 sm:mb-3">
-              <span className="text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.24em] inline-block animate-luxury-shimmer select-none">
+              <span className="text-[11.5px] sm:text-[12.5px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-luxury-shimmer select-none">
                 MEET MAYA AGENT
               </span>
             </div>

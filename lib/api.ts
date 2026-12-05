@@ -1,4 +1,10 @@
-export const NEXT_PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim() || "";
+const isDev = process.env.NODE_ENV === "development";
+
+export const NEXT_PUBLIC_API_URL =
+  configuredApiUrl || (isDev ? "http://localhost:8000/api/v1" : "");
+
+export const isApiConfigured = Boolean(NEXT_PUBLIC_API_URL);
 
 class ApiClient {
   private baseUrl: string;
@@ -8,6 +14,9 @@ class ApiClient {
   }
 
   private async fetchWithAuth(endpoint: string, options: RequestInit = {}): Promise<any> {
+    if (!this.baseUrl) {
+      throw new Error("API base URL is not configured");
+    }
     // Token is now handled via HttpOnly cookie; browser attaches it automatically
     const headers = new Headers(options.headers || {});
     if (options.method && ["POST", "PUT", "PATCH"].includes(options.method.toUpperCase())) {

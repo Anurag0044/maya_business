@@ -1,6 +1,102 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Mic } from "lucide-react";
+
+interface VoiceLanguage {
+  code: string;
+  name: string;
+  native: string;
+  greeting: string;
+  glyph: string;
+  accent: string;
+  primary: string;
+  secondary: string;
+}
+
+const VOICE_LANGUAGES: VoiceLanguage[] = [
+  {
+    code: "EN",
+    name: "English",
+    native: "English",
+    greeting: "Hello, how can I help your business today?",
+    glyph: "Aa",
+    accent: "rgba(56, 189, 248, 0.24)",
+    primary: "#38BDF8",
+    secondary: "#F59E0B",
+  },
+  {
+    code: "HI",
+    name: "Hindi",
+    native: "हिन्दी",
+    greeting: "नमस्ते, आज मैं आपकी क्या मदद कर सकती हूँ?",
+    glyph: "अ",
+    accent: "rgba(245, 158, 11, 0.24)",
+    primary: "#F59E0B",
+    secondary: "#38BDF8",
+  },
+  {
+    code: "MR",
+    name: "Marathi",
+    native: "मराठी",
+    greeting: "नमस्कार, मी तुम्हाला कशी मदत करू शकते?",
+    glyph: "म",
+    accent: "rgba(96, 165, 250, 0.24)",
+    primary: "#60A5FA",
+    secondary: "#FBBF24",
+  },
+  {
+    code: "TA",
+    name: "Tamil",
+    native: "தமிழ்",
+    greeting: "வணக்கம், இன்று நான் எப்படி உதவலாம்?",
+    glyph: "த",
+    accent: "rgba(45, 212, 191, 0.24)",
+    primary: "#2DD4BF",
+    secondary: "#F59E0B",
+  },
+  {
+    code: "TE",
+    name: "Telugu",
+    native: "తెలుగు",
+    greeting: "నమస్కారం, నేను మీకు ఎలా సహాయం చేయగలను?",
+    glyph: "తె",
+    accent: "rgba(129, 140, 248, 0.24)",
+    primary: "#818CF8",
+    secondary: "#38BDF8",
+  },
+  {
+    code: "BN",
+    name: "Bengali",
+    native: "বাংলা",
+    greeting: "নমস্কার, আজ আপনাকে কীভাবে সাহায্য করতে পারি?",
+    glyph: "অ",
+    accent: "rgba(251, 191, 36, 0.24)",
+    primary: "#FBBF24",
+    secondary: "#38BDF8",
+  },
+  {
+    code: "GU",
+    name: "Gujarati",
+    native: "ગુજરાતી",
+    greeting: "નમસ્તે, આજે હું તમને કેવી રીતે મદદ કરી શકું?",
+    glyph: "ગુ",
+    accent: "rgba(103, 232, 249, 0.24)",
+    primary: "#67E8F9",
+    secondary: "#60A5FA",
+  },
+  {
+    code: "KN",
+    name: "Kannada",
+    native: "ಕನ್ನಡ",
+    greeting: "ನಮಸ್ಕಾರ, ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?",
+    glyph: "ಕ",
+    accent: "rgba(251, 146, 60, 0.24)",
+    primary: "#FB923C",
+    secondary: "#60A5FA",
+  },
+];
 
 const VERTEX_SHADER = `
 attribute vec2 position;
@@ -438,6 +534,20 @@ export default function MayaReceptionistVisualizer() {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hasWebGL, setHasWebGL] = useState(true);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const shouldReduceMotion = useReducedMotion();
+  const rawUid = useId().replace(/:/g, "");
+  const outerGradId = `mini-blob-sapphire-${rawUid}`;
+  const innerGradId = `mini-blob-amber-${rawUid}`;
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % VOICE_LANGUAGES.length);
+    }, 3200);
+    return () => clearInterval(interval);
+  }, []);
+
+  const activeLang = VOICE_LANGUAGES[activeIndex];
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -594,24 +704,60 @@ export default function MayaReceptionistVisualizer() {
       ref={containerRef}
       className="relative w-full h-full flex items-center justify-center overflow-hidden bg-transparent pointer-events-none select-none"
     >
-      {/* Soft Ambient Radial Bloom behind the Canvas */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-25 blur-3xl"
+      {/* Reactive Apple-style Ambient Bloom synced to active voice language */}
+      <motion.div
+        className="absolute inset-0 pointer-events-none blur-3xl"
+        animate={{
+          opacity: shouldReduceMotion ? 0.25 : [0.22, 0.34, 0.22],
+        }}
+        transition={{
+          duration: 3.2,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
         style={{
-          background:
-            "radial-gradient(ellipse 65% 55% at 50% 50%, rgba(56, 189, 248, 0.14) 0%, rgba(245, 158, 11, 0.08) 45%, transparent 75%)",
+          background: `radial-gradient(ellipse 62% 52% at 50% 47%, ${activeLang.accent} 0%, rgba(56, 189, 248, 0.08) 45%, transparent 75%)`,
+          transition: "background 900ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       />
 
-      {/* Primary Hardware-Accelerated WebGL Canvas */}
+      {/* Top-left Apple-grade Multilingual Support Pill */}
+      <div className="absolute top-1 left-1 sm:top-2 sm:left-2 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B0E14]/75 backdrop-blur-xl border border-white/[0.09] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <Mic className="w-3 h-3 text-white/90 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+
+        <span className="text-[10.5px] sm:text-[11px] font-medium tracking-[0.04em] text-white/90 whitespace-nowrap">
+          Multilingual support
+        </span>
+      </div>
+
+      {/* Top-right Active Language Name Badge (complete text) */}
+      <div className="absolute top-1 right-1 sm:top-2 sm:right-2 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B0E14]/75 backdrop-blur-xl border border-white/[0.09] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={activeLang.code}
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4, filter: "blur(3px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, filter: "blur(3px)" }}
+            transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+            className="text-[10.5px] sm:text-[11px] font-medium tracking-[0.02em] text-white/90 whitespace-nowrap"
+          >
+            {activeLang.native}
+            {activeLang.native !== activeLang.name && (
+              <span className="text-neutral-400 font-normal"> · {activeLang.name}</span>
+            )}
+          </motion.span>
+        </AnimatePresence>
+      </div>
+
+      {/* Primary Hardware-Accelerated WebGL Canvas (slightly lifted above bottom caption) */}
       {hasWebGL ? (
         <canvas
           ref={canvasRef}
-          className="relative z-10 w-full h-full block pointer-events-none"
+          className="relative z-10 w-full h-full block pointer-events-none -translate-y-3 sm:-translate-y-4"
         />
       ) : (
         /* Graceful High-Resolution Glass Fallback if WebGL is disabled */
-        <div className="relative z-10 w-full h-full max-w-[270px] max-h-[270px] flex items-center justify-center">
+        <div className="relative z-10 w-full h-full max-w-[260px] max-h-[260px] flex items-center justify-center -translate-y-3 sm:-translate-y-4">
           <img
             src="/images/receptionist-gem-glass.webp"
             alt="MAYA Voice Visualizer"
@@ -619,6 +765,129 @@ export default function MayaReceptionistVisualizer() {
           />
         </div>
       )}
+
+      {/* Bottom-center Apple-style Frosted Voice Caption Bar */}
+      <div className="absolute bottom-1 sm:bottom-2 inset-x-2 sm:inset-x-4 z-20 flex justify-center">
+        <div className="max-w-full inline-flex items-center gap-2.5 sm:gap-3 px-3.5 py-2 sm:px-4.5 sm:py-2.5 rounded-2xl sm:rounded-full bg-[#0B0E14]/82 backdrop-blur-xl border border-white/[0.10] shadow-[0_12px_36px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.09)]">
+          {/* Mini 4-lobed spinning crystal blob replacing the bar equalizer */}
+          <div className="relative w-5 h-5 shrink-0 flex items-center justify-center" aria-hidden="true">
+            <div
+              className="absolute inset-0 rounded-full blur-[4px] opacity-65"
+              style={{
+                background: `radial-gradient(circle, ${activeLang.accent} 0%, transparent 72%)`,
+                transition: "background 900ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+            />
+
+            {/* Outer spinning crystal shell */}
+            <motion.svg
+              viewBox="0 0 32 32"
+              className="relative w-5 h-5 overflow-visible"
+              animate={
+                shouldReduceMotion
+                  ? undefined
+                  : { rotate: 360, scale: [0.96, 1.04, 0.96] }
+              }
+              transition={
+                shouldReduceMotion
+                  ? undefined
+                  : {
+                      rotate: { duration: 7.5, repeat: Infinity, ease: "linear" },
+                      scale: { duration: 3.2, repeat: Infinity, ease: "easeInOut" },
+                    }
+              }
+            >
+              <defs>
+                <linearGradient id={outerGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#FFFFFF" />
+                  <stop
+                    offset="35%"
+                    stopColor={activeLang.primary}
+                    style={{ transition: "stop-color 900ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+                  />
+                  <stop
+                    offset="72%"
+                    stopColor="#2563EB"
+                    style={{ transition: "stop-color 900ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={activeLang.secondary}
+                    style={{ transition: "stop-color 900ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+                  />
+                </linearGradient>
+              </defs>
+              <path
+                d="M 16 3.5 C 19.4 3.5, 20.6 6.8, 22.5 9.5 C 25.2 11.4, 28.5 12.6, 28.5 16 C 28.5 19.4, 25.2 20.6, 22.5 22.5 C 20.6 25.2, 19.4 28.5, 16 28.5 C 12.6 28.5, 11.4 25.2, 9.5 22.5 C 6.8 20.6, 3.5 19.4, 3.5 16 C 3.5 12.6, 6.8 11.4, 9.5 9.5 C 11.4 6.8, 12.6 3.5, 16 3.5 Z"
+                fill="#060913"
+                fillOpacity="0.88"
+                stroke={`url(#${outerGradId})`}
+                strokeWidth="1.6"
+              />
+            </motion.svg>
+
+            {/* Inner counter-rotating caustic ribbon */}
+            <motion.svg
+              viewBox="0 0 32 32"
+              className="absolute inset-0 w-5 h-5"
+              animate={shouldReduceMotion ? undefined : { rotate: -360 }}
+              transition={
+                shouldReduceMotion
+                  ? undefined
+                  : { duration: 11, repeat: Infinity, ease: "linear" }
+              }
+            >
+              <defs>
+                <linearGradient id={innerGradId} x1="100%" y1="0%" x2="0%" y2="100%">
+                  <stop
+                    offset="0%"
+                    stopColor={activeLang.secondary}
+                    stopOpacity="0.95"
+                    style={{ transition: "stop-color 900ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+                  />
+                  <stop
+                    offset="50%"
+                    stopColor={activeLang.primary}
+                    stopOpacity="0.5"
+                    style={{ transition: "stop-color 900ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+                  />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.9" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M 16 6.5 C 18.6 6.5, 19.5 9.0, 21.0 11.0 C 23.0 12.5, 25.5 13.4, 25.5 16 C 25.5 18.6, 23.0 19.5, 21.0 21.0 C 19.5 23.0, 18.6 25.5, 16 25.5 C 13.4 25.5, 12.5 23.0, 11.0 21.0 C 9.0 19.5, 6.5 18.6, 6.5 16 C 6.5 13.4, 9.0 12.5, 11.0 11.0 C 12.5 9.0, 13.4 6.5, 16 6.5 Z"
+                fill="none"
+                stroke={`url(#${innerGradId})`}
+                strokeWidth="1"
+              />
+              <circle cx="16" cy="16" r="1.1" fill="#FFFFFF" fillOpacity="0.85" />
+            </motion.svg>
+          </div>
+
+          <div className="min-w-0">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={activeLang.code}
+                initial={
+                  shouldReduceMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: 7, filter: "blur(4px)" }
+                }
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                exit={
+                  shouldReduceMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: -7, filter: "blur(4px)" }
+                }
+                transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                className="text-[11px] sm:text-[12.5px] font-normal tracking-[-0.01em] text-white/95 leading-snug"
+              >
+                “{activeLang.greeting}”
+              </motion.p>
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

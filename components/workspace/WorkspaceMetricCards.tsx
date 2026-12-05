@@ -9,7 +9,7 @@ import {
   CheckSquare,
 } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
-import { apiClient } from "@/lib/api";
+import { apiClient, isApiConfigured } from "@/lib/api";
 import { BackendDashboardKPIs } from "./types";
 
 interface MetricCardProps {
@@ -128,6 +128,8 @@ export default function WorkspaceMetricCards() {
   const [kpis, setKpis] = useState<BackendDashboardKPIs | null>(null);
 
   useEffect(() => {
+    if (!isApiConfigured) return;
+
     let isMounted = true;
     const fetchKPIs = async () => {
       try {

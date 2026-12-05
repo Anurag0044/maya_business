@@ -131,9 +131,9 @@ export default function LoginPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
           >
-            {/* Eyebrow: Minimalist Architectural Light Sweep */}
+            {/* Eyebrow: Specular Shiny Text Sweep */}
             <div className="mb-3 sm:mb-3.5">
-              <span className="text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.24em] inline-block animate-luxury-shimmer select-none">
+              <span className="text-[11.5px] sm:text-[12.5px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-shiny-text select-none">
                 Operate Business with MΛYΛ
               </span>
             </div>
