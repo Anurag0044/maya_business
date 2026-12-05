@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import BottomNav from "@/components/BottomNav";
-import RightRail from "@/components/RightRail";
 import BackgroundVideo from "@/components/BackgroundVideo";
 import MotionLoader from "@/components/MotionLoader";
 import MayaAgentShowcase from "@/components/MayaAgentShowcase";
@@ -39,16 +38,11 @@ export default function Home() {
           {/* Spacer preserving exact hero flex proportions and vertical balance */}
           <div className="w-full h-14 sm:h-16 shrink-0 pointer-events-none" aria-hidden="true" />
 
-          {/* Main Stage: Hero (Left) & Right Rail (Right) */}
+          {/* Main Stage: Hero */}
           <div className="relative z-10 w-full px-6 sm:px-10 lg:px-14 flex-1 flex items-center justify-between min-h-0 py-1">
             {/* Left: Hero & Metrics */}
             <div className="flex-1 flex flex-col justify-center max-w-2xl py-1">
               <Hero />
-            </div>
-
-            {/* Right: Vertical Marginalia Column */}
-            <div className="h-full flex items-center justify-end pl-6">
-              <RightRail />
             </div>
           </div>
 
