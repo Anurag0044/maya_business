@@ -1,11 +1,13 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowDown } from "lucide-react";
 import { usePageLoad } from "@/context/PageLoadContext";
 
 interface FeatureNavItem {
   id: string;
+  target: string;
   label: string;
   icon: React.ReactNode;
 }
@@ -13,6 +15,7 @@ interface FeatureNavItem {
 const NAV_FEATURES: FeatureNavItem[] = [
   {
     id: "calls",
+    target: "#maya-receptionist",
     label: "CALLS",
     icon: (
       <svg
@@ -31,6 +34,7 @@ const NAV_FEATURES: FeatureNavItem[] = [
   },
   {
     id: "leads",
+    target: "#outcomes",
     label: "LEADS",
     icon: (
       <svg
@@ -48,6 +52,7 @@ const NAV_FEATURES: FeatureNavItem[] = [
   },
   {
     id: "appointments",
+    target: "#outcomes",
     label: "APPOINTMENTS",
     icon: (
       <svg
@@ -67,6 +72,7 @@ const NAV_FEATURES: FeatureNavItem[] = [
   },
   {
     id: "follow-ups",
+    target: "#outcomes",
     label: "FOLLOW-UPS",
     icon: (
       <svg
@@ -83,6 +89,7 @@ const NAV_FEATURES: FeatureNavItem[] = [
   },
   {
     id: "knowledge",
+    target: "#maya-agent-showcase",
     label: "KNOWLEDGE",
     icon: (
       <svg
@@ -100,6 +107,7 @@ const NAV_FEATURES: FeatureNavItem[] = [
   },
   {
     id: "analytics",
+    target: "#outcomes",
     label: "ANALYTICS",
     icon: (
       <svg
@@ -121,48 +129,82 @@ const NAV_FEATURES: FeatureNavItem[] = [
 
 export default function BottomNav() {
   const { isPageReady } = usePageLoad();
+  const shouldReduceMotion = useReducedMotion();
+
+  const handleSmoothScroll = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    const el = document.querySelector(href);
+    if (el) {
+      e.preventDefault();
+      el.scrollIntoView({ behavior: shouldReduceMotion ? "auto" : "smooth" });
+    }
+  };
 
   return (
     <motion.nav
       aria-label="Lower Navigation"
-      initial={{ opacity: 0, y: 14 }}
-      animate={isPageReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-      transition={{ duration: 0.8, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      className="flex items-center gap-3 sm:gap-4.5 lg:gap-5.5 overflow-x-auto no-scrollbar select-none py-1"
+      initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+      animate={
+        isPageReady || shouldReduceMotion
+          ? { opacity: 1, y: 0 }
+          : { opacity: 0, y: 14 }
+      }
+      transition={{ duration: shouldReduceMotion ? 0 : 0.8, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+      className="flex flex-wrap lg:flex-nowrap items-center justify-between lg:justify-start gap-x-3 gap-y-2.5 sm:gap-4.5 lg:gap-5.5 select-none py-1"
     >
-      {NAV_FEATURES.map((feature) => (
-        <React.Fragment key={feature.id}>
-          <a
-            href={`#${feature.id}`}
-            className="group flex items-center gap-2 sm:gap-2.5 text-[#8a929f] hover:text-white transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-white/40 rounded py-0.5 px-0.5 whitespace-nowrap"
-          >
-            <span className="shrink-0 text-white/75 group-hover:text-white transition-colors duration-200">
-              {feature.icon}
-            </span>
-            <span className="text-[9px] sm:text-[9.5px] lg:text-[10px] font-medium tracking-[0.22em] uppercase leading-none">
-              {feature.label}
-            </span>
-          </a>
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 sm:gap-4 lg:gap-5">
+        {NAV_FEATURES.map((feature) => (
+          <React.Fragment key={feature.id}>
+            <a
+              href={feature.target}
+              onClick={(e) => handleSmoothScroll(e, feature.target)}
+              className="group flex items-center gap-1.5 sm:gap-2.5 text-[#9ca3af] hover:text-white transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-white/50 rounded py-0.5 px-0.5 whitespace-nowrap"
+            >
+              <span className="shrink-0 text-white/75 group-hover:text-white transition-colors duration-200">
+                {feature.icon}
+              </span>
+              <span className="text-[9px] sm:text-[9.5px] lg:text-[10px] font-medium tracking-[0.18em] sm:tracking-[0.22em] uppercase leading-none">
+                {feature.label}
+              </span>
+            </a>
 
-          {/* Delicate vertical hairline divider between items */}
-          <div
-            className="h-3 sm:h-3.5 w-[1px] bg-white/[0.14] shrink-0"
+            {/* Delicate vertical hairline divider between items */}
+            <div
+              className="hidden sm:block h-3 sm:h-3.5 w-[1px] bg-white/[0.14] shrink-0"
+              aria-hidden="true"
+            />
+          </React.Fragment>
+        ))}
+      </div>
+
+      {/* Multilingual-style Apple-grade Scroll Pill */}
+      <a
+        href="#maya-receptionist"
+        onClick={(e) => handleSmoothScroll(e, "#maya-receptionist")}
+        style={{ touchAction: "manipulation" }}
+        className="group ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B0E14]/75 hover:bg-[#0B0E14]/90 backdrop-blur-xl border border-white/[0.09] hover:border-white/[0.2] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] active:scale-[0.98] transition-all duration-200 outline-none focus-visible:ring-1 focus-visible:ring-white/60 whitespace-nowrap shrink-0 cursor-pointer"
+      >
+        <span className="text-[10.5px] sm:text-[11px] font-medium tracking-[0.04em] text-white/90 group-hover:text-white leading-none">
+          Explore now
+        </span>
+
+        <motion.span
+          className="inline-flex items-center justify-center shrink-0"
+          animate={shouldReduceMotion ? undefined : { y: [0, 1.5, 0] }}
+          transition={
+            shouldReduceMotion
+              ? undefined
+              : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
+          }
+        >
+          <ArrowDown
+            className="w-3 h-3 text-white/90 group-hover:text-white transition-transform duration-200 group-hover:translate-y-0.5"
+            strokeWidth={1.75}
             aria-hidden="true"
           />
-        </React.Fragment>
-      ))}
-
-      {/* Direct link down to the Light Mode Showcase */}
-      <a
-        href="#maya-agent-showcase"
-        className="group ml-auto flex items-center gap-1.5 text-white/70 hover:text-white transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-white/40 rounded-full py-1 px-3 bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] whitespace-nowrap shrink-0 cursor-pointer"
-      >
-        <span className="text-[9px] sm:text-[9.5px] font-medium tracking-[0.2em] uppercase">
-          Explore Agent
-        </span>
-        <span className="text-[10px] transition-transform duration-200 group-hover:translate-y-0.5">
-          ↓
-        </span>
+        </motion.span>
       </a>
     </motion.nav>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import {
   Phone,
@@ -218,6 +218,7 @@ export default function MayaWorkspaceAnimation({
   const { isPageReady } = usePageLoad();
   const hasStartedRef = useRef(false);
   const isInViewRef = useRef(false);
+  const shouldReduceMotion = useReducedMotion();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -236,15 +237,10 @@ export default function MayaWorkspaceAnimation({
   const [isFocused, setIsFocused] = useState(false);
   const [isSendActive, setIsSendActive] = useState(false);
 
-  // Animated KPI numbers
-  const [metrics, setMetrics] = useState({
-    calls: 0,
-    leads: 0,
-    appointments: 0,
-    conversion: 0,
-  });
-
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
+  const delayedCallRef = useRef<gsap.core.Tween | null>(null);
+  const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const observerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const runAnimationRef = useRef<() => void>(() => { });
 
   // Dynamic target position calculation relative to stage (always measures real DOM)
@@ -286,10 +282,27 @@ export default function MayaWorkspaceAnimation({
     return { inputX, inputY, sendX, sendY };
   }, []);
 
-  const restartAnimation = useCallback(() => {
+  const clearPendingTimers = useCallback(() => {
     if (timelineRef.current) {
       timelineRef.current.kill();
+      timelineRef.current = null;
     }
+    if (delayedCallRef.current) {
+      delayedCallRef.current.kill();
+      delayedCallRef.current = null;
+    }
+    if (restartTimerRef.current) {
+      clearTimeout(restartTimerRef.current);
+      restartTimerRef.current = null;
+    }
+    if (observerTimerRef.current) {
+      clearTimeout(observerTimerRef.current);
+      observerTimerRef.current = null;
+    }
+  }, []);
+
+  const restartAnimation = useCallback(() => {
+    clearPendingTimers();
 
     if (chatWindowRef.current) {
       gsap.set(chatWindowRef.current, { scale: 1, rotateX: 0, rotateY: 0, transformOrigin: "center center" });
@@ -302,26 +315,28 @@ export default function MayaWorkspaceAnimation({
     setTypedText("");
     setIsFocused(false);
     setIsSendActive(false);
-    setMetrics({ calls: 0, leads: 0, appointments: 0, conversion: 0 });
 
     // Allow React state to commit and DOM elements to mount before starting timeline
     requestAnimationFrame(() => {
-      setTimeout(() => {
+      restartTimerRef.current = setTimeout(() => {
         runAnimationRef.current();
       }, 60);
     });
-  }, []);
+  }, [clearPendingTimers]);
 
   // Primary animation controller: stable position, slower deliberate cursor & typing
   const runAnimation = useCallback(() => {
-    if (timelineRef.current) {
-      timelineRef.current.kill();
-    }
+    clearPendingTimers();
 
     const cursor = cursorRef.current;
     const ripple = rippleRef.current;
     const stage = stageRef.current;
     if (!cursor || !stage) return;
+
+    if (shouldReduceMotion) {
+      setPhase("dashboard");
+      return;
+    }
 
     if (ripple) {
       gsap.set(ripple, { scale: 0, opacity: 0 });
@@ -351,7 +366,7 @@ export default function MayaWorkspaceAnimation({
     const tl = gsap.timeline({
       onComplete: () => {
         // Hold for 7 seconds on the finished dashboard, then loop cleanly
-        gsap.delayedCall(7, () => {
+        delayedCallRef.current = gsap.delayedCall(7, () => {
           restartAnimation();
         });
       },
@@ -689,7 +704,7 @@ export default function MayaWorkspaceAnimation({
     tl.call(() => {
       setPhase("dashboard");
     });
-  }, [getTargetPos, restartAnimation]);
+  }, [clearPendingTimers, getTargetPos, restartAnimation, shouldReduceMotion]);
 
   runAnimationRef.current = runAnimation;
 
@@ -707,7 +722,8 @@ export default function MayaWorkspaceAnimation({
         // When the workspace card enters view and the page loader is finished
         if (isIntersecting && isPageReady && !hasStartedRef.current) {
           hasStartedRef.current = true;
-          setTimeout(() => {
+          if (observerTimerRef.current) clearTimeout(observerTimerRef.current);
+          observerTimerRef.current = setTimeout(() => {
             runAnimation();
           }, 220);
         }
@@ -743,14 +759,15 @@ export default function MayaWorkspaceAnimation({
     const handleScroll = () => {
       if (window.scrollY < 40 && hasStartedRef.current) {
         hasStartedRef.current = false;
-        if (timelineRef.current) {
-          timelineRef.current.kill();
+        clearPendingTimers();
+        if (shouldReduceMotion) {
+          setPhase("dashboard");
+          return;
         }
         setPhase("cursor-enter");
         setTypedText("");
         setIsFocused(false);
         setIsSendActive(false);
-        setMetrics({ calls: 0, leads: 0, appointments: 0, conversion: 0 });
         if (cursorRef.current) {
           gsap.set(cursorRef.current, { opacity: 0 });
         }
@@ -765,15 +782,13 @@ export default function MayaWorkspaceAnimation({
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [clearPendingTimers, shouldReduceMotion]);
 
   useEffect(() => {
     return () => {
-      if (timelineRef.current) {
-        timelineRef.current.kill();
-      }
+      clearPendingTimers();
     };
-  }, []);
+  }, [clearPendingTimers]);
 
   return (
     <div
@@ -788,25 +803,16 @@ export default function MayaWorkspaceAnimation({
       {/* ----------------------------------------------------------------- */}
       <div
         className={`px-4 sm:px-5 py-3 border-b flex items-center justify-between text-[11px] font-mono tracking-wider transition-colors z-20 ${isDark
-          ? "bg-[#0E121B]/90 border-white/[0.07] text-[#717682]"
-          : "bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]"
+          ? "bg-[#0E121B]/90 border-white/[0.07] text-[#9ca3af]"
+          : "bg-[#F8FAFC] border-[#E2E8F0] text-[#475569]"
           }`}
       >
         <div className="flex items-center gap-2">
-          {/* Subtle Muted Traffic Dots */}
-          <div className="flex items-center gap-1.5">
-            <span
-              className={`w-2 h-2 rounded-full inline-block ${isDark ? "bg-white/20" : "bg-slate-300"
-                }`}
-            />
-            <span
-              className={`w-2 h-2 rounded-full inline-block ${isDark ? "bg-white/20" : "bg-slate-300"
-                }`}
-            />
-            <span
-              className={`w-2 h-2 rounded-full inline-block ${isDark ? "bg-white/20" : "bg-slate-300"
-                }`}
-            />
+          {/* Classic macOS Colorful Traffic Lights */}
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            <span className="w-2.5 h-2.5 rounded-full inline-block bg-[#FF5F56] border border-[#E0443E]/60 shadow-[0_0_6px_rgba(255,95,86,0.35)]" />
+            <span className="w-2.5 h-2.5 rounded-full inline-block bg-[#FFBD2E] border border-[#DEA123]/60 shadow-[0_0_6px_rgba(255,189,46,0.35)]" />
+            <span className="w-2.5 h-2.5 rounded-full inline-block bg-[#27C93F] border border-[#1AAB29]/60 shadow-[0_0_6px_rgba(39,201,63,0.35)]" />
           </div>
         </div>
       </div>
@@ -859,12 +865,12 @@ export default function MayaWorkspaceAnimation({
                   />
                 </div>
 
-                <h4
+                <h3
                   className={`text-[17px] sm:text-[18px] font-light tracking-[-0.02em] leading-snug ${isDark ? "text-white" : "text-[#0F172A]"
                     }`}
                 >
                   What would you like MAYA to handle today?
-                </h4>
+                </h3>
               </div>
 
               {/* Glowing Premium Floating Prompt Capsule */}
@@ -883,8 +889,12 @@ export default function MayaWorkspaceAnimation({
                 >
                   <motion.div
                     className="w-full h-full"
-                    animate={{ x: ["-100%", "100%"] }}
-                    transition={{ duration: 2.8, repeat: Infinity, ease: "linear" }}
+                    animate={shouldReduceMotion ? undefined : { x: ["-100%", "100%"] }}
+                    transition={
+                      shouldReduceMotion
+                        ? undefined
+                        : { duration: 2.8, repeat: Infinity, ease: "linear" }
+                    }
                     style={{
                       background: isDark
                         ? "linear-gradient(90deg, transparent 0%, rgba(251, 191, 36, 0.16) 35%, rgba(255, 255, 255, 0.22) 50%, rgba(251, 191, 36, 0.16) 65%, transparent 100%)"
@@ -906,8 +916,12 @@ export default function MayaWorkspaceAnimation({
                 >
                   <motion.div
                     className="w-full h-full"
-                    animate={{ x: ["-100%", "100%"] }}
-                    transition={{ duration: 2.8, repeat: Infinity, ease: "linear" }}
+                    animate={shouldReduceMotion ? undefined : { x: ["-100%", "100%"] }}
+                    transition={
+                      shouldReduceMotion
+                        ? undefined
+                        : { duration: 2.8, repeat: Infinity, ease: "linear" }
+                    }
                     style={{
                       background: isDark
                         ? "linear-gradient(90deg, transparent 0%, rgba(251, 191, 36, 0.25) 30%, rgba(255, 255, 255, 0.95) 50%, rgba(251, 191, 36, 0.25) 70%, transparent 100%)"
@@ -941,7 +955,7 @@ export default function MayaWorkspaceAnimation({
                       ) : (
                         <span
                           className={
-                            isDark ? "text-white/40" : "text-slate-400"
+                            isDark ? "text-white/55" : "text-slate-500"
                           }
                         >
                           Ask MAYA anything...
@@ -958,21 +972,22 @@ export default function MayaWorkspaceAnimation({
                     </div>
                   </div>
 
-                  {/* Send Button: Minimal & Premium Circular Arrow Button */}
+                  {/* Send Button: Decorative animated preview target */}
                   <button
                     ref={sendBtnRef}
                     type="button"
-                    aria-label="Send prompt"
-                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 cursor-pointer will-change-transform shrink-0 ${isSendActive
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 pointer-events-none will-change-transform shrink-0 ${isSendActive
                       ? isDark
                         ? "bg-white text-black shadow-sm scale-105"
                         : "bg-[#0F172A] text-white shadow-sm scale-105"
                       : isDark
-                        ? "bg-white/[0.06] text-white/40 border border-white/[0.08]"
-                        : "bg-slate-100 text-[#94A3B8] border border-slate-200"
+                        ? "bg-white/[0.06] text-white/55 border border-white/[0.08]"
+                        : "bg-slate-100 text-[#64748B] border border-slate-200"
                       }`}
                   >
-                    <ArrowUp className="w-3.5 h-3.5 stroke-[2.4]" />
+                    <ArrowUp className="w-3.5 h-3.5 stroke-[2.4]" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -1150,7 +1165,7 @@ export default function MayaWorkspaceAnimation({
                     Calls Handled
                   </span>
                   <Phone
-                    className={`w-3.5 h-3.5 ${isDark ? "text-[#64748B]" : "text-[#94A3B8]"
+                    className={`w-3.5 h-3.5 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                       }`}
                   />
                 </div>
@@ -1169,7 +1184,7 @@ export default function MayaWorkspaceAnimation({
                   initial={{ opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.45, delay: 1.15 }}
-                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#d97706]"
+                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
                   <TrendingUp className="w-2.5 h-2.5 stroke-[2.2]" />
@@ -1193,7 +1208,7 @@ export default function MayaWorkspaceAnimation({
                     New Leads
                   </span>
                   <Users
-                    className={`w-3.5 h-3.5 ${isDark ? "text-[#64748B]" : "text-[#94A3B8]"
+                    className={`w-3.5 h-3.5 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                       }`}
                   />
                 </div>
@@ -1212,7 +1227,7 @@ export default function MayaWorkspaceAnimation({
                   initial={{ opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.45, delay: 1.25 }}
-                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#d97706]"
+                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
                   <TrendingUp className="w-2.5 h-2.5 stroke-[2.2]" />
@@ -1236,7 +1251,7 @@ export default function MayaWorkspaceAnimation({
                     Appointments
                   </span>
                   <Calendar
-                    className={`w-3.5 h-3.5 ${isDark ? "text-[#64748B]" : "text-[#94A3B8]"
+                    className={`w-3.5 h-3.5 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                       }`}
                   />
                 </div>
@@ -1255,7 +1270,7 @@ export default function MayaWorkspaceAnimation({
                   initial={{ opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.45, delay: 1.35 }}
-                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#d97706]"
+                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
                   <TrendingUp className="w-2.5 h-2.5 stroke-[2.2]" />
@@ -1279,7 +1294,7 @@ export default function MayaWorkspaceAnimation({
                     Conversion Rate
                   </span>
                   <MessageSquare
-                    className={`w-3.5 h-3.5 ${isDark ? "text-[#64748B]" : "text-[#94A3B8]"
+                    className={`w-3.5 h-3.5 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                       }`}
                   />
                 </div>
@@ -1304,7 +1319,7 @@ export default function MayaWorkspaceAnimation({
                   initial={{ opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.45, delay: 1.45 }}
-                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#d97706]"
+                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
                   <TrendingUp className="w-2.5 h-2.5 stroke-[2.2]" />
@@ -1328,12 +1343,12 @@ export default function MayaWorkspaceAnimation({
                     }`}
                 >
                   <div>
-                    <h5
+                    <h4
                       className={`text-[12px] font-medium tracking-[-0.01em] ${isDark ? "text-white" : "text-[#0F172A]"
                         }`}
                     >
                       Activity over the day
-                    </h5>
+                    </h4>
                     <p
                       className={`text-[10px] font-mono ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                         }`}
@@ -1491,7 +1506,7 @@ export default function MayaWorkspaceAnimation({
 
                 {/* X Axis Time Labels */}
                 <div
-                  className={`flex justify-between text-[9px] font-mono pt-1 ${isDark ? "text-[#717682]" : "text-[#94A3B8]"
+                  className={`flex justify-between text-[9px] font-mono pt-1 ${isDark ? "text-[#9ca3af]" : "text-[#475569]"
                     }`}
                 >
                   <span>9:00 AM</span>

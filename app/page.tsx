@@ -31,7 +31,7 @@ export default function Home() {
         {/* ========================================================================= */}
         {/* 1. HERO STAGE VIEWPORT (Full-Screen Immersive Canvas)                      */}
         {/* ========================================================================= */}
-        <section className="relative h-[100dvh] min-h-[100dvh] max-h-[100dvh] w-full flex flex-col justify-between overflow-hidden select-none">
+        <section className="relative min-h-[100dvh] lg:h-[100dvh] lg:max-h-[100dvh] w-full flex flex-col justify-between overflow-hidden select-none">
           {/* Ambient Background Video (Night & Day Mode Seamless Crossfade) */}
           <BackgroundVideo />
 

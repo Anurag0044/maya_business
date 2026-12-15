@@ -29,7 +29,10 @@ export default function MotionLoader({
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const ctxRef = useRef<gsap.Context | null>(null);
   const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   const handleFinish = useCallback(() => {
     if (timerRef.current) {
@@ -42,7 +45,22 @@ export default function MotionLoader({
   }, [setPageReady]);
 
   useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion) {
+      handleFinish();
+      return;
+    }
+
     setPageReady(false);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+        handleFinish();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
 
     // Guard: ensure all animated DOM nodes are present
     if (
@@ -197,6 +215,7 @@ export default function MotionLoader({
     timerRef.current = setTimeout(handleFinish, minDurationMs);
 
     return () => {
+      window.removeEventListener("keydown", handleKeyDown);
       ctx.revert();
       if (timerRef.current) {
         clearTimeout(timerRef.current);
@@ -352,6 +371,7 @@ export default function MotionLoader({
                 viewBox="58 45 2165 370"
                 className="h-5 sm:h-[22px] md:h-6 w-auto"
                 shapeRendering="geometricPrecision"
+                role="img"
                 aria-label="MAYA"
               >
                 <defs>

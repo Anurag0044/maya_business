@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { List } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import MayaReceptionistVisualizer from "./MayaReceptionistVisualizer";
@@ -10,6 +10,7 @@ import MayaWordmark from "./MayaWordmark";
 export default function MayaReceptionist() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
+  const shouldReduceMotion = useReducedMotion();
 
   return (
     <section
@@ -36,28 +37,30 @@ export default function MayaReceptionist() {
           {/* LEFT COLUMN: HERO PRODUCT COPY & CTA                              */}
           {/* ================================================================= */}
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.75, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5 flex flex-col justify-center"
           >
             {/* Eyebrow: Minimalist Architectural Light Sweep */}
             <div className="mb-2.5 sm:mb-3">
-              <span className="text-[11.5px] sm:text-[12.5px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-luxury-shimmer select-none">
+              <span className="text-[11px] sm:text-[11.5px] lg:text-[12px] font-medium uppercase tracking-[0.22em] inline-block animate-luxury-shimmer select-none">
                 INTRODUCING
               </span>
             </div>
 
-            {/* Headline: Clean, airy editorial typography matching Agent & Hero */}
-            <h2 className="text-[clamp(2.25rem,3.6vw,3.85rem)] font-light tracking-[-0.03em] leading-[0.98]">
+            {/* Headline: Clean, airy editorial typography scaled subtly below Hero */}
+            <h2 className="text-[clamp(1.95rem,3.05vw,3.2rem)] font-light tracking-[-0.03em] leading-[1.02]">
               <div className="mb-[0.20em] leading-none">
                 <span className="sr-only">MAYA</span>
-                <MayaWordmark
-                  className="h-[0.78em] sm:h-[0.80em] w-auto block transition-all"
-                  gradient={true}
-                  isDark={isDark}
-                />
+                <span aria-hidden="true">
+                  <MayaWordmark
+                    className="h-[0.78em] sm:h-[0.80em] w-auto block transition-all"
+                    gradient={true}
+                    isDark={isDark}
+                  />
+                </span>
               </div>
               <div
                 className={`transition-colors ${
@@ -81,11 +84,20 @@ export default function MayaReceptionist() {
             {/* CTA Buttons matching Agent window discipline */}
             <div className="flex flex-wrap items-center gap-3 sm:gap-3.5 my-5 sm:my-6">
               <a
-                href="#action"
-                className={`group inline-flex items-center gap-2 px-5 py-2 sm:px-5.5 sm:py-2.5 rounded-full font-medium text-[12.5px] active:scale-[0.98] transition-all duration-300 shadow-sm ${
+                href="#maya-agent-showcase"
+                onClick={(e) => {
+                  const target = document.querySelector("#maya-agent-showcase");
+                  if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({
+                      behavior: shouldReduceMotion ? "auto" : "smooth",
+                    });
+                  }
+                }}
+                className={`group inline-flex items-center gap-2 px-5 py-2 sm:px-5.5 sm:py-2.5 rounded-full font-medium text-[12.5px] active:scale-[0.98] transition-all duration-300 shadow-sm outline-none focus-visible:ring-2 ${
                   isDark
-                    ? "bg-white text-black hover:bg-neutral-100"
-                    : "bg-[#0B0F17] text-white hover:bg-[#1E293B]"
+                    ? "bg-white text-black hover:bg-neutral-100 focus-visible:ring-white/80"
+                    : "bg-[#0B0F17] text-white hover:bg-[#1E293B] focus-visible:ring-[#0F172A]"
                 }`}
               >
                 <span>See it in action</span>
@@ -95,11 +107,20 @@ export default function MayaReceptionist() {
               </a>
 
               <a
-                href="#maya-agent-showcase"
-                className={`group inline-flex items-center gap-2 px-5 py-2 sm:px-5.5 sm:py-2.5 rounded-full font-medium text-[12.5px] border active:scale-[0.98] transition-all duration-300 ${
+                href="#outcomes"
+                onClick={(e) => {
+                  const target = document.querySelector("#outcomes");
+                  if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({
+                      behavior: shouldReduceMotion ? "auto" : "smooth",
+                    });
+                  }
+                }}
+                className={`group inline-flex items-center gap-2 px-5 py-2 sm:px-5.5 sm:py-2.5 rounded-full font-medium text-[12.5px] border active:scale-[0.98] transition-all duration-300 outline-none focus-visible:ring-2 ${
                   isDark
-                    ? "border-white/15 bg-white/[0.04] text-white hover:border-white/30 hover:bg-white/[0.08]"
-                    : "border-slate-300/90 bg-slate-100/75 text-[#0B0F17] hover:border-slate-400 hover:bg-slate-200/70"
+                    ? "border-white/15 bg-white/[0.04] text-white hover:border-white/30 hover:bg-white/[0.08] focus-visible:ring-white/60"
+                    : "border-slate-300/90 bg-slate-100/75 text-[#0B0F17] hover:border-slate-400 hover:bg-slate-200/70 focus-visible:ring-[#0F172A]"
                 }`}
               >
                 <span>See details</span>

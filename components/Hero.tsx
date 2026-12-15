@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { motion, type Variants } from "framer-motion";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
 import Metrics from "./Metrics";
 import { usePageLoad } from "@/context/PageLoadContext";
 
@@ -27,18 +27,33 @@ const itemVariants: Variants = {
   },
 };
 
+const reducedVariants: Variants = {
+  hidden: { opacity: 1, y: 0, filter: "blur(0px)" },
+  visible: { opacity: 1, y: 0, filter: "blur(0px)" },
+};
+
 export default function Hero() {
   const { isPageReady } = usePageLoad();
+  const shouldReduceMotion = useReducedMotion();
+
+  const handleSeeInAction = () => {
+    const target = document.querySelector("#maya-receptionist");
+    target?.scrollIntoView({
+      behavior: shouldReduceMotion ? "auto" : "smooth",
+    });
+  };
+
+  const activeItemVariants = shouldReduceMotion ? reducedVariants : itemVariants;
 
   return (
     <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate={isPageReady ? "visible" : "hidden"}
+      variants={shouldReduceMotion ? undefined : containerVariants}
+      initial={shouldReduceMotion ? false : "hidden"}
+      animate={isPageReady || shouldReduceMotion ? "visible" : "hidden"}
       className="flex flex-col justify-center max-w-xl z-10 select-none"
     >
       {/* Eyebrow: Specular Shiny Text Sweep */}
-      <motion.div variants={itemVariants} className="mb-2.5 sm:mb-3">
+      <motion.div variants={activeItemVariants} className="mb-2.5 sm:mb-3">
         <span className="text-[11.5px] sm:text-[12.5px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-shiny-text select-none">
           Operate Business with MΛYΛ
         </span>
@@ -46,18 +61,18 @@ export default function Hero() {
 
       {/* Main Headline */}
       <motion.h1
-        variants={itemVariants}
+        variants={activeItemVariants}
         className="text-[clamp(2.25rem,3.6vw,3.85rem)] font-light tracking-[-0.03em] leading-[0.98] text-white"
       >
         <div>More</div>
         <div>Business.</div>
-        <div className="text-[#586072]">Less Work.</div>
+        <div className="text-[#8a93a6] sm:text-[#6f788c]">Less Work.</div>
       </motion.h1>
 
       {/* Sub-headline / Value Proposition */}
       <motion.p
-        variants={itemVariants}
-        className="mt-3 sm:mt-3.5 lg:mt-4 text-[#9ca3af] text-[13px] sm:text-[13.5px] lg:text-[14px] leading-[1.6] max-w-[430px] font-normal"
+        variants={activeItemVariants}
+        className="mt-3 sm:mt-3.5 lg:mt-4 text-[#b3bac6] sm:text-[#9ca3af] text-[13px] sm:text-[13.5px] lg:text-[14px] leading-[1.6] max-w-[430px] font-normal"
       >
         MAYA Business is your always-on AI receptionist, lead manager and
         operations partner — so you can focus on what truly matters.
@@ -65,13 +80,13 @@ export default function Hero() {
 
       {/* CTAs */}
       <motion.div
-        variants={itemVariants}
+        variants={activeItemVariants}
         className="flex items-center gap-5 sm:gap-6 my-4.5 sm:my-5 lg:my-6"
       >
         {/* Primary CTA Button */}
         <Link
           href="/workspace"
-          className="group inline-flex items-center gap-2 px-5 py-2 sm:px-5.5 sm:py-2 rounded-full bg-white text-black font-medium text-[12.5px] hover:bg-neutral-100 active:scale-[0.98] transition-all duration-300 shadow-sm"
+          className="group inline-flex items-center gap-2 px-5 py-2 sm:px-5.5 sm:py-2 rounded-full bg-white text-black font-medium text-[12.5px] hover:bg-neutral-100 active:scale-[0.98] transition-all duration-300 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-white/80"
         >
           <span>Get started</span>
           <span className="text-[12.5px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
@@ -79,15 +94,17 @@ export default function Hero() {
           </span>
         </Link>
 
-        {/* Secondary Video CTA */}
+        {/* Secondary Action CTA */}
         <button
           type="button"
-          className="group flex items-center gap-3 text-left focus:outline-none cursor-pointer"
+          onClick={handleSeeInAction}
+          className="group flex items-center gap-3 text-left outline-none focus-visible:ring-1 focus-visible:ring-white/60 rounded-full pr-2 cursor-pointer"
         >
-          <div className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center group-hover:border-white/35 group-hover:bg-white/[0.08] transition-all duration-300">
+          <div className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full border border-white/20 bg-white/[0.06] flex items-center justify-center group-hover:border-white/35 group-hover:bg-white/[0.1] transition-all duration-300">
             <svg
               className="w-2.5 h-2.5 text-white fill-current ml-0.5"
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <polygon points="5 3 19 12 5 21 5 3" />
             </svg>
@@ -96,7 +113,7 @@ export default function Hero() {
             <span className="text-[12.5px] font-medium text-white group-hover:text-white/90 transition-colors">
               See it in action
             </span>
-            <span className="text-[10.5px] text-[#717682] font-normal leading-none mt-0.5">
+            <span className="text-[10.5px] text-[#9ca3af] font-normal leading-none mt-0.5">
               2 min
             </span>
           </div>
@@ -104,7 +121,7 @@ export default function Hero() {
       </motion.div>
 
       {/* Metrics Row */}
-      <motion.div variants={itemVariants}>
+      <motion.div variants={activeItemVariants}>
         <Metrics />
       </motion.div>
     </motion.div>

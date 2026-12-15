@@ -61,7 +61,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let isMounted = true;
 
     const verifySession = async () => {
-      if (!isApiConfigured) {
+      const hasExplicitApi = Boolean(process.env.NEXT_PUBLIC_API_URL?.trim());
+      const pathname =
+        typeof window !== "undefined" ? window.location.pathname : "/";
+      const isPublicLanding = pathname === "/";
+
+      if (!isApiConfigured || (!hasExplicitApi && isPublicLanding)) {
         if (isMounted) {
           setUser(DEFAULT_MOCK_USER);
           setIsLoading(false);

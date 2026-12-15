@@ -283,14 +283,14 @@ export default function MayaBrand({
     }, rootRef);
 
     return () => ctx.revert();
-  }, [isPageReady]);
+  }, [isPageReady, animated]);
 
   return (
     <Link
       ref={rootRef}
       href={href}
       aria-label="MAYA Business Home"
-      className={`group relative inline-flex items-center gap-3.5 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-sm transition-opacity duration-200 hover:opacity-95 ${className}`}
+      className={`group relative inline-flex items-center gap-2 sm:gap-3.5 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-sm transition-opacity duration-200 hover:opacity-95 shrink-0 ${className}`}
     >
       {/* 1. Precision 3D Faceted Titanium Brand Mark (Smooth Choreographed Entrance) */}
       <div
@@ -299,7 +299,7 @@ export default function MayaBrand({
       >
         <svg
           viewBox="25 80 460 350"
-          className="h-[23px] sm:h-[25px] lg:h-[27px] w-auto"
+          className="h-[19px] sm:h-[25px] lg:h-[27px] w-auto"
           shapeRendering="geometricPrecision"
           aria-hidden="true"
         >
@@ -387,7 +387,7 @@ export default function MayaBrand({
         <svg
           ref={svgRef}
           viewBox="0 0 5556 462"
-          className="h-4 sm:h-[18px] lg:h-[20px] w-auto transition-colors duration-200"
+          className="h-[13px] sm:h-[18px] lg:h-[20px] w-auto transition-colors duration-200"
           shapeRendering="geometricPrecision"
           aria-hidden="true"
         >

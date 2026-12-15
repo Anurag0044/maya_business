@@ -25,16 +25,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (sessionTheme === "light") {
         setThemeState("light");
         document.documentElement.classList.add("light");
+        document.documentElement.classList.remove("dark");
         document.documentElement.setAttribute("data-theme", "light");
-        return;
+      } else {
+        setThemeState("dark");
+        document.documentElement.classList.remove("light");
+        document.documentElement.classList.add("dark");
+        document.documentElement.setAttribute("data-theme", "dark");
       }
     } catch {
-      // ignore
+      setThemeState("dark");
+      document.documentElement.classList.remove("light");
+      document.documentElement.classList.add("dark");
+      document.documentElement.setAttribute("data-theme", "dark");
     }
-
-    setThemeState("dark");
-    document.documentElement.classList.remove("light");
-    document.documentElement.setAttribute("data-theme", "dark");
 
     return () => {
       if (transitionTimerRef.current) {
@@ -58,6 +62,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       // ignore in incognito or restricted mode
     }
     root.classList.toggle("light", newTheme === "light");
+    root.classList.toggle("dark", newTheme === "dark");
     root.setAttribute("data-theme", newTheme);
 
     transitionTimerRef.current = setTimeout(() => {

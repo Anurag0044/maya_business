@@ -535,17 +535,19 @@ export default function MayaReceptionistVisualizer() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hasWebGL, setHasWebGL] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isVisibleOnScreen, setIsVisibleOnScreen] = useState(true);
   const shouldReduceMotion = useReducedMotion();
   const rawUid = useId().replace(/:/g, "");
   const outerGradId = `mini-blob-sapphire-${rawUid}`;
   const innerGradId = `mini-blob-amber-${rawUid}`;
 
   useEffect(() => {
+    if (!isVisibleOnScreen || shouldReduceMotion) return;
     const interval = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % VOICE_LANGUAGES.length);
     }, 3200);
     return () => clearInterval(interval);
-  }, []);
+  }, [isVisibleOnScreen, shouldReduceMotion]);
 
   const activeLang = VOICE_LANGUAGES[activeIndex];
 
@@ -591,12 +593,16 @@ export default function MayaReceptionistVisualizer() {
     const fragShader = compileShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
 
     if (!vertShader || !fragShader) {
+      if (vertShader) gl.deleteShader(vertShader);
+      if (fragShader) gl.deleteShader(fragShader);
       setHasWebGL(false);
       return;
     }
 
     const program = gl.createProgram();
     if (!program) {
+      gl.deleteShader(vertShader);
+      gl.deleteShader(fragShader);
       setHasWebGL(false);
       return;
     }
@@ -607,6 +613,9 @@ export default function MayaReceptionistVisualizer() {
 
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       console.warn("Program link error:", gl.getProgramInfoLog(program));
+      gl.deleteProgram(program);
+      gl.deleteShader(vertShader);
+      gl.deleteShader(fragShader);
       setHasWebGL(false);
       return;
     }
@@ -658,29 +667,36 @@ export default function MayaReceptionistVisualizer() {
     resizeObserver.observe(container);
     resize();
 
-    let animationFrameId: number;
-    let startTime = performance.now();
+    let animationFrameId = 0;
+    const startTime = performance.now();
     let isVisible = true;
+    const reducedMotion = Boolean(shouldReduceMotion);
+    let renderedStatic = false;
 
     const intersectionObserver = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
+        setIsVisibleOnScreen(entry.isIntersecting);
       },
       { threshold: 0.05 }
     );
     intersectionObserver.observe(container);
 
     function render(now: number) {
-      animationFrameId = requestAnimationFrame(render);
-      if (!isVisible || !gl || !program || !canvas) return;
+      if (!reducedMotion) {
+        animationFrameId = requestAnimationFrame(render);
+      }
+      if (!isVisible && renderedStatic) return;
+      if (!gl || !program || !canvas) return;
 
-      const elapsed = (now - startTime) * 0.001;
+      const elapsed = reducedMotion ? 0.5 : (now - startTime) * 0.001;
 
       gl.useProgram(program);
       gl.uniform1f(uTimeLoc, elapsed);
       gl.uniform2f(uResLoc, width || canvas.width, height || canvas.height);
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
+      renderedStatic = true;
     }
 
     animationFrameId = requestAnimationFrame(render);
@@ -697,7 +713,7 @@ export default function MayaReceptionistVisualizer() {
         if (program) gl.deleteProgram(program);
       }
     };
-  }, []);
+  }, [shouldReduceMotion]);
 
   return (
     <div
@@ -710,11 +726,15 @@ export default function MayaReceptionistVisualizer() {
         animate={{
           opacity: shouldReduceMotion ? 0.25 : [0.22, 0.34, 0.22],
         }}
-        transition={{
-          duration: 3.2,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
+        transition={
+          shouldReduceMotion
+            ? { duration: 0 }
+            : {
+                duration: 3.2,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }
+        }
         style={{
           background: `radial-gradient(ellipse 62% 52% at 50% 47%, ${activeLang.accent} 0%, rgba(56, 189, 248, 0.08) 45%, transparent 75%)`,
           transition: "background 900ms cubic-bezier(0.22, 1, 0.36, 1)",
@@ -722,16 +742,16 @@ export default function MayaReceptionistVisualizer() {
       />
 
       {/* Top-left Apple-grade Multilingual Support Pill */}
-      <div className="absolute top-1 left-1 sm:top-2 sm:left-2 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B0E14]/75 backdrop-blur-xl border border-white/[0.09] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]">
+      <div className="absolute top-1 left-1 sm:top-2 sm:left-2 z-20 max-w-[52%] flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-[#0B0E14]/75 backdrop-blur-xl border border-white/[0.09] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]">
         <Mic className="w-3 h-3 text-white/90 shrink-0" strokeWidth={1.75} aria-hidden="true" />
 
-        <span className="text-[10.5px] sm:text-[11px] font-medium tracking-[0.04em] text-white/90 whitespace-nowrap">
+        <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.04em] text-white/90 whitespace-nowrap truncate">
           Multilingual support
         </span>
       </div>
 
       {/* Top-right Active Language Name Badge (complete text) */}
-      <div className="absolute top-1 right-1 sm:top-2 sm:right-2 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B0E14]/75 backdrop-blur-xl border border-white/[0.09] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]">
+      <div className="absolute top-1 right-1 sm:top-2 sm:right-2 z-20 max-w-[44%] flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-[#0B0E14]/75 backdrop-blur-xl border border-white/[0.09] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={activeLang.code}
@@ -739,11 +759,11 @@ export default function MayaReceptionistVisualizer() {
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, filter: "blur(3px)" }}
             transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-            className="text-[10.5px] sm:text-[11px] font-medium tracking-[0.02em] text-white/90 whitespace-nowrap"
+            className="text-[10px] sm:text-[11px] font-medium tracking-[0.02em] text-white/90 whitespace-nowrap truncate"
           >
             {activeLang.native}
             {activeLang.native !== activeLang.name && (
-              <span className="text-neutral-400 font-normal"> · {activeLang.name}</span>
+              <span className="hidden sm:inline text-neutral-400 font-normal"> · {activeLang.name}</span>
             )}
           </motion.span>
         </AnimatePresence>
@@ -753,6 +773,8 @@ export default function MayaReceptionistVisualizer() {
       {hasWebGL ? (
         <canvas
           ref={canvasRef}
+          role="img"
+          aria-label="MAYA interactive multilingual voice visualizer"
           className="relative z-10 w-full h-full block pointer-events-none -translate-y-3 sm:-translate-y-4"
         />
       ) : (

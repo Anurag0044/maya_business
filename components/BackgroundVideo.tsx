@@ -5,10 +5,13 @@ import { useTheme } from "@/context/ThemeContext";
 
 export default function BackgroundVideo() {
   const { theme } = useTheme();
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const nightVideoRef = useRef<HTMLVideoElement | null>(null);
   const dayVideoRef = useRef<HTMLVideoElement | null>(null);
   const settleTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const retryTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isSwitchingRef = useRef(false);
+  const isInViewRef = useRef(true);
 
   // Night mode is strictly the default
   const isLight = theme === "light";
@@ -48,6 +51,7 @@ export default function BackgroundVideo() {
       if (
         source &&
         target &&
+        target.readyState >= 1 &&
         !isNaN(source.currentTime) &&
         source.currentTime > 0
       ) {
@@ -190,17 +194,32 @@ export default function BackgroundVideo() {
     }
   }, [isLight, syncPlaybackTime, safePlay]);
 
+  // Track Hero visibility so background video pauses work cleanly offscreen
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isInViewRef.current = entry.isIntersecting;
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // Always-Play Guarantee Engine:
-  // Keep background video running continuously, never pause when switching tabs/windows,
-  // recover automatically from user interaction, buffer stalls, or browser power-saving throttles.
+  // Keep background video running while Hero is in view,
+  // recover automatically from user interaction, buffer stalls, or browser throttles.
   useEffect(() => {
     const activeVideo = isLight ? dayVideoRef.current : nightVideoRef.current;
-    if (activeVideo) {
+    if (activeVideo && isInViewRef.current) {
       safePlay(activeVideo);
     }
 
     // 1. Visibility change & window focus: verify active video is playing
     const handleActive = () => {
+      if (!isInViewRef.current) return;
       const active = isLight ? dayVideoRef.current : nightVideoRef.current;
       if (active && active.paused) {
         safePlay(active);
@@ -213,6 +232,7 @@ export default function BackgroundVideo() {
 
     // 2. User Gesture Autoplay Unlock (pointer, touch, scroll, key)
     const handleUserGesture = () => {
+      if (!isInViewRef.current) return;
       const active = isLight ? dayVideoRef.current : nightVideoRef.current;
       if (active && active.paused) {
         safePlay(active);
@@ -225,8 +245,9 @@ export default function BackgroundVideo() {
     window.addEventListener("scroll", handleUserGesture, { passive: true });
     window.addEventListener("click", handleUserGesture, { passive: true });
 
-    // 3. Heartbeat Watcher: Ensures background video NEVER remains paused unexpectedly
+    // 3. Heartbeat Watcher: Ensures background video NEVER remains paused unexpectedly while visible
     const heartbeat = setInterval(() => {
+      if (!isInViewRef.current) return;
       const active = isLight ? dayVideoRef.current : nightVideoRef.current;
       if (active && active.paused && !isSwitchingRef.current) {
         safePlay(active);
@@ -246,11 +267,15 @@ export default function BackgroundVideo() {
       if (settleTimerRef.current) {
         clearTimeout(settleTimerRef.current);
       }
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+      }
     };
   }, [isLight, safePlay]);
 
   return (
     <div
+      ref={containerRef}
       data-theme-own-transition
       className="absolute inset-0 pointer-events-none z-0 overflow-hidden select-none bg-[#060709]"
       style={{
@@ -320,14 +345,15 @@ export default function BackgroundVideo() {
           safePlay(e.currentTarget);
         }}
         onPause={(e) => {
-          if (!isLight && !isSwitchingRef.current) {
+          if (!isLight && !isSwitchingRef.current && isInViewRef.current) {
             safePlay(e.currentTarget);
           }
         }}
         onError={() => {
           const vid = nightVideoRef.current;
           if (vid && !isLight) {
-            setTimeout(() => {
+            if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+            retryTimerRef.current = setTimeout(() => {
               vid.load();
               safePlay(vid);
             }, 1000);
@@ -368,14 +394,15 @@ export default function BackgroundVideo() {
           safePlay(e.currentTarget);
         }}
         onPause={(e) => {
-          if (isLight && !isSwitchingRef.current) {
+          if (isLight && !isSwitchingRef.current && isInViewRef.current) {
             safePlay(e.currentTarget);
           }
         }}
         onError={() => {
           const vid = dayVideoRef.current;
           if (vid && isLight) {
-            setTimeout(() => {
+            if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+            retryTimerRef.current = setTimeout(() => {
               vid.load();
               safePlay(vid);
             }, 1000);
@@ -430,6 +457,15 @@ export default function BackgroundVideo() {
         style={{
           background:
             "linear-gradient(90deg, #060709 0%, #060709 10%, rgba(6,7,9,0.99) 18%, rgba(6,7,9,0.95) 24%, rgba(6,7,9,0.80) 32%, rgba(6,7,9,0.50) 40%, rgba(6,7,9,0.20) 45%, rgba(6,7,9,0.04) 48%, rgba(6,7,9,0) 51%)",
+        }}
+      />
+
+      {/* Mobile Contrast Shield (Protects text & KPI legibility over bright daytime glass on < md screens) */}
+      <div
+        className="md:hidden absolute inset-0 pointer-events-none z-26"
+        style={{
+          background:
+            "linear-gradient(90deg, rgba(6,7,9,0.88) 0%, rgba(6,7,9,0.74) 55%, rgba(6,7,9,0.48) 100%)",
         }}
       />
 

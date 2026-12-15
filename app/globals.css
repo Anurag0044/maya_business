@@ -15,6 +15,12 @@
     overflow-x: hidden;
     min-height: 100vh;
   }
+
+  html[data-theme="light"],
+  html[data-theme="light"] body {
+    background-color: #ffffff;
+    color: #0f172a;
+  }
 }
 
 /* Prevent browser autofill from flashing or turning dark inputs white */
@@ -58,6 +64,18 @@ input:-webkit-autofill:active {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #374151;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 /* Hide scrollbars universally when .no-scrollbar is applied */

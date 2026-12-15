@@ -28,11 +28,13 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
   // Keyboard shortcut: Press 'T' to toggle mode cleanly
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "t" || e.key === "T") {
         const active = document.activeElement;
         const isInput =
           active instanceof HTMLInputElement ||
           active instanceof HTMLTextAreaElement ||
+          active instanceof HTMLSelectElement ||
           (active as HTMLElement | null)?.isContentEditable;
         if (!isInput) {
           handleToggle();
