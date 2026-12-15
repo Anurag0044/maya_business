@@ -9,6 +9,7 @@ import BackgroundVideo from "@/components/BackgroundVideo";
 import MotionLoader from "@/components/MotionLoader";
 import MayaAgentShowcase from "@/components/MayaAgentShowcase";
 import MayaReceptionist from "@/components/MayaReceptionist";
+import ClosingShowcase from "@/components/ClosingShowcase";
 import { usePageLoad } from "@/context/PageLoadContext";
 
 export default function Home() {
@@ -61,6 +62,11 @@ export default function Home() {
         {/* 3. LIGHT MODE PRODUCT SHOWCASE ("MEET MAYA" & LIVE DASHBOARD)             */}
         {/* ========================================================================= */}
         <MayaAgentShowcase />
+
+        {/* ========================================================================= */}
+        {/* 4. CLOSING GHOSTFIBERS SHOWCASE & MINIMAL ARCHITECTURAL FOOTER            */}
+        {/* ========================================================================= */}
+        <ClosingShowcase />
       </motion.main>
     </>
   );

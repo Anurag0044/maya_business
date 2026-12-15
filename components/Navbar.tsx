@@ -15,7 +15,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Product", href: "#maya-receptionist" },
-  { label: "Solutions", href: "#outcomes" },
+  { label: "Documents", href: "/docs" },
   { label: "Pricing", href: "#maya-agent-showcase" },
   { label: "Resources", href: "#outcomes" },
 ];
@@ -111,7 +111,7 @@ export default function Navbar() {
             const isSelected = currentSelection === item.href && item.label === (NAV_ITEMS.find((n) => n.href === currentSelection)?.label ?? item.label);
 
             return (
-              <a
+              <Link
                 key={item.label}
                 href={item.href}
                 onClick={(e) => handleNavClick(e, item.href)}
@@ -146,7 +146,7 @@ export default function Navbar() {
                 >
                   {item.label}
                 </span>
-              </a>
+              </Link>
             );
           })}
         </nav>
@@ -193,14 +193,14 @@ export default function Navbar() {
             className="lg:hidden overflow-hidden pt-3 pb-2 border-t border-white/[0.08] mt-2.5 flex flex-col gap-1"
           >
             {NAV_ITEMS.map((item) => (
-              <a
+              <Link
                 key={`mobile-${item.label}`}
                 href={item.href}
                 onClick={(e) => handleNavClick(e, item.href)}
                 className="px-3 py-2.5 rounded-xl text-[13px] font-normal text-[#cbd5e1] hover:text-white hover:bg-white/[0.05] transition-colors outline-none focus-visible:ring-1 focus-visible:ring-white/50"
               >
                 {item.label}
-              </a>
+              </Link>
             ))}
           </motion.nav>
         )}
