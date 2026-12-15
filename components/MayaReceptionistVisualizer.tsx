@@ -122,8 +122,8 @@ precision highp float;
 
 uniform float uTime;
 uniform vec2 uResolution;
-uniform vec4 uAudio;      // x: level, y: bass, z: mid (vocals), w: high (air/consonants)
-uniform float uAudioPhase; // continuous vocal-modulated phase accumulator
+uniform vec4 uAudio;      // x: intensity level, y: bass, z: mid (vocals), w: high (air/consonants)
+uniform vec2 uStarPhase;  // x: smooth integrated star orbit angle, y: smooth twinkle/drift phase
 
 mat2 rot2D(float a) {
   float c = cos(a), s = sin(a);
@@ -202,10 +202,10 @@ vec3 computeFluidOrbit3D(vec3 pos0, float spin) {
   float cs = cos(orbitalSpin), ss = sin(orbitalSpin);
   vec3 pRot = vec3(cs * pTilted.x + ss * pTilted.z, pTilted.y, -ss * pTilted.x + cs * pTilted.z);
   
-  // 4. Consistent hydrodynamic glide (zero erratic wobble)
-  float wave = sin(orbitalSpin * 2.0 + uTime * 0.45) * 0.008;
+  // 4. Natural gentle drift (slows gracefully when voice pauses/stops)
+  float wave = sin(orbitalSpin * 2.0 + uStarPhase.y * 0.45) * (0.004 + uAudio.x * 0.005);
   pRot.y += wave;
-  pRot.x += cos(orbitalSpin * 2.0 + uTime * 0.45) * 0.004;
+  pRot.x += cos(orbitalSpin * 2.0 + uStarPhase.y * 0.45) * (0.002 + uAudio.x * 0.003);
   
   // 5. Restore back to camera view space
   return vec3(pRot.x, ct * pRot.y + st * pRot.z, -st * pRot.y + ct * pRot.z);
@@ -288,8 +288,11 @@ void main() {
   vec2 p = uv * 2.38;
   
   float t = uTime * 0.60;
-  // Smooth continuous forward orbital spin with gentle vocal acceleration
-  float spinAngle = uTime * 0.48 + uAudioPhase * 0.16;
+  // Calm steady glass dome rotation for the obsidian shell
+  float spinAngle = uTime * 0.42;
+  // Voice-driven star orbit & twinkle phases (coast serenely when voice stops)
+  float starSpin = uStarPhase.x;
+  float st = uStarPhase.y;
   
   // =========================================================================
   // 1. ORGANIC BREATHING & FOUR-LOBED SILHOUETTE (Exact Original Shape Preserved)
@@ -470,74 +473,70 @@ void main() {
   vec3 starFrostBlue = vec3(0.65, 0.86, 1.00); // Pale arctic frost
   vec3 starGlacier   = vec3(0.78, 0.94, 1.00); // Pristine glacier crystalline
   
-  // TIER 1: 20 3D ORBITING MICRO-STARS (Crisp, visible needle-diamond sparkle)
-  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.16,  0.12,  0.14) + vec3(sin(t * 0.6 + 0.0), cos(t * 0.7 + 0.0), sin(t * 0.8 + 0.0)) * 0.002, spinAngle, 0.024, starTwinkle(t, 1.5, 0.0)) * insideInnerBlob;
-  color += starIceCyan   * microGlitterStar3D(bp, vec3( 0.24, -0.14,  0.08) + vec3(sin(t * 0.7 + 1.5), cos(t * 0.8 + 2.3), sin(t * 0.9 + 3.7)) * 0.002, spinAngle, 0.022, starTwinkle(t, 1.8, 1.1)) * insideInnerBlob;
-  color += starGlacier   * microGlitterStar3D(bp, vec3( 0.10, -0.22,  0.18) + vec3(sin(t * 0.8 + 3.0), cos(t * 0.9 + 4.6), sin(t * 1.0 + 1.1)) * 0.002, spinAngle, 0.025, starTwinkle(t, 2.1, 2.2)) * insideInnerBlob;
-  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.06,  0.22,  0.12) + vec3(sin(t * 0.6 + 4.5), cos(t * 0.9 + 0.6), sin(t * 0.8 + 4.8)) * 0.002, spinAngle, 0.020, starTwinkle(t, 1.6, 3.3)) * insideInnerBlob;
-  color += starSoftAzure * microGlitterStar3D(bp, vec3(-0.22,  0.10,  0.15) + vec3(sin(t * 0.7 + 6.0), cos(t * 0.7 + 2.9), sin(t * 0.9 + 2.2)) * 0.002, spinAngle, 0.026, starTwinkle(t, 1.9, 4.4)) * insideInnerBlob;
-  color += starDiamond   * microGlitterStar3D(bp, vec3(-0.18, -0.16,  0.10) + vec3(sin(t * 0.8 + 1.2), cos(t * 0.8 + 5.2), sin(t * 1.0 + 5.9)) * 0.002, spinAngle, 0.022, starTwinkle(t, 2.3, 5.5)) * insideInnerBlob;
-  color += starIceCyan   * microGlitterStar3D(bp, vec3(-0.12,  0.02,  0.26) + vec3(sin(t * 0.6 + 2.7), cos(t * 0.9 + 1.2), sin(t * 0.8 + 3.4)) * 0.002, spinAngle, 0.024, starTwinkle(t, 1.7, 6.6)) * insideInnerBlob;
-  color += starFrostBlue * microGlitterStar3D(bp, vec3( 0.05,  0.18, -0.12) + vec3(sin(t * 0.7 + 4.2), cos(t * 0.9 + 3.5), sin(t * 0.9 + 0.8)) * 0.002, spinAngle, 0.021, starTwinkle(t, 2.0, 7.7)) * insideInnerBlob;
-  color += starGlacier   * microGlitterStar3D(bp, vec3( 0.20, -0.06, -0.16) + vec3(sin(t * 0.8 + 5.7), cos(t * 0.7 + 5.8), sin(t * 1.0 + 4.5)) * 0.002, spinAngle, 0.023, starTwinkle(t, 1.6, 8.8)) * insideInnerBlob;
-  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.12,  0.22, -0.10) + vec3(sin(t * 0.6 + 0.9), cos(t * 0.8 + 1.9), sin(t * 0.8 + 1.9)) * 0.002, spinAngle, 0.025, starTwinkle(t, 2.2, 9.9)) * insideInnerBlob;
-  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.16, -0.12, -0.14) + vec3(sin(t * 0.7 + 2.4), cos(t * 0.9 + 4.2), sin(t * 0.9 + 5.6)) * 0.002, spinAngle, 0.022, starTwinkle(t, 1.8, 11.0)) * insideInnerBlob;
-  color += starSoftAzure * microGlitterStar3D(bp, vec3(-0.08,  0.16, -0.22) + vec3(sin(t * 0.8 + 3.9), cos(t * 0.9 + 0.2), sin(t * 1.0 + 3.0)) * 0.002, spinAngle, 0.024, starTwinkle(t, 2.1, 12.1)) * insideInnerBlob;
-  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.02, -0.12,  0.22) + vec3(sin(t * 0.6 + 1.7), cos(t * 0.7 + 3.2), sin(t * 0.8 + 2.1)) * 0.002, spinAngle, 0.023, starTwinkle(t, 1.7, 13.2)) * insideInnerBlob;
-  color += starIceCyan   * microGlitterStar3D(bp, vec3(-0.14,  0.22,  0.06) + vec3(sin(t * 0.7 + 3.1), cos(t * 0.8 + 0.9), sin(t * 0.9 + 4.5)) * 0.002, spinAngle, 0.021, starTwinkle(t, 2.0, 14.3)) * insideInnerBlob;
-  color += starPlatinum  * microGlitterStar3D(bp, vec3( 0.22,  0.08, -0.05) + vec3(sin(t * 0.8 + 4.6), cos(t * 0.9 + 5.1), sin(t * 1.0 + 1.8)) * 0.002, spinAngle, 0.025, starTwinkle(t, 1.9, 15.4)) * insideInnerBlob;
-  color += starGlacier   * microGlitterStar3D(bp, vec3(-0.25, -0.04,  0.08) + vec3(sin(t * 0.6 + 5.8), cos(t * 0.9 + 2.7), sin(t * 0.8 + 3.9)) * 0.002, spinAngle, 0.022, starTwinkle(t, 2.2, 16.5)) * insideInnerBlob;
-  color += starFrostBlue * microGlitterStar3D(bp, vec3( 0.08, -0.18, -0.15) + vec3(sin(t * 0.7 + 0.5), cos(t * 0.7 + 4.1), sin(t * 0.9 + 0.6)) * 0.002, spinAngle, 0.024, starTwinkle(t, 1.6, 17.6)) * insideInnerBlob;
-  color += starDiamond   * microGlitterStar3D(bp, vec3(-0.04, -0.22, -0.08) + vec3(sin(t * 0.8 + 2.0), cos(t * 0.8 + 1.4), sin(t * 1.0 + 5.2)) * 0.002, spinAngle, 0.021, starTwinkle(t, 2.4, 18.7)) * insideInnerBlob;
-  color += starIceCyan   * microGlitterStar3D(bp, vec3( 0.15, -0.20,  0.10) + vec3(sin(t * 0.6 + 3.8), cos(t * 0.9 + 3.6), sin(t * 0.8 + 2.8)) * 0.002, spinAngle, 0.023, starTwinkle(t, 1.8, 19.8)) * insideInnerBlob;
-  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.10,  0.08, -0.18) + vec3(sin(t * 0.7 + 5.3), cos(t * 0.9 + 5.8), sin(t * 0.9 + 4.1)) * 0.002, spinAngle, 0.022, starTwinkle(t, 2.1, 20.9)) * insideInnerBlob;
+  // TIER 1: 20 3D ORBITING MICRO-STARS (Move naturally with voice stops & intensity inside inner blob)
+  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.16,  0.12,  0.14), starSpin, 0.024, starTwinkle(st, 1.5, 0.0)) * insideInnerBlob;
+  color += starIceCyan   * microGlitterStar3D(bp, vec3( 0.24, -0.14,  0.08), starSpin, 0.022, starTwinkle(st, 1.8, 1.1)) * insideInnerBlob;
+  color += starGlacier   * microGlitterStar3D(bp, vec3( 0.10, -0.22,  0.18), starSpin, 0.025, starTwinkle(st, 2.1, 2.2)) * insideInnerBlob;
+  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.06,  0.22,  0.12), starSpin, 0.020, starTwinkle(st, 1.6, 3.3)) * insideInnerBlob;
+  color += starSoftAzure * microGlitterStar3D(bp, vec3(-0.22,  0.10,  0.15), starSpin, 0.026, starTwinkle(st, 1.9, 4.4)) * insideInnerBlob;
+  color += starDiamond   * microGlitterStar3D(bp, vec3(-0.18, -0.16,  0.10), starSpin, 0.022, starTwinkle(st, 2.3, 5.5)) * insideInnerBlob;
+  color += starIceCyan   * microGlitterStar3D(bp, vec3(-0.12,  0.02,  0.26), starSpin, 0.024, starTwinkle(st, 1.7, 6.6)) * insideInnerBlob;
+  color += starFrostBlue * microGlitterStar3D(bp, vec3( 0.05,  0.18, -0.12), starSpin, 0.021, starTwinkle(st, 2.0, 7.7)) * insideInnerBlob;
+  color += starGlacier   * microGlitterStar3D(bp, vec3( 0.20, -0.06, -0.16), starSpin, 0.023, starTwinkle(st, 1.6, 8.8)) * insideInnerBlob;
+  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.12,  0.22, -0.10), starSpin, 0.025, starTwinkle(st, 2.2, 9.9)) * insideInnerBlob;
+  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.16, -0.12, -0.14), starSpin, 0.022, starTwinkle(st, 1.8, 11.0)) * insideInnerBlob;
+  color += starSoftAzure * microGlitterStar3D(bp, vec3(-0.08,  0.16, -0.22), starSpin, 0.024, starTwinkle(st, 2.1, 12.1)) * insideInnerBlob;
+  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.02, -0.12,  0.22), starSpin, 0.023, starTwinkle(st, 1.7, 13.2)) * insideInnerBlob;
+  color += starIceCyan   * microGlitterStar3D(bp, vec3(-0.14,  0.22,  0.06), starSpin, 0.021, starTwinkle(st, 2.0, 14.3)) * insideInnerBlob;
+  color += starPlatinum  * microGlitterStar3D(bp, vec3( 0.22,  0.08, -0.05), starSpin, 0.025, starTwinkle(st, 1.9, 15.4)) * insideInnerBlob;
+  color += starGlacier   * microGlitterStar3D(bp, vec3(-0.25, -0.04,  0.08), starSpin, 0.022, starTwinkle(st, 2.2, 16.5)) * insideInnerBlob;
+  color += starFrostBlue * microGlitterStar3D(bp, vec3( 0.08, -0.18, -0.15), starSpin, 0.024, starTwinkle(st, 1.6, 17.6)) * insideInnerBlob;
+  color += starDiamond   * microGlitterStar3D(bp, vec3(-0.04, -0.22, -0.08), starSpin, 0.021, starTwinkle(st, 2.4, 18.7)) * insideInnerBlob;
+  color += starIceCyan   * microGlitterStar3D(bp, vec3( 0.15, -0.20,  0.10), starSpin, 0.023, starTwinkle(st, 1.8, 19.8)) * insideInnerBlob;
+  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.10,  0.08, -0.18), starSpin, 0.022, starTwinkle(st, 2.1, 20.9)) * insideInnerBlob;
 
   // TIER 2: 22 SUSPENDED MICRO DIAMOND FLECK PINPOINTS (Fine luxury depth)
-  color += starIceCyan   * microPoint3D(bp, vec3( 0.12,  0.22,  0.05) + vec3(cos(t * 0.7 + 0.0), sin(t * 0.8 + 0.0), cos(t * 0.6 + 0.0)) * 0.002, spinAngle, dustTwinkle(t, 1.6, 0.0)) * insideInnerBlob;
-  color += starPlatinum  * microPoint3D(bp, vec3( 0.18,  0.04,  0.12) + vec3(cos(t * 0.8 + 1.9), sin(t * 0.9 + 3.1), cos(t * 0.7 + 4.5)) * 0.002, spinAngle, dustTwinkle(t, 1.9, 1.2)) * insideInnerBlob;
-  color += starGlacier   * microPoint3D(bp, vec3( 0.14, -0.20,  0.06) + vec3(cos(t * 0.9 + 3.8), sin(t * 1.0 + 6.2), cos(t * 0.8 + 2.7)) * 0.002, spinAngle, dustTwinkle(t, 2.2, 2.4)) * insideInnerBlob;
-  color += starDiamond   * microPoint3D(bp, vec3( 0.02, -0.15,  0.18) + vec3(cos(t * 0.7 + 5.7), sin(t * 1.0 + 3.0), cos(t * 0.6 + 0.9)) * 0.002, spinAngle, dustTwinkle(t, 1.7, 3.6)) * insideInnerBlob;
-  color += starSoftAzure * microPoint3D(bp, vec3(-0.10, -0.22,  0.10) + vec3(cos(t * 0.8 + 1.3), sin(t * 0.8 + 6.1), cos(t * 0.7 + 5.4)) * 0.002, spinAngle, dustTwinkle(t, 2.0, 4.8)) * insideInnerBlob;
-  color += starFrostBlue * microPoint3D(bp, vec3(-0.16, -0.08,  0.16) + vec3(cos(t * 0.9 + 3.2), sin(t * 0.9 + 2.9), cos(t * 0.8 + 3.7)) * 0.002, spinAngle, dustTwinkle(t, 2.3, 6.0)) * insideInnerBlob;
-  color += starDiamond   * microPoint3D(bp, vec3(-0.22,  0.14,  0.08) + vec3(cos(t * 0.7 + 5.1), sin(t * 1.0 + 6.0), cos(t * 0.6 + 1.9)) * 0.002, spinAngle, dustTwinkle(t, 1.8, 7.2)) * insideInnerBlob;
-  color += starIceCyan   * microPoint3D(bp, vec3(-0.08,  0.22,  0.15) + vec3(cos(t * 0.8 + 0.7), sin(t * 1.0 + 2.9), cos(t * 0.7 + 0.1)) * 0.002, spinAngle, dustTwinkle(t, 2.1, 8.4)) * insideInnerBlob;
-  color += starGlacier   * microPoint3D(bp, vec3( 0.00,  0.08,  0.22) + vec3(cos(t * 0.9 + 2.6), sin(t * 0.8 + 6.0), cos(t * 0.8 + 4.6)) * 0.002, spinAngle, dustTwinkle(t, 1.6, 9.6)) * insideInnerBlob;
-  color += starPlatinum  * microPoint3D(bp, vec3( 0.15, -0.12, -0.08) + vec3(cos(t * 0.7 + 4.5), sin(t * 0.9 + 2.8), cos(t * 0.6 + 2.8)) * 0.002, spinAngle, dustTwinkle(t, 1.9, 10.8)) * insideInnerBlob;
-  color += starFrostBlue * microPoint3D(bp, vec3( 0.20,  0.15, -0.06) + vec3(cos(t * 0.8 + 0.2), sin(t * 1.0 + 5.9), cos(t * 0.7 + 1.0)) * 0.002, spinAngle, dustTwinkle(t, 2.2, 12.0)) * insideInnerBlob;
-  color += starDiamond   * microPoint3D(bp, vec3( 0.06,  0.22, -0.14) + vec3(cos(t * 0.9 + 2.1), sin(t * 1.0 + 2.7), cos(t * 0.8 + 5.5)) * 0.002, spinAngle, dustTwinkle(t, 1.7, 13.2)) * insideInnerBlob;
-  color += starIceCyan   * microPoint3D(bp, vec3(-0.12,  0.18, -0.10) + vec3(cos(t * 0.7 + 4.0), sin(t * 0.8 + 5.8), cos(t * 0.6 + 3.8)) * 0.002, spinAngle, dustTwinkle(t, 2.0, 14.4)) * insideInnerBlob;
-  color += starGlacier   * microPoint3D(bp, vec3(-0.18, -0.05, -0.12) + vec3(cos(t * 0.8 + 5.9), sin(t * 0.9 + 2.6), cos(t * 0.7 + 2.0)) * 0.002, spinAngle, dustTwinkle(t, 2.3, 15.6)) * insideInnerBlob;
-  color += starPlatinum  * microPoint3D(bp, vec3(-0.06, -0.18, -0.15) + vec3(cos(t * 0.9 + 1.5), sin(t * 1.0 + 5.7), cos(t * 0.8 + 0.2)) * 0.002, spinAngle, dustTwinkle(t, 1.8, 16.8)) * insideInnerBlob;
-  color += starDiamond   * microPoint3D(bp, vec3( 0.08, -0.05, -0.18) + vec3(cos(t * 0.7 + 3.4), sin(t * 1.0 + 2.5), cos(t * 0.6 + 4.7)) * 0.002, spinAngle, dustTwinkle(t, 2.1, 18.0)) * insideInnerBlob;
-  color += starIceCyan   * microPoint3D(bp, vec3( 0.21, -0.22, -0.05) + vec3(cos(t * 0.8 + 4.2), sin(t * 0.8 + 1.3), cos(t * 0.7 + 3.3)) * 0.002, spinAngle, dustTwinkle(t, 1.7, 19.2)) * insideInnerBlob;
-  color += starPlatinum  * microPoint3D(bp, vec3(-0.20,  0.02,  0.18) + vec3(cos(t * 0.9 + 0.8), sin(t * 0.9 + 4.7), cos(t * 0.8 + 5.1)) * 0.002, spinAngle, dustTwinkle(t, 2.0, 20.4)) * insideInnerBlob;
-  color += starGlacier   * microPoint3D(bp, vec3( 0.04,  0.12,  0.20) + vec3(cos(t * 0.7 + 2.9), sin(t * 1.0 + 1.9), cos(t * 0.6 + 2.4)) * 0.002, spinAngle, dustTwinkle(t, 2.3, 21.6)) * insideInnerBlob;
-  color += starDiamond   * microPoint3D(bp, vec3(-0.05, -0.10,  0.22) + vec3(cos(t * 0.8 + 5.4), sin(t * 0.9 + 3.8), cos(t * 0.7 + 0.7)) * 0.002, spinAngle, dustTwinkle(t, 1.8, 22.8)) * insideInnerBlob;
-  color += starFrostBlue * microPoint3D(bp, vec3( 0.17,  0.14,  0.10) + vec3(cos(t * 0.9 + 1.7), sin(t * 0.8 + 5.2), cos(t * 0.8 + 4.2)) * 0.002, spinAngle, dustTwinkle(t, 2.1, 24.0)) * insideInnerBlob;
-  color += starSoftAzure * microPoint3D(bp, vec3(-0.14, -0.19, -0.05) + vec3(cos(t * 0.7 + 3.6), sin(t * 1.0 + 0.4), cos(t * 0.6 + 1.8)) * 0.002, spinAngle, dustTwinkle(t, 1.9, 25.2)) * insideInnerBlob;
+  color += starIceCyan   * microPoint3D(bp, vec3( 0.12,  0.22,  0.05), starSpin, dustTwinkle(st, 1.6, 0.0)) * insideInnerBlob;
+  color += starPlatinum  * microPoint3D(bp, vec3( 0.18,  0.04,  0.12), starSpin, dustTwinkle(st, 1.9, 1.2)) * insideInnerBlob;
+  color += starGlacier   * microPoint3D(bp, vec3( 0.14, -0.20,  0.06), starSpin, dustTwinkle(st, 2.2, 2.4)) * insideInnerBlob;
+  color += starDiamond   * microPoint3D(bp, vec3( 0.02, -0.15,  0.18), starSpin, dustTwinkle(st, 1.7, 3.6)) * insideInnerBlob;
+  color += starSoftAzure * microPoint3D(bp, vec3(-0.10, -0.22,  0.10), starSpin, dustTwinkle(st, 2.0, 4.8)) * insideInnerBlob;
+  color += starFrostBlue * microPoint3D(bp, vec3(-0.16, -0.08,  0.16), starSpin, dustTwinkle(st, 2.3, 6.0)) * insideInnerBlob;
+  color += starDiamond   * microPoint3D(bp, vec3(-0.22,  0.14,  0.08), starSpin, dustTwinkle(st, 1.8, 7.2)) * insideInnerBlob;
+  color += starIceCyan   * microPoint3D(bp, vec3(-0.08,  0.22,  0.15), starSpin, dustTwinkle(st, 2.1, 8.4)) * insideInnerBlob;
+  color += starGlacier   * microPoint3D(bp, vec3( 0.00,  0.08,  0.22), starSpin, dustTwinkle(st, 1.6, 9.6)) * insideInnerBlob;
+  color += starPlatinum  * microPoint3D(bp, vec3( 0.15, -0.12, -0.08), starSpin, dustTwinkle(st, 1.9, 10.8)) * insideInnerBlob;
+  color += starFrostBlue * microPoint3D(bp, vec3( 0.20,  0.15, -0.06), starSpin, dustTwinkle(st, 2.2, 12.0)) * insideInnerBlob;
+  color += starDiamond   * microPoint3D(bp, vec3( 0.06,  0.22, -0.14), starSpin, dustTwinkle(st, 1.7, 13.2)) * insideInnerBlob;
+  color += starIceCyan   * microPoint3D(bp, vec3(-0.12,  0.18, -0.10), starSpin, dustTwinkle(st, 2.0, 14.4)) * insideInnerBlob;
+  color += starGlacier   * microPoint3D(bp, vec3(-0.18, -0.05, -0.12), starSpin, dustTwinkle(st, 2.3, 15.6)) * insideInnerBlob;
+  color += starPlatinum  * microPoint3D(bp, vec3(-0.06, -0.18, -0.15), starSpin, dustTwinkle(st, 1.8, 16.8)) * insideInnerBlob;
+  color += starDiamond   * microPoint3D(bp, vec3( 0.08, -0.05, -0.18), starSpin, dustTwinkle(st, 2.1, 18.0)) * insideInnerBlob;
+  color += starIceCyan   * microPoint3D(bp, vec3( 0.21, -0.22, -0.05), starSpin, dustTwinkle(st, 1.7, 19.2)) * insideInnerBlob;
+  color += starPlatinum  * microPoint3D(bp, vec3(-0.20,  0.02,  0.18), starSpin, dustTwinkle(st, 2.0, 20.4)) * insideInnerBlob;
+  color += starGlacier   * microPoint3D(bp, vec3( 0.04,  0.12,  0.20), starSpin, dustTwinkle(st, 2.3, 21.6)) * insideInnerBlob;
+  color += starDiamond   * microPoint3D(bp, vec3(-0.05, -0.10,  0.22), starSpin, dustTwinkle(st, 1.8, 22.8)) * insideInnerBlob;
+  color += starFrostBlue * microPoint3D(bp, vec3( 0.17,  0.14,  0.10), starSpin, dustTwinkle(st, 2.1, 24.0)) * insideInnerBlob;
+  color += starSoftAzure * microPoint3D(bp, vec3(-0.14, -0.19, -0.05), starSpin, dustTwinkle(st, 1.9, 25.2)) * insideInnerBlob;
 
   // =========================================================================
   // 7. MINIMAL COOL CRYSTAL STAR GLINTS (Crisp Facet Scintillations)
   // =========================================================================
   
   // Glint 1: Upper-left sapphire crest (~10:30)
-  vec3 glintPos1 = vec3(-0.18, 0.18, 0.24) + vec3(sin(t * 0.8) * 0.002, cos(t * 0.7) * 0.002, sin(t * 0.6) * 0.002);
-  float glint1 = starGlint3D(bp, glintPos1, spinAngle, 0.034, starTwinkle(t, 2.0, 0.0) * 0.55);
+  float glint1 = starGlint3D(bp, vec3(-0.18, 0.18, 0.24), starSpin, 0.034, starTwinkle(st, 2.0, 0.0) * 0.55);
   color += mix(starDiamond, starIceCyan, 0.6) * glint1 * insideInnerBlob;
   
   // Glint 2: Lower-right crest (~4:30)
-  vec3 glintPos2 = vec3(0.18, -0.14, 0.22) + vec3(cos(t * 0.9) * 0.002, sin(t * 0.8) * 0.002, cos(t * 0.7) * 0.002);
-  float glint2 = starGlint3D(bp, glintPos2, spinAngle, 0.032, starTwinkle(t, 1.8, 2.8) * 0.50);
+  float glint2 = starGlint3D(bp, vec3(0.18, -0.14, 0.22), starSpin, 0.032, starTwinkle(st, 1.8, 2.8) * 0.50);
   color += mix(starPlatinum, starIceCyan, 0.5) * glint2 * insideInnerBlob;
 
   // Glint 3: Upper-right facet fold (~2:00)
-  vec3 glintPos3 = vec3(0.20, 0.16, 0.20) + vec3(sin(t * 0.7) * 0.002, cos(t * 0.9) * 0.002, sin(t * 0.8) * 0.002);
-  float glint3 = starGlint3D(bp, glintPos3, spinAngle, 0.030, starTwinkle(t, 2.2, 4.2) * 0.48);
+  float glint3 = starGlint3D(bp, vec3(0.20, 0.16, 0.20), starSpin, 0.030, starTwinkle(st, 2.2, 4.2) * 0.48);
   color += mix(starGlacier, starIceCyan, 0.4) * glint3 * insideInnerBlob;
 
   // Glint 4: Center diamond core jewel (~center)
-  vec3 glintPos4 = vec3(-0.02, 0.02, 0.28) + vec3(cos(t * 0.8) * 0.002, sin(t * 0.9) * 0.002, cos(t * 0.6) * 0.002);
-  float glint4 = starGlint3D(bp, glintPos4, spinAngle, 0.032, starTwinkle(t, 1.7, 5.5) * 0.52);
+  float glint4 = starGlint3D(bp, vec3(-0.02, 0.02, 0.28), starSpin, 0.032, starTwinkle(st, 1.7, 5.5) * 0.52);
   color += starDiamond * glint4 * insideInnerBlob;
   
   // =========================================================================
@@ -567,7 +566,9 @@ export default function MayaReceptionistVisualizer() {
     bass: 0,
     mid: 0,
     high: 0,
-    phase: 0,
+    velocity: 0,
+    orbitAngle: 0,
+    twinklePhase: 0,
   });
   const isPlayingRef = useRef(false);
 
@@ -875,7 +876,7 @@ export default function MayaReceptionistVisualizer() {
     const uTimeLoc = gl.getUniformLocation(program, "uTime");
     const uResLoc = gl.getUniformLocation(program, "uResolution");
     const uAudioLoc = gl.getUniformLocation(program, "uAudio");
-    const uAudioPhaseLoc = gl.getUniformLocation(program, "uAudioPhase");
+    const uStarPhaseLoc = gl.getUniformLocation(program, "uStarPhase");
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -957,8 +958,8 @@ export default function MayaReceptionistVisualizer() {
       );
 
       const m = audioMetricsRef.current;
-      const attackAlpha = 1 - Math.exp(-dt * 8.0);
-      const decayAlpha = 1 - Math.exp(-dt * 3.6);
+      const attackAlpha = 1 - Math.exp(-dt * 6.5);
+      const decayAlpha = 1 - Math.exp(-dt * 2.1);
       const lerpBand = (curr: number, target: number) =>
         curr + (target - curr) * (target > curr ? attackAlpha : decayAlpha);
 
@@ -967,15 +968,20 @@ export default function MayaReceptionistVisualizer() {
       m.high = lerpBand(m.high, targetHigh);
       m.level = lerpBand(m.level, targetLevel);
 
+      // Physical momentum: accelerate smoothly while speaking, coast organically into serene idle drift on stops
+      const velAlpha = 1 - Math.exp(-dt * (m.level > m.velocity ? 5.5 : 1.9));
+      m.velocity += (m.level - m.velocity) * velAlpha;
+
       if (!reducedMotion) {
-        m.phase += dt * (m.level * 1.4);
+        m.orbitAngle += dt * (0.07 + m.velocity * 0.62);
+        m.twinklePhase += dt * (0.35 + m.velocity * 0.85);
       }
 
       gl.useProgram(program);
       gl.uniform1f(uTimeLoc, elapsed);
       gl.uniform2f(uResLoc, width || canvas.width, height || canvas.height);
       gl.uniform4f(uAudioLoc, m.level, m.bass, m.mid, m.high);
-      gl.uniform1f(uAudioPhaseLoc, m.phase);
+      gl.uniform2f(uStarPhaseLoc, m.orbitAngle, m.twinklePhase);
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       renderedStatic = true;
