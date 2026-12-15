@@ -12,6 +12,9 @@ interface FeatureNavItem {
   icon: React.ReactNode;
 }
 
+const HERO_ICON_CLASS =
+  "w-[17px] h-[17px] sm:w-[19px] sm:h-[19px] xl:w-5 xl:h-5 stroke-current fill-none transition-all duration-200 group-hover:scale-105 group-hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.28)]";
+
 const NAV_FEATURES: FeatureNavItem[] = [
   {
     id: "calls",
@@ -19,9 +22,9 @@ const NAV_FEATURES: FeatureNavItem[] = [
     label: "CALLS",
     icon: (
       <svg
-        className="w-3.5 h-3.5 stroke-current fill-none transition-transform duration-200 group-hover:scale-105"
+        className={HERO_ICON_CLASS}
         viewBox="0 0 24 24"
-        strokeWidth="1.35"
+        strokeWidth="1.45"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -38,9 +41,9 @@ const NAV_FEATURES: FeatureNavItem[] = [
     label: "LEADS",
     icon: (
       <svg
-        className="w-3.5 h-3.5 stroke-current fill-none transition-transform duration-200 group-hover:scale-105"
+        className={HERO_ICON_CLASS}
         viewBox="0 0 24 24"
-        strokeWidth="1.35"
+        strokeWidth="1.45"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -56,9 +59,9 @@ const NAV_FEATURES: FeatureNavItem[] = [
     label: "APPOINTMENTS",
     icon: (
       <svg
-        className="w-3.5 h-3.5 stroke-current fill-none transition-transform duration-200 group-hover:scale-105"
+        className={HERO_ICON_CLASS}
         viewBox="0 0 24 24"
-        strokeWidth="1.35"
+        strokeWidth="1.45"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -76,9 +79,9 @@ const NAV_FEATURES: FeatureNavItem[] = [
     label: "FOLLOW-UPS",
     icon: (
       <svg
-        className="w-3.5 h-3.5 stroke-current fill-none transition-transform duration-200 group-hover:scale-105"
+        className={HERO_ICON_CLASS}
         viewBox="0 0 24 24"
-        strokeWidth="1.35"
+        strokeWidth="1.45"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -93,9 +96,9 @@ const NAV_FEATURES: FeatureNavItem[] = [
     label: "KNOWLEDGE",
     icon: (
       <svg
-        className="w-3.5 h-3.5 stroke-current fill-none transition-transform duration-200 group-hover:scale-105"
+        className={HERO_ICON_CLASS}
         viewBox="0 0 24 24"
-        strokeWidth="1.35"
+        strokeWidth="1.45"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -111,9 +114,9 @@ const NAV_FEATURES: FeatureNavItem[] = [
     label: "ANALYTICS",
     icon: (
       <svg
-        className="w-3.5 h-3.5 stroke-current fill-none transition-transform duration-200 group-hover:scale-105"
+        className={HERO_ICON_CLASS}
         viewBox="0 0 24 24"
-        strokeWidth="1.35"
+        strokeWidth="1.45"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -154,25 +157,25 @@ export default function BottomNav() {
       transition={{ duration: shouldReduceMotion ? 0 : 0.8, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
       className="flex flex-wrap lg:flex-nowrap items-center justify-between lg:justify-start gap-x-3 gap-y-2.5 sm:gap-4.5 lg:gap-5.5 select-none py-1"
     >
-      <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 sm:gap-4 lg:gap-5">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3.5 gap-y-2 sm:gap-3.5 xl:gap-4.5">
         {NAV_FEATURES.map((feature) => (
           <React.Fragment key={feature.id}>
             <a
               href={feature.target}
               onClick={(e) => handleSmoothScroll(e, feature.target)}
-              className="group flex items-center gap-1.5 sm:gap-2.5 text-[#9ca3af] hover:text-white transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-white/50 rounded py-0.5 px-0.5 whitespace-nowrap"
+              className="group flex items-center gap-2 sm:gap-2.5 text-[#a1a9b8] hover:text-white transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-white/50 rounded py-0.5 px-0.5 whitespace-nowrap"
             >
-              <span className="shrink-0 text-white/75 group-hover:text-white transition-colors duration-200">
+              <span className="shrink-0 text-white/85 group-hover:text-white transition-colors duration-200">
                 {feature.icon}
               </span>
-              <span className="text-[9px] sm:text-[9.5px] lg:text-[10px] font-medium tracking-[0.18em] sm:tracking-[0.22em] uppercase leading-none">
+              <span className="text-[9.5px] sm:text-[10px] xl:text-[10.5px] font-medium tracking-[0.18em] sm:tracking-[0.20em] uppercase leading-none">
                 {feature.label}
               </span>
             </a>
 
             {/* Delicate vertical hairline divider between items */}
             <div
-              className="hidden sm:block h-3 sm:h-3.5 w-[1px] bg-white/[0.14] shrink-0"
+              className="hidden sm:block h-3.5 sm:h-4 w-[1px] bg-white/[0.14] shrink-0"
               aria-hidden="true"
             />
           </React.Fragment>

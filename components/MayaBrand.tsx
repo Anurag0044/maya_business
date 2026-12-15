@@ -22,8 +22,8 @@ export default function MayaBrand({
   const { isPageReady } = usePageLoad();
   const rootRef = useRef<HTMLAnchorElement>(null);
   const markContainerRef = useRef<HTMLDivElement>(null);
-  const bladeRef = useRef<SVGGElement>(null);
-  const chevronRef = useRef<SVGGElement>(null);
+  const bladeRef = useRef<HTMLDivElement>(null);
+  const chevronRef = useRef<HTMLDivElement>(null);
   const chamferGleamRef = useRef<SVGLineElement>(null);
   const ridgeGleamRef = useRef<SVGLineElement>(null);
   const dividerRef = useRef<HTMLDivElement>(null);
@@ -62,19 +62,19 @@ export default function MayaBrand({
       const mbWidth = measuredFullWidth * 0.215;
 
       // 2. Initial States on Mount / Refresh:
-      // A) Titanium Icon Elements (Poised to assemble seamlessly)
+      // A) Titanium Icon Elements (Left arc rises from bottom, right chevron descends from top)
       gsap.set(bladeRef.current, {
-        x: -14,
+        x: -3,
         y: 12,
         opacity: 0,
-        scale: 0.94,
+        scale: 0.95,
         transformOrigin: "50% 50%",
       });
       gsap.set(chevronRef.current, {
-        x: 12,
-        y: 12,
+        x: 2,
+        y: -12,
         opacity: 0,
-        scale: 0.94,
+        scale: 0.95,
         transformOrigin: "50% 50%",
       });
       gsap.set(chamferGleamRef.current, {
@@ -292,43 +292,29 @@ export default function MayaBrand({
       aria-label="MAYA Business Home"
       className={`group relative inline-flex items-center gap-2 sm:gap-3.5 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-sm transition-opacity duration-200 hover:opacity-95 shrink-0 ${className}`}
     >
-      {/* 1. Precision 3D Faceted Titanium Brand Mark (Smooth Choreographed Entrance) */}
+      {/* 1. Precision 3D Faceted Titanium Brand Mark (Isolated SVG layers so zero clipping or split seams) */}
       <div
         ref={markContainerRef}
-        className="relative flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-[1.04]"
+        className="relative h-[19px] sm:h-[25px] lg:h-[27px] aspect-[460/350] flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-[1.04]"
       >
-        <svg
-          viewBox="25 80 460 350"
-          className="h-[19px] sm:h-[25px] lg:h-[27px] w-auto"
-          shapeRendering="geometricPrecision"
-          aria-hidden="true"
-        >
-          <defs>
-            {/* Left Blade - Main Specular Face */}
-            <linearGradient id="maya-blade-main" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#808EA3" />
-              <stop offset="35%" stopColor="#E2E8F0" />
-              <stop offset="70%" stopColor="#FFFFFF" />
-              <stop offset="100%" stopColor="#CBD5E1" />
-            </linearGradient>
+        <div ref={bladeRef} className="w-full h-full will-change-transform">
+          <svg
+            viewBox="25 80 460 350"
+            className="w-full h-full block"
+            shapeRendering="geometricPrecision"
+            aria-hidden="true"
+          >
+            <defs>
+              {/* Left Blade - Main Specular Face */}
+              <linearGradient id="maya-blade-main" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#808EA3" />
+                <stop offset="35%" stopColor="#E2E8F0" />
+                <stop offset="70%" stopColor="#FFFFFF" />
+                <stop offset="100%" stopColor="#CBD5E1" />
+              </linearGradient>
+            </defs>
 
-            {/* Right Chevron - Left Face */}
-            <linearGradient id="maya-chev-left" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#64748B" />
-              <stop offset="45%" stopColor="#E2E8F0" />
-              <stop offset="100%" stopColor="#FFFFFF" />
-            </linearGradient>
-
-            {/* Right Chevron - Right Face */}
-            <linearGradient id="maya-chev-right" x1="0%" y1="100%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="45%" stopColor="#CBD5E1" />
-              <stop offset="100%" stopColor="#475569" />
-            </linearGradient>
-          </defs>
-
-          {/* Left Blade: Clean needle-sharp geometry with sweeping upper arc */}
-          <g ref={bladeRef}>
+            {/* Left Blade: Clean needle-sharp geometry with sweeping upper arc */}
             <path
               d="M 29 427 L 144 373 L 361 85 Q 215 245 29 427 Z"
               fill="url(#maya-blade-main)"
@@ -344,10 +330,37 @@ export default function MayaBrand({
               strokeWidth="1.6"
               strokeLinecap="round"
             />
-          </g>
+          </svg>
+        </div>
 
-          {/* Right Chevron: Symmetrical faceted monogram */}
-          <g ref={chevronRef}>
+        <div ref={chevronRef} className="absolute inset-0 w-full h-full will-change-transform">
+          <svg
+            viewBox="25 80 460 350"
+            className="w-full h-full block"
+            shapeRendering="geometricPrecision"
+            aria-hidden="true"
+          >
+            <defs>
+              {/* Right Chevron - Left Face */}
+              <linearGradient id="maya-chev-left" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#64748B" />
+                <stop offset="45%" stopColor="#E2E8F0" />
+                <stop offset="100%" stopColor="#FFFFFF" />
+              </linearGradient>
+
+              {/* Right Chevron - Right Face */}
+              <linearGradient id="maya-chev-right" x1="0%" y1="100%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FFFFFF" />
+                <stop offset="45%" stopColor="#CBD5E1" />
+                <stop offset="100%" stopColor="#475569" />
+              </linearGradient>
+            </defs>
+
+            {/* Continuous backing prevents subpixel AA split between left & right wings */}
+            <path
+              d="M 184 388 L 328 214 L 482 420 L 328 259 Z"
+              fill="#E2E8F0"
+            />
             {/* Left Wing */}
             <path
               d="M 184 388 L 328 214 L 328 259 Z"
@@ -369,8 +382,8 @@ export default function MayaBrand({
               strokeWidth="1.6"
               strokeLinecap="round"
             />
-          </g>
-        </svg>
+          </svg>
+        </div>
       </div>
 
       {/* 2. Apple-grade Hairline Divider (Smooth vertical unroll) */}

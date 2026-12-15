@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import gsap from "gsap";
+import React, { useState, useEffect, useRef, useCallback, useId } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { PATH_M, PATH_AYA } from "./MayaBrand";
 import { usePageLoad } from "@/context/PageLoadContext";
 
@@ -11,30 +10,30 @@ interface MotionLoaderProps {
   minDurationMs?: number;
 }
 
+const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const EASE_IN_OUT_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
 export default function MotionLoader({
   onComplete,
-  minDurationMs = 1750,
+  minDurationMs = 1550,
 }: MotionLoaderProps) {
   const [isVisible, setIsVisible] = useState(true);
   const { setPageReady } = usePageLoad();
+  const shouldReduceMotion = useReducedMotion();
+  const uid = useId().replace(/:/g, "");
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const bladeRef = useRef<SVGGElement>(null);
-  const chevronRef = useRef<SVGGElement>(null);
-  const chamferGleamRef = useRef<SVGLineElement>(null);
-  const ridgeGleamRef = useRef<SVGLineElement>(null);
-  const wordmarkRef = useRef<HTMLDivElement>(null);
-  const progressLineRef = useRef<HTMLDivElement>(null);
-
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const ctxRef = useRef<gsap.Context | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onCompleteRef = useRef(onComplete);
+  const finishedRef = useRef(false);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
   const handleFinish = useCallback(() => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -45,10 +44,7 @@ export default function MotionLoader({
   }, [setPageReady]);
 
   useEffect(() => {
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion) {
+    if (shouldReduceMotion) {
       handleFinish();
       return;
     }
@@ -62,254 +58,104 @@ export default function MotionLoader({
     };
     window.addEventListener("keydown", handleKeyDown);
 
-    // Guard: ensure all animated DOM nodes are present
-    if (
-      !bladeRef.current ||
-      !chevronRef.current ||
-      !wordmarkRef.current ||
-      !progressLineRef.current
-    ) {
-      const fallbackTimer = setTimeout(handleFinish, minDurationMs);
-      return () => clearTimeout(fallbackTimer);
-    }
-
-    const ctx = gsap.context(() => {
-      // 1. Initial Poised States: explicit values matching inline style to prevent FOUC
-      gsap.set(bladeRef.current, {
-        x: -20,
-        y: 16,
-        opacity: 0,
-        scale: 0.94,
-        transformOrigin: "50% 50%",
-      });
-      gsap.set(chevronRef.current, {
-        x: 18,
-        y: 16,
-        opacity: 0,
-        scale: 0.94,
-        transformOrigin: "50% 50%",
-      });
-      if (chamferGleamRef.current) {
-        gsap.set(chamferGleamRef.current, {
-          strokeDasharray: 370,
-          strokeDashoffset: 370,
-          opacity: 0,
-        });
-      }
-      if (ridgeGleamRef.current) {
-        gsap.set(ridgeGleamRef.current, {
-          strokeDasharray: 55,
-          strokeDashoffset: 55,
-          opacity: 0,
-        });
-      }
-      gsap.set(wordmarkRef.current, {
-        opacity: 0,
-        y: 8,
-      });
-      gsap.set(progressLineRef.current, {
-        scaleX: 0,
-        transformOrigin: "50% 50%",
-      });
-
-      // 2. Curated Minimalist Motion Timeline (Apple/Leica Keynote Caliber)
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-
-      // Blade & Chevron glide into seamless fusion
-      tl.to(
-        bladeRef.current,
-        {
-          x: 0,
-          y: 0,
-          opacity: 1,
-          scale: 1,
-          duration: 0.8,
-          ease: "power3.out",
-        },
-        0.05
-      );
-
-      tl.to(
-        chevronRef.current,
-        {
-          x: 0,
-          y: 0,
-          opacity: 1,
-          scale: 1,
-          duration: 0.8,
-          ease: "power3.out",
-        },
-        0.08
-      );
-
-      // Specular hairline trace along titanium chamfer
-      if (chamferGleamRef.current) {
-        tl.to(
-          chamferGleamRef.current,
-          {
-            opacity: 0.9,
-            strokeDashoffset: 0,
-            duration: 0.5,
-            ease: "power2.out",
-          },
-          0.3
-        );
-        tl.to(
-          chamferGleamRef.current,
-          {
-            opacity: 0.35,
-            duration: 0.35,
-            ease: "power2.inOut",
-          },
-          0.75
-        );
-      }
-
-      if (ridgeGleamRef.current) {
-        tl.to(
-          ridgeGleamRef.current,
-          {
-            opacity: 0.9,
-            strokeDashoffset: 0,
-            duration: 0.4,
-            ease: "power2.out",
-          },
-          0.34
-        );
-        tl.to(
-          ridgeGleamRef.current,
-          {
-            opacity: 0.45,
-            duration: 0.3,
-            ease: "power2.inOut",
-          },
-          0.7
-        );
-      }
-
-      // Signature wordmark reveals with calm clarity
-      tl.to(
-        wordmarkRef.current,
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.75,
-          ease: "power3.out",
-        },
-        0.45
-      );
-
-      // Symmetrical 1px hairline progress trace
-      tl.to(
-        progressLineRef.current,
-        {
-          scaleX: 1,
-          duration: Math.max(0.6, (minDurationMs - 350) / 1000),
-          ease: "power2.inOut",
-        },
-        0.15
-      );
-    }, containerRef);
-
-    ctxRef.current = ctx;
     timerRef.current = setTimeout(handleFinish, minDurationMs);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      ctx.revert();
       if (timerRef.current) {
         clearTimeout(timerRef.current);
         timerRef.current = null;
       }
     };
-  }, [minDurationMs, handleFinish, setPageReady]);
+  }, [minDurationMs, shouldReduceMotion, handleFinish, setPageReady]);
+
+  const progressSec = Math.max(0.65, (minDurationMs - 160) / 1000);
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence>
       {isVisible && (
         <motion.div
           key="maya-minimal-loader"
-          ref={containerRef}
           role="status"
           aria-live="polite"
           aria-label="Loading MAYA Business"
           initial={{ opacity: 1 }}
           exit={{
             opacity: 0,
-            scale: 1.01,
-            transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
+            transition: { duration: 0.46, ease: EASE_IN_OUT_SMOOTH },
           }}
           onClick={handleFinish}
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#060709] select-none cursor-pointer"
-          style={{ willChange: "opacity, transform" }}
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#060709] select-none cursor-pointer overflow-hidden"
         >
-          {/* Central Architectural Brand Lockup */}
-          <div className="relative z-10 flex flex-col items-center justify-center gap-4 sm:gap-5">
-            {/* 1. Titanium Icon */}
-            <div className="relative flex items-center justify-center">
-              <svg
-                viewBox="25 80 460 350"
-                className="h-10 sm:h-12 md:h-14 w-auto"
-                shapeRendering="geometricPrecision"
-                aria-hidden="true"
+          {/* Whisper-soft radial depth vignette (Linear / Apple focal halo) */}
+          <motion.div
+            aria-hidden="true"
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.04 }}
+            transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(460px 260px at 50% 48%, rgba(255,255,255,0.045) 0%, rgba(148,163,184,0.02) 44%, transparent 74%)",
+            }}
+          />
+
+          {/* Centered Architectural Lockup */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{
+              opacity: 0,
+              y: -6,
+              scale: 0.985,
+              transition: { duration: 0.36, ease: EASE_IN_OUT_SMOOTH },
+            }}
+            transition={{ duration: 0.48, ease: EASE_OUT_EXPO }}
+            className="relative z-10 flex flex-col items-center justify-center gap-4 sm:gap-4.5"
+          >
+            {/* 1. Brushed Titanium Arcs Joining Seamlessly (Own Full-Canvas SVGs so Zero Clipping or Tear) */}
+            <motion.div
+              animate={{ scale: [1, 1.018, 1] }}
+              transition={{
+                duration: 0.44,
+                delay: 0.74,
+                ease: EASE_IN_OUT_SMOOTH,
+              }}
+              className="relative h-12 sm:h-14 md:h-16 aspect-[460/350] flex items-center justify-center"
+              aria-hidden="true"
+            >
+              {/* Left Blade Arc: rises cleanly UP from bottom */}
+              <motion.div
+                initial={{ x: -6, y: 28, scale: 0.95, opacity: 0 }}
+                animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+                transition={{ duration: 0.84, delay: 0.04, ease: EASE_OUT_EXPO }}
+                className="w-full h-full will-change-transform"
               >
-                <defs>
-                  {/* Left Blade - Brushed Specular Titanium */}
-                  <linearGradient
-                    id="pure-blade-grad"
-                    x1="0%"
-                    y1="100%"
-                    x2="100%"
-                    y2="0%"
-                  >
-                    <stop offset="0%" stopColor="#64748B" />
-                    <stop offset="35%" stopColor="#E2E8F0" />
-                    <stop offset="70%" stopColor="#FFFFFF" />
-                    <stop offset="100%" stopColor="#CBD5E1" />
-                  </linearGradient>
-
-                  {/* Right Chevron Left Face */}
-                  <linearGradient
-                    id="pure-chev-l"
-                    x1="0%"
-                    y1="100%"
-                    x2="100%"
-                    y2="0%"
-                  >
-                    <stop offset="0%" stopColor="#475569" />
-                    <stop offset="50%" stopColor="#E2E8F0" />
-                    <stop offset="100%" stopColor="#FFFFFF" />
-                  </linearGradient>
-
-                  {/* Right Chevron Right Face */}
-                  <linearGradient
-                    id="pure-chev-r"
-                    x1="0%"
-                    y1="100%"
-                    x2="100%"
-                    y2="100%"
-                  >
-                    <stop offset="0%" stopColor="#FFFFFF" />
-                    <stop offset="45%" stopColor="#CBD5E1" />
-                    <stop offset="100%" stopColor="#334155" />
-                  </linearGradient>
-                </defs>
-
-                {/* Left Blade */}
-                <g
-                  ref={bladeRef}
-                  style={{
-                    opacity: 0,
-                    transform: "translate(-20px, 16px) scale(0.94)",
-                    transformOrigin: "50% 50%",
-                  }}
+                <svg
+                  viewBox="25 80 460 350"
+                  className="w-full h-full block"
+                  shapeRendering="geometricPrecision"
                 >
+                  <defs>
+                    <linearGradient
+                      id={`loader-blade-${uid}`}
+                      x1="0%"
+                      y1="100%"
+                      x2="100%"
+                      y2="0%"
+                    >
+                      <stop offset="0%" stopColor="#64748B" />
+                      <stop offset="35%" stopColor="#E2E8F0" />
+                      <stop offset="70%" stopColor="#FFFFFF" />
+                      <stop offset="100%" stopColor="#CBD5E1" />
+                    </linearGradient>
+                  </defs>
                   <path
                     d="M 29 427 L 144 373 L 361 85 Q 215 245 29 427 Z"
-                    fill="url(#pure-blade-grad)"
+                    fill={`url(#loader-blade-${uid})`}
                   />
-                  <line
-                    ref={chamferGleamRef}
+                  <motion.line
                     x1="144"
                     y1="373"
                     x2="361"
@@ -317,33 +163,67 @@ export default function MotionLoader({
                     stroke="rgba(255,255,255,0.95)"
                     strokeWidth="1.6"
                     strokeLinecap="round"
-                    style={{
-                      opacity: 0,
-                      strokeDasharray: 370,
-                      strokeDashoffset: 370,
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: [0, 0.95, 0.36] }}
+                    transition={{
+                      pathLength: { duration: 0.56, delay: 0.44, ease: EASE_OUT_EXPO },
+                      opacity: { duration: 0.72, delay: 0.44, times: [0, 0.45, 1] },
                     }}
                   />
-                </g>
+                </svg>
+              </motion.div>
 
-                {/* Right Chevron */}
-                <g
-                  ref={chevronRef}
-                  style={{
-                    opacity: 0,
-                    transform: "translate(18px, 16px) scale(0.94)",
-                    transformOrigin: "50% 50%",
-                  }}
+              {/* Right '^' Chevron Arc: glides cleanly DOWN from top (unified solid backing prevents any split seam) */}
+              <motion.div
+                initial={{ x: 4, y: -28, scale: 0.95, opacity: 0 }}
+                animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+                transition={{ duration: 0.84, delay: 0.08, ease: EASE_OUT_EXPO }}
+                className="absolute inset-0 w-full h-full will-change-transform"
+              >
+                <svg
+                  viewBox="25 80 460 350"
+                  className="w-full h-full block"
+                  shapeRendering="geometricPrecision"
                 >
+                  <defs>
+                    <linearGradient
+                      id={`loader-chev-l-${uid}`}
+                      x1="0%"
+                      y1="100%"
+                      x2="100%"
+                      y2="0%"
+                    >
+                      <stop offset="0%" stopColor="#475569" />
+                      <stop offset="50%" stopColor="#E2E8F0" />
+                      <stop offset="100%" stopColor="#FFFFFF" />
+                    </linearGradient>
+
+                    <linearGradient
+                      id={`loader-chev-r-${uid}`}
+                      x1="0%"
+                      y1="100%"
+                      x2="100%"
+                      y2="100%"
+                    >
+                      <stop offset="0%" stopColor="#FFFFFF" />
+                      <stop offset="45%" stopColor="#CBD5E1" />
+                      <stop offset="100%" stopColor="#334155" />
+                    </linearGradient>
+                  </defs>
+                  {/* Solid continuous backing guarantees zero subpixel AA gap down center ridge */}
+                  <path
+                    d="M 184 388 L 328 214 L 482 420 L 328 259 Z"
+                    fill="#E2E8F0"
+                  />
                   <path
                     d="M 184 388 L 328 214 L 328 259 Z"
-                    fill="url(#pure-chev-l)"
+                    fill={`url(#loader-chev-l-${uid})`}
                   />
                   <path
                     d="M 328 214 L 482 420 L 328 259 Z"
-                    fill="url(#pure-chev-r)"
+                    fill={`url(#loader-chev-r-${uid})`}
                   />
-                  <line
-                    ref={ridgeGleamRef}
+                  <motion.line
                     x1="328"
                     y1="214"
                     x2="328"
@@ -351,64 +231,72 @@ export default function MotionLoader({
                     stroke="rgba(255,255,255,1)"
                     strokeWidth="1.6"
                     strokeLinecap="round"
-                    style={{
-                      opacity: 0,
-                      strokeDasharray: 55,
-                      strokeDashoffset: 55,
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: [0, 1, 0.5] }}
+                    transition={{
+                      pathLength: { duration: 0.44, delay: 0.48, ease: EASE_OUT_EXPO },
+                      opacity: { duration: 0.65, delay: 0.48, times: [0, 0.45, 1] },
                     }}
                   />
-                </g>
-              </svg>
-            </div>
+                </svg>
+              </motion.div>
+            </motion.div>
 
-            {/* 2. Signature MAYA Wordmark */}
-            <div
-              ref={wordmarkRef}
-              style={{ opacity: 0, transform: "translateY(8px)" }}
+            {/* 2. Signature MAYA Wordmark (Reveals cleanly as the two arcs unite) */}
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.62, delay: 0.54, ease: EASE_OUT_EXPO }}
               className="relative flex items-center justify-center"
             >
               <svg
                 viewBox="58 45 2165 370"
-                className="h-5 sm:h-[22px] md:h-6 w-auto"
+                className="h-4.5 sm:h-[20px] md:h-[22px] w-auto"
                 shapeRendering="geometricPrecision"
                 role="img"
                 aria-label="MAYA"
               >
                 <defs>
                   <linearGradient
-                    id="pure-maya-text"
+                    id={`loader-text-${uid}`}
                     x1="0%"
                     y1="0%"
                     x2="100%"
                     y2="0%"
                   >
                     <stop offset="0%" stopColor="#FFFFFF" />
-                    <stop offset="50%" stopColor="#F8FAFC" />
-                    <stop offset="100%" stopColor="#E2E8F0" />
+                    <stop offset="55%" stopColor="#F8FAFC" />
+                    <stop offset="100%" stopColor="#CBD5E1" />
                   </linearGradient>
                 </defs>
                 <path
                   d={PATH_M}
-                  fill="url(#pure-maya-text)"
+                  fill={`url(#loader-text-${uid})`}
                   fillRule="evenodd"
                 />
                 <path
                   d={PATH_AYA}
-                  fill="url(#pure-maya-text)"
+                  fill={`url(#loader-text-${uid})`}
                   fillRule="evenodd"
                 />
               </svg>
-            </div>
+            </motion.div>
 
-            {/* 3. Ultra-Clean 1px Hairline Progress Bar */}
-            <div className="relative w-28 sm:w-32 h-[1px] bg-white/10 rounded-full mt-1">
-              <div
-                ref={progressLineRef}
-                style={{ transform: "scaleX(0)", transformOrigin: "50% 50%" }}
-                className="w-full h-full bg-gradient-to-r from-white/30 via-white/90 to-white/30 rounded-full"
+            {/* 3. Stripe / Linear Left-to-Right Luminous Hairline Track */}
+            <div className="relative w-28 sm:w-32 h-[1.5px] bg-white/[0.08] rounded-full overflow-hidden mt-0.5">
+              <motion.div
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{
+                  duration: progressSec,
+                  delay: 0.08,
+                  ease: EASE_IN_OUT_SMOOTH,
+                }}
+                style={{ transformOrigin: "0% 50%" }}
+                className="w-full h-full rounded-full bg-gradient-to-r from-white/20 via-white/80 to-white"
               />
             </div>
-          </div>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
