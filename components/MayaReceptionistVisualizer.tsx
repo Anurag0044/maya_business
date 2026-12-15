@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Mic } from "lucide-react";
+import { ChevronDown, Mic, Volume2, VolumeX } from "lucide-react";
 
 interface VoiceLanguage {
   code: string;
   name: string;
   native: string;
   greeting: string;
+  audio: string;
   glyph: string;
   accent: string;
   primary: string;
@@ -21,6 +22,7 @@ const VOICE_LANGUAGES: VoiceLanguage[] = [
     name: "English",
     native: "English",
     greeting: "Hi, I'm Maya. How can I help you today?",
+    audio: "/Voice/Eng/ElevenLabs_2026-12-15T07_42_49_Samara X - Smooth Classy British_pvc_s71_sim75_v4.mp3",
     glyph: "Aa",
     accent: "rgba(56, 189, 248, 0.24)",
     primary: "#38BDF8",
@@ -31,6 +33,7 @@ const VOICE_LANGUAGES: VoiceLanguage[] = [
     name: "Hindi",
     native: "हिन्दी",
     greeting: "नमस्ते, मैं माया हूँ। आज मैं आपकी कैसे मदद कर सकती हूँ?",
+    audio: "/Voice/Hi/ElevenLabs_2026-12-15T07_47_36_Monika Sogam - Premium Hindi Commercial_pvc_s71_sim75_v4.mp3",
     glyph: "अ",
     accent: "rgba(245, 158, 11, 0.24)",
     primary: "#F59E0B",
@@ -41,6 +44,7 @@ const VOICE_LANGUAGES: VoiceLanguage[] = [
     name: "Marathi",
     native: "मराठी",
     greeting: "नमस्कार, मी माया आहे. आज मी तुम्हाला कशी मदत करू शकते?",
+    audio: "/Voice/Mr/ElevenLabs_2026-12-15T07_49_09_Anika - Marathi Customer Care Agent_pvc_s71_sim75_v4.mp3",
     glyph: "म",
     accent: "rgba(96, 165, 250, 0.24)",
     primary: "#60A5FA",
@@ -51,6 +55,7 @@ const VOICE_LANGUAGES: VoiceLanguage[] = [
     name: "Tamil",
     native: "தமிழ்",
     greeting: "வணக்கம், நான் மாயா. இன்று நான் உங்களுக்கு எப்படி உதவலாம்?",
+    audio: "/Voice/Ta/ElevenLabs_2026-12-15T07_51_27_Madhura P - Clear, Friendly Educator_pvc_s71_sim75_v4.mp3",
     glyph: "த",
     accent: "rgba(45, 212, 191, 0.24)",
     primary: "#2DD4BF",
@@ -61,6 +66,7 @@ const VOICE_LANGUAGES: VoiceLanguage[] = [
     name: "Telugu",
     native: "తెలుగు",
     greeting: "నమస్కారం, నేను మాయ. ఈ రోజు నేను మీకు ఎలా సహాయం చేయగలను?",
+    audio: "/Voice/Te/ElevenLabs_2026-12-15T07_53_17_Nithya A - Soft, Emotional Narrator_pvc_s71_sim75_v4.mp3",
     glyph: "తె",
     accent: "rgba(129, 140, 248, 0.24)",
     primary: "#818CF8",
@@ -71,6 +77,7 @@ const VOICE_LANGUAGES: VoiceLanguage[] = [
     name: "Bengali",
     native: "বাংলা",
     greeting: "নমস্কার, আমি মায়া। আজ আপনাকে কীভাবে সাহায্য করতে পারি?",
+    audio: "/Voice/Bn/ElevenLabs_2026-12-15T07_54_52_Niharika - Energetic Bengali Creator_pvc_s71_sim75_v4.mp3",
     glyph: "অ",
     accent: "rgba(251, 191, 36, 0.24)",
     primary: "#FBBF24",
@@ -81,6 +88,7 @@ const VOICE_LANGUAGES: VoiceLanguage[] = [
     name: "Gujarati",
     native: "ગુજરાતી",
     greeting: "નમસ્તે, હું માયા છું. આજે હું તમને કેવી રીતે મદદ કરી શકું?",
+    audio: "/Voice/Gu/ElevenLabs_2026-12-15T07_56_43_Reshma - Expressive Calm Friend_pvc_s71_sim75_v4.mp3",
     glyph: "ગુ",
     accent: "rgba(103, 232, 249, 0.24)",
     primary: "#67E8F9",
@@ -91,6 +99,7 @@ const VOICE_LANGUAGES: VoiceLanguage[] = [
     name: "Kannada",
     native: "ಕನ್ನಡ",
     greeting: "ನಮಸ್ಕಾರ, ನಾನು ಮಾಯಾ. ಇಂದು ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?",
+    audio: "/Voice/Kn/ElevenLabs_2026-12-15T07_58_02_Aisiri - Friendly Kannada Customer Care_pvc_s71_sim75_v4.mp3",
     glyph: "ಕ",
     accent: "rgba(251, 146, 60, 0.24)",
     primary: "#FB923C",
@@ -113,6 +122,8 @@ precision highp float;
 
 uniform float uTime;
 uniform vec2 uResolution;
+uniform vec4 uAudio;      // x: level, y: bass, z: mid (vocals), w: high (air/consonants)
+uniform float uAudioPhase; // continuous vocal-modulated phase accumulator
 
 mat2 rot2D(float a) {
   float c = cos(a), s = sin(a);
@@ -176,8 +187,12 @@ vec3 computeFluidOrbit3D(vec3 pos0, float spin) {
   float tilt = 0.42;
   float ct = cos(tilt), st = sin(tilt);
   
+  // Consistent radial poise strictly confined inside the inner blob, scaling smoothly with voice intensity
+  float radialPoise = 0.74 + uAudio.x * 0.14;
+  vec3 vocalPos = vec3(pos0.xy * radialPoise, pos0.z * (0.76 + uAudio.x * 0.12));
+
   // 1. Tilt initial coordinate into the blob's internal fluid plane
-  vec3 pTilted = vec3(pos0.x, ct * pos0.y - st * pos0.z, st * pos0.y + ct * pos0.z);
+  vec3 pTilted = vec3(vocalPos.x, ct * vocalPos.y - st * vocalPos.z, st * vocalPos.y + ct * vocalPos.z);
   
   // 2. Fluid differential rotation (particles closer to core have slight fluid drag)
   float rDist = length(pTilted.xz);
@@ -187,7 +202,7 @@ vec3 computeFluidOrbit3D(vec3 pos0, float spin) {
   float cs = cos(orbitalSpin), ss = sin(orbitalSpin);
   vec3 pRot = vec3(cs * pTilted.x + ss * pTilted.z, pTilted.y, -ss * pTilted.x + cs * pTilted.z);
   
-  // 4. Hydrodynamic fluid wave (gentle buoyant undulation inside the rotating matrix)
+  // 4. Consistent hydrodynamic glide (zero erratic wobble)
   float wave = sin(orbitalSpin * 2.0 + uTime * 0.45) * 0.008;
   pRot.y += wave;
   pRot.x += cos(orbitalSpin * 2.0 + uTime * 0.45) * 0.004;
@@ -218,9 +233,10 @@ float microGlitterStar3D(vec2 screenP, vec3 pos0, float spin, float rayLength, f
   vec3 starNorm = normalize(vec3(gpos.xy * 1.6, max(gpos.z + 0.12, 0.05)));
   float lightStrike = pow(max(dot(starNorm, lightDir), 0.0), 3.8);
   
-  // Dynamic twinkle combines periodic scintillation with physical lighting glint
-  float tw = (twinkle * 0.60 + lightStrike * 0.70) * mix(0.14, 1.0, frontFac);
-  float len = rayLength * mix(0.70, 1.15, frontFac);
+  // Dynamic twinkle combines periodic scintillation, physical light glint, and smooth vocal luminance
+  float vocalSpark = uAudio.z * 0.55 + uAudio.w * 0.35 + uAudio.x * 0.20;
+  float tw = (twinkle * (0.60 + vocalSpark) + lightStrike * (0.70 + uAudio.x * 0.30)) * mix(0.14, 1.0, frontFac);
+  float len = rayLength * mix(0.70, 1.15, frontFac) * (1.0 + uAudio.z * 0.36 + uAudio.x * 0.14);
   
   return microGlitterStar(screenP, projP, len, tw);
 }
@@ -231,7 +247,8 @@ float microPoint3D(vec2 screenP, vec3 pos0, float spin, float twinkle) {
   vec2 projP = projectFluidToScreen(gpos);
   
   float frontFac = smoothstep(-0.28, 0.14, gpos.z);
-  return microPoint(screenP, projP, twinkle * mix(0.14, 1.0, frontFac));
+  float dustPulse = 1.0 + uAudio.w * 0.75 + uAudio.x * 0.28;
+  return microPoint(screenP, projP, twinkle * dustPulse * mix(0.14, 1.0, frontFac));
 }
 
 // 3D Master Diffraction Star Glint on rotating crystal facets with directional flare
@@ -246,8 +263,10 @@ float starGlint3D(vec2 screenP, vec3 pos0, float spin, float rayLength, float in
   vec3 lightDir = normalize(vec3(0.08, 0.94, 0.34));
   vec3 facetNorm = normalize(vec3(gpos.xy * 1.8, max(gpos.z, 0.05)));
   float flare = pow(max(dot(facetNorm, lightDir), 0.0), 3.5);
+  float vocalRayScale = 1.0 + uAudio.x * 0.42 + uAudio.y * 0.18;
+  float vocalGlow = 1.0 + uAudio.x * 0.50 + uAudio.y * 0.28;
   
-  return masterStarGlint(screenP, projP, rayLength * (0.80 + 0.25 * frontFac), 280.0, intensity * frontFac * (0.50 + 0.70 * flare));
+  return masterStarGlint(screenP, projP, rayLength * (0.80 + 0.25 * frontFac) * vocalRayScale, 280.0, intensity * vocalGlow * frontFac * (0.50 + 0.70 * flare));
 }
 
 // Premium scintillation twinkle curve (crisp diamond pulse)
@@ -269,13 +288,13 @@ void main() {
   vec2 p = uv * 2.38;
   
   float t = uTime * 0.60;
-  // Continuous 360-degree spin around vertical Y-axis (left to right like a spinning 3D ball)
-  float spinAngle = uTime * 0.48;
+  // Smooth continuous forward orbital spin with gentle vocal acceleration
+  float spinAngle = uTime * 0.48 + uAudioPhase * 0.16;
   
   // =========================================================================
   // 1. ORGANIC BREATHING & FOUR-LOBED SILHOUETTE (Exact Original Shape Preserved)
   // =========================================================================
-  float breath = 1.0 + sin(t * 1.15) * 0.012;
+  float breath = 1.0 + sin(t * 1.15) * 0.012 + uAudio.x * 0.014;
   vec2 bp = p / breath;
   
   float r = length(bp);
@@ -293,6 +312,8 @@ void main() {
   
   // 3D Glass Dome Geometry across the 4-lobed crystal:
   float normDist = clamp(r / max(R_lobe, 0.001), 0.0, 1.0);
+  // Strict inner-core star boundary: stars stay smoothly inside the inner blob
+  float insideInnerBlob = smoothstep(0.70, 0.46, normDist);
   float domeZ = sqrt(max(0.0, 1.0 - normDist * normDist));
   float Z = domeZ * R_lobe;
   
@@ -450,50 +471,50 @@ void main() {
   vec3 starGlacier   = vec3(0.78, 0.94, 1.00); // Pristine glacier crystalline
   
   // TIER 1: 20 3D ORBITING MICRO-STARS (Crisp, visible needle-diamond sparkle)
-  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.16,  0.12,  0.14) + vec3(sin(t * 0.6 + 0.0), cos(t * 0.7 + 0.0), sin(t * 0.8 + 0.0)) * 0.002, spinAngle, 0.024, starTwinkle(t, 1.5, 0.0)) * insideBlob;
-  color += starIceCyan   * microGlitterStar3D(bp, vec3( 0.24, -0.14,  0.08) + vec3(sin(t * 0.7 + 1.5), cos(t * 0.8 + 2.3), sin(t * 0.9 + 3.7)) * 0.002, spinAngle, 0.022, starTwinkle(t, 1.8, 1.1)) * insideBlob;
-  color += starGlacier   * microGlitterStar3D(bp, vec3( 0.10, -0.22,  0.18) + vec3(sin(t * 0.8 + 3.0), cos(t * 0.9 + 4.6), sin(t * 1.0 + 1.1)) * 0.002, spinAngle, 0.025, starTwinkle(t, 2.1, 2.2)) * insideBlob;
-  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.06,  0.22,  0.12) + vec3(sin(t * 0.6 + 4.5), cos(t * 0.9 + 0.6), sin(t * 0.8 + 4.8)) * 0.002, spinAngle, 0.020, starTwinkle(t, 1.6, 3.3)) * insideBlob;
-  color += starSoftAzure * microGlitterStar3D(bp, vec3(-0.22,  0.10,  0.15) + vec3(sin(t * 0.7 + 6.0), cos(t * 0.7 + 2.9), sin(t * 0.9 + 2.2)) * 0.002, spinAngle, 0.026, starTwinkle(t, 1.9, 4.4)) * insideBlob;
-  color += starDiamond   * microGlitterStar3D(bp, vec3(-0.18, -0.16,  0.10) + vec3(sin(t * 0.8 + 1.2), cos(t * 0.8 + 5.2), sin(t * 1.0 + 5.9)) * 0.002, spinAngle, 0.022, starTwinkle(t, 2.3, 5.5)) * insideBlob;
-  color += starIceCyan   * microGlitterStar3D(bp, vec3(-0.12,  0.02,  0.26) + vec3(sin(t * 0.6 + 2.7), cos(t * 0.9 + 1.2), sin(t * 0.8 + 3.4)) * 0.002, spinAngle, 0.024, starTwinkle(t, 1.7, 6.6)) * insideBlob;
-  color += starFrostBlue * microGlitterStar3D(bp, vec3( 0.05,  0.18, -0.12) + vec3(sin(t * 0.7 + 4.2), cos(t * 0.9 + 3.5), sin(t * 0.9 + 0.8)) * 0.002, spinAngle, 0.021, starTwinkle(t, 2.0, 7.7)) * insideBlob;
-  color += starGlacier   * microGlitterStar3D(bp, vec3( 0.20, -0.06, -0.16) + vec3(sin(t * 0.8 + 5.7), cos(t * 0.7 + 5.8), sin(t * 1.0 + 4.5)) * 0.002, spinAngle, 0.023, starTwinkle(t, 1.6, 8.8)) * insideBlob;
-  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.12,  0.22, -0.10) + vec3(sin(t * 0.6 + 0.9), cos(t * 0.8 + 1.9), sin(t * 0.8 + 1.9)) * 0.002, spinAngle, 0.025, starTwinkle(t, 2.2, 9.9)) * insideBlob;
-  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.16, -0.12, -0.14) + vec3(sin(t * 0.7 + 2.4), cos(t * 0.9 + 4.2), sin(t * 0.9 + 5.6)) * 0.002, spinAngle, 0.022, starTwinkle(t, 1.8, 11.0)) * insideBlob;
-  color += starSoftAzure * microGlitterStar3D(bp, vec3(-0.08,  0.16, -0.22) + vec3(sin(t * 0.8 + 3.9), cos(t * 0.9 + 0.2), sin(t * 1.0 + 3.0)) * 0.002, spinAngle, 0.024, starTwinkle(t, 2.1, 12.1)) * insideBlob;
-  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.02, -0.12,  0.22) + vec3(sin(t * 0.6 + 1.7), cos(t * 0.7 + 3.2), sin(t * 0.8 + 2.1)) * 0.002, spinAngle, 0.023, starTwinkle(t, 1.7, 13.2)) * insideBlob;
-  color += starIceCyan   * microGlitterStar3D(bp, vec3(-0.14,  0.22,  0.06) + vec3(sin(t * 0.7 + 3.1), cos(t * 0.8 + 0.9), sin(t * 0.9 + 4.5)) * 0.002, spinAngle, 0.021, starTwinkle(t, 2.0, 14.3)) * insideBlob;
-  color += starPlatinum  * microGlitterStar3D(bp, vec3( 0.22,  0.08, -0.05) + vec3(sin(t * 0.8 + 4.6), cos(t * 0.9 + 5.1), sin(t * 1.0 + 1.8)) * 0.002, spinAngle, 0.025, starTwinkle(t, 1.9, 15.4)) * insideBlob;
-  color += starGlacier   * microGlitterStar3D(bp, vec3(-0.25, -0.04,  0.08) + vec3(sin(t * 0.6 + 5.8), cos(t * 0.9 + 2.7), sin(t * 0.8 + 3.9)) * 0.002, spinAngle, 0.022, starTwinkle(t, 2.2, 16.5)) * insideBlob;
-  color += starFrostBlue * microGlitterStar3D(bp, vec3( 0.08, -0.18, -0.15) + vec3(sin(t * 0.7 + 0.5), cos(t * 0.7 + 4.1), sin(t * 0.9 + 0.6)) * 0.002, spinAngle, 0.024, starTwinkle(t, 1.6, 17.6)) * insideBlob;
-  color += starDiamond   * microGlitterStar3D(bp, vec3(-0.04, -0.22, -0.08) + vec3(sin(t * 0.8 + 2.0), cos(t * 0.8 + 1.4), sin(t * 1.0 + 5.2)) * 0.002, spinAngle, 0.021, starTwinkle(t, 2.4, 18.7)) * insideBlob;
-  color += starIceCyan   * microGlitterStar3D(bp, vec3( 0.15, -0.20,  0.10) + vec3(sin(t * 0.6 + 3.8), cos(t * 0.9 + 3.6), sin(t * 0.8 + 2.8)) * 0.002, spinAngle, 0.023, starTwinkle(t, 1.8, 19.8)) * insideBlob;
-  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.10,  0.08, -0.18) + vec3(sin(t * 0.7 + 5.3), cos(t * 0.9 + 5.8), sin(t * 0.9 + 4.1)) * 0.002, spinAngle, 0.022, starTwinkle(t, 2.1, 20.9)) * insideBlob;
+  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.16,  0.12,  0.14) + vec3(sin(t * 0.6 + 0.0), cos(t * 0.7 + 0.0), sin(t * 0.8 + 0.0)) * 0.002, spinAngle, 0.024, starTwinkle(t, 1.5, 0.0)) * insideInnerBlob;
+  color += starIceCyan   * microGlitterStar3D(bp, vec3( 0.24, -0.14,  0.08) + vec3(sin(t * 0.7 + 1.5), cos(t * 0.8 + 2.3), sin(t * 0.9 + 3.7)) * 0.002, spinAngle, 0.022, starTwinkle(t, 1.8, 1.1)) * insideInnerBlob;
+  color += starGlacier   * microGlitterStar3D(bp, vec3( 0.10, -0.22,  0.18) + vec3(sin(t * 0.8 + 3.0), cos(t * 0.9 + 4.6), sin(t * 1.0 + 1.1)) * 0.002, spinAngle, 0.025, starTwinkle(t, 2.1, 2.2)) * insideInnerBlob;
+  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.06,  0.22,  0.12) + vec3(sin(t * 0.6 + 4.5), cos(t * 0.9 + 0.6), sin(t * 0.8 + 4.8)) * 0.002, spinAngle, 0.020, starTwinkle(t, 1.6, 3.3)) * insideInnerBlob;
+  color += starSoftAzure * microGlitterStar3D(bp, vec3(-0.22,  0.10,  0.15) + vec3(sin(t * 0.7 + 6.0), cos(t * 0.7 + 2.9), sin(t * 0.9 + 2.2)) * 0.002, spinAngle, 0.026, starTwinkle(t, 1.9, 4.4)) * insideInnerBlob;
+  color += starDiamond   * microGlitterStar3D(bp, vec3(-0.18, -0.16,  0.10) + vec3(sin(t * 0.8 + 1.2), cos(t * 0.8 + 5.2), sin(t * 1.0 + 5.9)) * 0.002, spinAngle, 0.022, starTwinkle(t, 2.3, 5.5)) * insideInnerBlob;
+  color += starIceCyan   * microGlitterStar3D(bp, vec3(-0.12,  0.02,  0.26) + vec3(sin(t * 0.6 + 2.7), cos(t * 0.9 + 1.2), sin(t * 0.8 + 3.4)) * 0.002, spinAngle, 0.024, starTwinkle(t, 1.7, 6.6)) * insideInnerBlob;
+  color += starFrostBlue * microGlitterStar3D(bp, vec3( 0.05,  0.18, -0.12) + vec3(sin(t * 0.7 + 4.2), cos(t * 0.9 + 3.5), sin(t * 0.9 + 0.8)) * 0.002, spinAngle, 0.021, starTwinkle(t, 2.0, 7.7)) * insideInnerBlob;
+  color += starGlacier   * microGlitterStar3D(bp, vec3( 0.20, -0.06, -0.16) + vec3(sin(t * 0.8 + 5.7), cos(t * 0.7 + 5.8), sin(t * 1.0 + 4.5)) * 0.002, spinAngle, 0.023, starTwinkle(t, 1.6, 8.8)) * insideInnerBlob;
+  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.12,  0.22, -0.10) + vec3(sin(t * 0.6 + 0.9), cos(t * 0.8 + 1.9), sin(t * 0.8 + 1.9)) * 0.002, spinAngle, 0.025, starTwinkle(t, 2.2, 9.9)) * insideInnerBlob;
+  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.16, -0.12, -0.14) + vec3(sin(t * 0.7 + 2.4), cos(t * 0.9 + 4.2), sin(t * 0.9 + 5.6)) * 0.002, spinAngle, 0.022, starTwinkle(t, 1.8, 11.0)) * insideInnerBlob;
+  color += starSoftAzure * microGlitterStar3D(bp, vec3(-0.08,  0.16, -0.22) + vec3(sin(t * 0.8 + 3.9), cos(t * 0.9 + 0.2), sin(t * 1.0 + 3.0)) * 0.002, spinAngle, 0.024, starTwinkle(t, 2.1, 12.1)) * insideInnerBlob;
+  color += starDiamond   * microGlitterStar3D(bp, vec3( 0.02, -0.12,  0.22) + vec3(sin(t * 0.6 + 1.7), cos(t * 0.7 + 3.2), sin(t * 0.8 + 2.1)) * 0.002, spinAngle, 0.023, starTwinkle(t, 1.7, 13.2)) * insideInnerBlob;
+  color += starIceCyan   * microGlitterStar3D(bp, vec3(-0.14,  0.22,  0.06) + vec3(sin(t * 0.7 + 3.1), cos(t * 0.8 + 0.9), sin(t * 0.9 + 4.5)) * 0.002, spinAngle, 0.021, starTwinkle(t, 2.0, 14.3)) * insideInnerBlob;
+  color += starPlatinum  * microGlitterStar3D(bp, vec3( 0.22,  0.08, -0.05) + vec3(sin(t * 0.8 + 4.6), cos(t * 0.9 + 5.1), sin(t * 1.0 + 1.8)) * 0.002, spinAngle, 0.025, starTwinkle(t, 1.9, 15.4)) * insideInnerBlob;
+  color += starGlacier   * microGlitterStar3D(bp, vec3(-0.25, -0.04,  0.08) + vec3(sin(t * 0.6 + 5.8), cos(t * 0.9 + 2.7), sin(t * 0.8 + 3.9)) * 0.002, spinAngle, 0.022, starTwinkle(t, 2.2, 16.5)) * insideInnerBlob;
+  color += starFrostBlue * microGlitterStar3D(bp, vec3( 0.08, -0.18, -0.15) + vec3(sin(t * 0.7 + 0.5), cos(t * 0.7 + 4.1), sin(t * 0.9 + 0.6)) * 0.002, spinAngle, 0.024, starTwinkle(t, 1.6, 17.6)) * insideInnerBlob;
+  color += starDiamond   * microGlitterStar3D(bp, vec3(-0.04, -0.22, -0.08) + vec3(sin(t * 0.8 + 2.0), cos(t * 0.8 + 1.4), sin(t * 1.0 + 5.2)) * 0.002, spinAngle, 0.021, starTwinkle(t, 2.4, 18.7)) * insideInnerBlob;
+  color += starIceCyan   * microGlitterStar3D(bp, vec3( 0.15, -0.20,  0.10) + vec3(sin(t * 0.6 + 3.8), cos(t * 0.9 + 3.6), sin(t * 0.8 + 2.8)) * 0.002, spinAngle, 0.023, starTwinkle(t, 1.8, 19.8)) * insideInnerBlob;
+  color += starPlatinum  * microGlitterStar3D(bp, vec3(-0.10,  0.08, -0.18) + vec3(sin(t * 0.7 + 5.3), cos(t * 0.9 + 5.8), sin(t * 0.9 + 4.1)) * 0.002, spinAngle, 0.022, starTwinkle(t, 2.1, 20.9)) * insideInnerBlob;
 
   // TIER 2: 22 SUSPENDED MICRO DIAMOND FLECK PINPOINTS (Fine luxury depth)
-  color += starIceCyan   * microPoint3D(bp, vec3( 0.12,  0.22,  0.05) + vec3(cos(t * 0.7 + 0.0), sin(t * 0.8 + 0.0), cos(t * 0.6 + 0.0)) * 0.002, spinAngle, dustTwinkle(t, 1.6, 0.0)) * insideBlob;
-  color += starPlatinum  * microPoint3D(bp, vec3( 0.18,  0.04,  0.12) + vec3(cos(t * 0.8 + 1.9), sin(t * 0.9 + 3.1), cos(t * 0.7 + 4.5)) * 0.002, spinAngle, dustTwinkle(t, 1.9, 1.2)) * insideBlob;
-  color += starGlacier   * microPoint3D(bp, vec3( 0.14, -0.20,  0.06) + vec3(cos(t * 0.9 + 3.8), sin(t * 1.0 + 6.2), cos(t * 0.8 + 2.7)) * 0.002, spinAngle, dustTwinkle(t, 2.2, 2.4)) * insideBlob;
-  color += starDiamond   * microPoint3D(bp, vec3( 0.02, -0.15,  0.18) + vec3(cos(t * 0.7 + 5.7), sin(t * 1.0 + 3.0), cos(t * 0.6 + 0.9)) * 0.002, spinAngle, dustTwinkle(t, 1.7, 3.6)) * insideBlob;
-  color += starSoftAzure * microPoint3D(bp, vec3(-0.10, -0.22,  0.10) + vec3(cos(t * 0.8 + 1.3), sin(t * 0.8 + 6.1), cos(t * 0.7 + 5.4)) * 0.002, spinAngle, dustTwinkle(t, 2.0, 4.8)) * insideBlob;
-  color += starFrostBlue * microPoint3D(bp, vec3(-0.16, -0.08,  0.16) + vec3(cos(t * 0.9 + 3.2), sin(t * 0.9 + 2.9), cos(t * 0.8 + 3.7)) * 0.002, spinAngle, dustTwinkle(t, 2.3, 6.0)) * insideBlob;
-  color += starDiamond   * microPoint3D(bp, vec3(-0.22,  0.14,  0.08) + vec3(cos(t * 0.7 + 5.1), sin(t * 1.0 + 6.0), cos(t * 0.6 + 1.9)) * 0.002, spinAngle, dustTwinkle(t, 1.8, 7.2)) * insideBlob;
-  color += starIceCyan   * microPoint3D(bp, vec3(-0.08,  0.22,  0.15) + vec3(cos(t * 0.8 + 0.7), sin(t * 1.0 + 2.9), cos(t * 0.7 + 0.1)) * 0.002, spinAngle, dustTwinkle(t, 2.1, 8.4)) * insideBlob;
-  color += starGlacier   * microPoint3D(bp, vec3( 0.00,  0.08,  0.22) + vec3(cos(t * 0.9 + 2.6), sin(t * 0.8 + 6.0), cos(t * 0.8 + 4.6)) * 0.002, spinAngle, dustTwinkle(t, 1.6, 9.6)) * insideBlob;
-  color += starPlatinum  * microPoint3D(bp, vec3( 0.15, -0.12, -0.08) + vec3(cos(t * 0.7 + 4.5), sin(t * 0.9 + 2.8), cos(t * 0.6 + 2.8)) * 0.002, spinAngle, dustTwinkle(t, 1.9, 10.8)) * insideBlob;
-  color += starFrostBlue * microPoint3D(bp, vec3( 0.20,  0.15, -0.06) + vec3(cos(t * 0.8 + 0.2), sin(t * 1.0 + 5.9), cos(t * 0.7 + 1.0)) * 0.002, spinAngle, dustTwinkle(t, 2.2, 12.0)) * insideBlob;
-  color += starDiamond   * microPoint3D(bp, vec3( 0.06,  0.22, -0.14) + vec3(cos(t * 0.9 + 2.1), sin(t * 1.0 + 2.7), cos(t * 0.8 + 5.5)) * 0.002, spinAngle, dustTwinkle(t, 1.7, 13.2)) * insideBlob;
-  color += starIceCyan   * microPoint3D(bp, vec3(-0.12,  0.18, -0.10) + vec3(cos(t * 0.7 + 4.0), sin(t * 0.8 + 5.8), cos(t * 0.6 + 3.8)) * 0.002, spinAngle, dustTwinkle(t, 2.0, 14.4)) * insideBlob;
-  color += starGlacier   * microPoint3D(bp, vec3(-0.18, -0.05, -0.12) + vec3(cos(t * 0.8 + 5.9), sin(t * 0.9 + 2.6), cos(t * 0.7 + 2.0)) * 0.002, spinAngle, dustTwinkle(t, 2.3, 15.6)) * insideBlob;
-  color += starPlatinum  * microPoint3D(bp, vec3(-0.06, -0.18, -0.15) + vec3(cos(t * 0.9 + 1.5), sin(t * 1.0 + 5.7), cos(t * 0.8 + 0.2)) * 0.002, spinAngle, dustTwinkle(t, 1.8, 16.8)) * insideBlob;
-  color += starDiamond   * microPoint3D(bp, vec3( 0.08, -0.05, -0.18) + vec3(cos(t * 0.7 + 3.4), sin(t * 1.0 + 2.5), cos(t * 0.6 + 4.7)) * 0.002, spinAngle, dustTwinkle(t, 2.1, 18.0)) * insideBlob;
-  color += starIceCyan   * microPoint3D(bp, vec3( 0.21, -0.22, -0.05) + vec3(cos(t * 0.8 + 4.2), sin(t * 0.8 + 1.3), cos(t * 0.7 + 3.3)) * 0.002, spinAngle, dustTwinkle(t, 1.7, 19.2)) * insideBlob;
-  color += starPlatinum  * microPoint3D(bp, vec3(-0.20,  0.02,  0.18) + vec3(cos(t * 0.9 + 0.8), sin(t * 0.9 + 4.7), cos(t * 0.8 + 5.1)) * 0.002, spinAngle, dustTwinkle(t, 2.0, 20.4)) * insideBlob;
-  color += starGlacier   * microPoint3D(bp, vec3( 0.04,  0.12,  0.20) + vec3(cos(t * 0.7 + 2.9), sin(t * 1.0 + 1.9), cos(t * 0.6 + 2.4)) * 0.002, spinAngle, dustTwinkle(t, 2.3, 21.6)) * insideBlob;
-  color += starDiamond   * microPoint3D(bp, vec3(-0.05, -0.10,  0.22) + vec3(cos(t * 0.8 + 5.4), sin(t * 0.9 + 3.8), cos(t * 0.7 + 0.7)) * 0.002, spinAngle, dustTwinkle(t, 1.8, 22.8)) * insideBlob;
-  color += starFrostBlue * microPoint3D(bp, vec3( 0.17,  0.14,  0.10) + vec3(cos(t * 0.9 + 1.7), sin(t * 0.8 + 5.2), cos(t * 0.8 + 4.2)) * 0.002, spinAngle, dustTwinkle(t, 2.1, 24.0)) * insideBlob;
-  color += starSoftAzure * microPoint3D(bp, vec3(-0.14, -0.19, -0.05) + vec3(cos(t * 0.7 + 3.6), sin(t * 1.0 + 0.4), cos(t * 0.6 + 1.8)) * 0.002, spinAngle, dustTwinkle(t, 1.9, 25.2)) * insideBlob;
+  color += starIceCyan   * microPoint3D(bp, vec3( 0.12,  0.22,  0.05) + vec3(cos(t * 0.7 + 0.0), sin(t * 0.8 + 0.0), cos(t * 0.6 + 0.0)) * 0.002, spinAngle, dustTwinkle(t, 1.6, 0.0)) * insideInnerBlob;
+  color += starPlatinum  * microPoint3D(bp, vec3( 0.18,  0.04,  0.12) + vec3(cos(t * 0.8 + 1.9), sin(t * 0.9 + 3.1), cos(t * 0.7 + 4.5)) * 0.002, spinAngle, dustTwinkle(t, 1.9, 1.2)) * insideInnerBlob;
+  color += starGlacier   * microPoint3D(bp, vec3( 0.14, -0.20,  0.06) + vec3(cos(t * 0.9 + 3.8), sin(t * 1.0 + 6.2), cos(t * 0.8 + 2.7)) * 0.002, spinAngle, dustTwinkle(t, 2.2, 2.4)) * insideInnerBlob;
+  color += starDiamond   * microPoint3D(bp, vec3( 0.02, -0.15,  0.18) + vec3(cos(t * 0.7 + 5.7), sin(t * 1.0 + 3.0), cos(t * 0.6 + 0.9)) * 0.002, spinAngle, dustTwinkle(t, 1.7, 3.6)) * insideInnerBlob;
+  color += starSoftAzure * microPoint3D(bp, vec3(-0.10, -0.22,  0.10) + vec3(cos(t * 0.8 + 1.3), sin(t * 0.8 + 6.1), cos(t * 0.7 + 5.4)) * 0.002, spinAngle, dustTwinkle(t, 2.0, 4.8)) * insideInnerBlob;
+  color += starFrostBlue * microPoint3D(bp, vec3(-0.16, -0.08,  0.16) + vec3(cos(t * 0.9 + 3.2), sin(t * 0.9 + 2.9), cos(t * 0.8 + 3.7)) * 0.002, spinAngle, dustTwinkle(t, 2.3, 6.0)) * insideInnerBlob;
+  color += starDiamond   * microPoint3D(bp, vec3(-0.22,  0.14,  0.08) + vec3(cos(t * 0.7 + 5.1), sin(t * 1.0 + 6.0), cos(t * 0.6 + 1.9)) * 0.002, spinAngle, dustTwinkle(t, 1.8, 7.2)) * insideInnerBlob;
+  color += starIceCyan   * microPoint3D(bp, vec3(-0.08,  0.22,  0.15) + vec3(cos(t * 0.8 + 0.7), sin(t * 1.0 + 2.9), cos(t * 0.7 + 0.1)) * 0.002, spinAngle, dustTwinkle(t, 2.1, 8.4)) * insideInnerBlob;
+  color += starGlacier   * microPoint3D(bp, vec3( 0.00,  0.08,  0.22) + vec3(cos(t * 0.9 + 2.6), sin(t * 0.8 + 6.0), cos(t * 0.8 + 4.6)) * 0.002, spinAngle, dustTwinkle(t, 1.6, 9.6)) * insideInnerBlob;
+  color += starPlatinum  * microPoint3D(bp, vec3( 0.15, -0.12, -0.08) + vec3(cos(t * 0.7 + 4.5), sin(t * 0.9 + 2.8), cos(t * 0.6 + 2.8)) * 0.002, spinAngle, dustTwinkle(t, 1.9, 10.8)) * insideInnerBlob;
+  color += starFrostBlue * microPoint3D(bp, vec3( 0.20,  0.15, -0.06) + vec3(cos(t * 0.8 + 0.2), sin(t * 1.0 + 5.9), cos(t * 0.7 + 1.0)) * 0.002, spinAngle, dustTwinkle(t, 2.2, 12.0)) * insideInnerBlob;
+  color += starDiamond   * microPoint3D(bp, vec3( 0.06,  0.22, -0.14) + vec3(cos(t * 0.9 + 2.1), sin(t * 1.0 + 2.7), cos(t * 0.8 + 5.5)) * 0.002, spinAngle, dustTwinkle(t, 1.7, 13.2)) * insideInnerBlob;
+  color += starIceCyan   * microPoint3D(bp, vec3(-0.12,  0.18, -0.10) + vec3(cos(t * 0.7 + 4.0), sin(t * 0.8 + 5.8), cos(t * 0.6 + 3.8)) * 0.002, spinAngle, dustTwinkle(t, 2.0, 14.4)) * insideInnerBlob;
+  color += starGlacier   * microPoint3D(bp, vec3(-0.18, -0.05, -0.12) + vec3(cos(t * 0.8 + 5.9), sin(t * 0.9 + 2.6), cos(t * 0.7 + 2.0)) * 0.002, spinAngle, dustTwinkle(t, 2.3, 15.6)) * insideInnerBlob;
+  color += starPlatinum  * microPoint3D(bp, vec3(-0.06, -0.18, -0.15) + vec3(cos(t * 0.9 + 1.5), sin(t * 1.0 + 5.7), cos(t * 0.8 + 0.2)) * 0.002, spinAngle, dustTwinkle(t, 1.8, 16.8)) * insideInnerBlob;
+  color += starDiamond   * microPoint3D(bp, vec3( 0.08, -0.05, -0.18) + vec3(cos(t * 0.7 + 3.4), sin(t * 1.0 + 2.5), cos(t * 0.6 + 4.7)) * 0.002, spinAngle, dustTwinkle(t, 2.1, 18.0)) * insideInnerBlob;
+  color += starIceCyan   * microPoint3D(bp, vec3( 0.21, -0.22, -0.05) + vec3(cos(t * 0.8 + 4.2), sin(t * 0.8 + 1.3), cos(t * 0.7 + 3.3)) * 0.002, spinAngle, dustTwinkle(t, 1.7, 19.2)) * insideInnerBlob;
+  color += starPlatinum  * microPoint3D(bp, vec3(-0.20,  0.02,  0.18) + vec3(cos(t * 0.9 + 0.8), sin(t * 0.9 + 4.7), cos(t * 0.8 + 5.1)) * 0.002, spinAngle, dustTwinkle(t, 2.0, 20.4)) * insideInnerBlob;
+  color += starGlacier   * microPoint3D(bp, vec3( 0.04,  0.12,  0.20) + vec3(cos(t * 0.7 + 2.9), sin(t * 1.0 + 1.9), cos(t * 0.6 + 2.4)) * 0.002, spinAngle, dustTwinkle(t, 2.3, 21.6)) * insideInnerBlob;
+  color += starDiamond   * microPoint3D(bp, vec3(-0.05, -0.10,  0.22) + vec3(cos(t * 0.8 + 5.4), sin(t * 0.9 + 3.8), cos(t * 0.7 + 0.7)) * 0.002, spinAngle, dustTwinkle(t, 1.8, 22.8)) * insideInnerBlob;
+  color += starFrostBlue * microPoint3D(bp, vec3( 0.17,  0.14,  0.10) + vec3(cos(t * 0.9 + 1.7), sin(t * 0.8 + 5.2), cos(t * 0.8 + 4.2)) * 0.002, spinAngle, dustTwinkle(t, 2.1, 24.0)) * insideInnerBlob;
+  color += starSoftAzure * microPoint3D(bp, vec3(-0.14, -0.19, -0.05) + vec3(cos(t * 0.7 + 3.6), sin(t * 1.0 + 0.4), cos(t * 0.6 + 1.8)) * 0.002, spinAngle, dustTwinkle(t, 1.9, 25.2)) * insideInnerBlob;
 
   // =========================================================================
   // 7. MINIMAL COOL CRYSTAL STAR GLINTS (Crisp Facet Scintillations)
@@ -502,22 +523,22 @@ void main() {
   // Glint 1: Upper-left sapphire crest (~10:30)
   vec3 glintPos1 = vec3(-0.18, 0.18, 0.24) + vec3(sin(t * 0.8) * 0.002, cos(t * 0.7) * 0.002, sin(t * 0.6) * 0.002);
   float glint1 = starGlint3D(bp, glintPos1, spinAngle, 0.034, starTwinkle(t, 2.0, 0.0) * 0.55);
-  color += mix(starDiamond, starIceCyan, 0.6) * glint1 * insideBlob;
+  color += mix(starDiamond, starIceCyan, 0.6) * glint1 * insideInnerBlob;
   
   // Glint 2: Lower-right crest (~4:30)
   vec3 glintPos2 = vec3(0.18, -0.14, 0.22) + vec3(cos(t * 0.9) * 0.002, sin(t * 0.8) * 0.002, cos(t * 0.7) * 0.002);
   float glint2 = starGlint3D(bp, glintPos2, spinAngle, 0.032, starTwinkle(t, 1.8, 2.8) * 0.50);
-  color += mix(starPlatinum, starIceCyan, 0.5) * glint2 * insideBlob;
+  color += mix(starPlatinum, starIceCyan, 0.5) * glint2 * insideInnerBlob;
 
   // Glint 3: Upper-right facet fold (~2:00)
   vec3 glintPos3 = vec3(0.20, 0.16, 0.20) + vec3(sin(t * 0.7) * 0.002, cos(t * 0.9) * 0.002, sin(t * 0.8) * 0.002);
   float glint3 = starGlint3D(bp, glintPos3, spinAngle, 0.030, starTwinkle(t, 2.2, 4.2) * 0.48);
-  color += mix(starGlacier, starIceCyan, 0.4) * glint3 * insideBlob;
+  color += mix(starGlacier, starIceCyan, 0.4) * glint3 * insideInnerBlob;
 
   // Glint 4: Center diamond core jewel (~center)
   vec3 glintPos4 = vec3(-0.02, 0.02, 0.28) + vec3(cos(t * 0.8) * 0.002, sin(t * 0.9) * 0.002, cos(t * 0.6) * 0.002);
   float glint4 = starGlint3D(bp, glintPos4, spinAngle, 0.032, starTwinkle(t, 1.7, 5.5) * 0.52);
-  color += starDiamond * glint4 * insideBlob;
+  color += starDiamond * glint4 * insideInnerBlob;
   
   // =========================================================================
   // 8. TIGHT PERIMETER CUTOFF & TRANSPARENCY (Zero Spill Outside 4-Lobed Blob)
@@ -533,21 +554,232 @@ void main() {
 export default function MayaReceptionistVisualizer() {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const langMenuRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const nextTimerRef = useRef<number | null>(null);
+  const skipEffectPlayRef = useRef(false);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const freqDataRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
+  const audioMetricsRef = useRef({
+    level: 0,
+    bass: 0,
+    mid: 0,
+    high: 0,
+    phase: 0,
+  });
+  const isPlayingRef = useRef(false);
+
   const [hasWebGL, setHasWebGL] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isVisibleOnScreen, setIsVisibleOnScreen] = useState(true);
+  const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
+  const [isAudioEnabled, setIsAudioEnabled] = useState(false);
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+
   const shouldReduceMotion = useReducedMotion();
   const rawUid = useId().replace(/:/g, "");
   const outerGradId = `mini-blob-sapphire-${rawUid}`;
   const innerGradId = `mini-blob-amber-${rawUid}`;
 
+  const ensureAudioAnalyser = useCallback((audio: HTMLAudioElement) => {
+    if (typeof window === "undefined") return;
+    try {
+      if (!audioCtxRef.current) {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+        if (!AudioCtx) return;
+        audioCtxRef.current = new AudioCtx();
+      }
+
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") {
+        void ctx.resume().catch(() => {});
+      }
+
+      if (!analyserRef.current) {
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.84;
+        analyserRef.current = analyser;
+        const buf = new ArrayBuffer(analyser.frequencyBinCount);
+        freqDataRef.current = new Uint8Array(buf);
+      }
+
+      if (!sourceNodeRef.current && analyserRef.current) {
+        const source = ctx.createMediaElementSource(audio);
+        source.connect(analyserRef.current);
+        analyserRef.current.connect(ctx.destination);
+        sourceNodeRef.current = source;
+      }
+    } catch {
+      // Fallback safely to audio playback without Web Audio telemetry if restricted
+    }
+  }, []);
+
+  const stopAudio = useCallback(() => {
+    if (nextTimerRef.current !== null) {
+      window.clearTimeout(nextTimerRef.current);
+      nextTimerRef.current = null;
+    }
+    if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    isPlayingRef.current = false;
+    setIsPlayingAudio(false);
+  }, []);
+
+  const playLanguageAt = useCallback(
+    (idx: number) => {
+      const lang = VOICE_LANGUAGES[idx];
+      if (!lang || typeof window === "undefined") return;
+
+      if (nextTimerRef.current !== null) {
+        window.clearTimeout(nextTimerRef.current);
+        nextTimerRef.current = null;
+      }
+
+      if (!audioRef.current) {
+        audioRef.current = new Audio();
+        audioRef.current.preload = "none";
+      }
+
+      const audio = audioRef.current;
+      ensureAudioAnalyser(audio);
+
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.src = encodeURI(lang.audio);
+      audio.currentTime = 0;
+
+      audio.onended = () => {
+        isPlayingRef.current = false;
+        setIsPlayingAudio(false);
+        nextTimerRef.current = window.setTimeout(() => {
+          setActiveIndex((prev) => (prev + 1) % VOICE_LANGUAGES.length);
+        }, 750);
+      };
+
+      audio.onerror = () => {
+        isPlayingRef.current = false;
+        setIsPlayingAudio(false);
+        nextTimerRef.current = window.setTimeout(() => {
+          setActiveIndex((prev) => (prev + 1) % VOICE_LANGUAGES.length);
+        }, 2400);
+      };
+
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            isPlayingRef.current = true;
+            setIsPlayingAudio(true);
+          })
+          .catch(() => {
+            isPlayingRef.current = false;
+            setIsPlayingAudio(false);
+          });
+      }
+    },
+    [ensureAudioAnalyser]
+  );
+
+  // Sync audio playback when audio mode is enabled & language changes while visible
   useEffect(() => {
-    if (!isVisibleOnScreen || shouldReduceMotion) return;
+    if (!isAudioEnabled || !isVisibleOnScreen) {
+      stopAudio();
+      return;
+    }
+    if (skipEffectPlayRef.current) {
+      skipEffectPlayRef.current = false;
+      return;
+    }
+    playLanguageAt(activeIndex);
+  }, [activeIndex, isAudioEnabled, isVisibleOnScreen, playLanguageAt, stopAudio]);
+
+  // Clean up audio element, Web Audio context, and timers on unmount
+  useEffect(() => {
+    return () => {
+      stopAudio();
+      if (sourceNodeRef.current) {
+        try {
+          sourceNodeRef.current.disconnect();
+        } catch {}
+        sourceNodeRef.current = null;
+      }
+      if (analyserRef.current) {
+        try {
+          analyserRef.current.disconnect();
+        } catch {}
+        analyserRef.current = null;
+      }
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+      if (audioRef.current) {
+        audioRef.current.src = "";
+        audioRef.current = null;
+      }
+    };
+  }, [stopAudio]);
+
+  // Visual auto-cycle when muted (paused when audio mode owns timing or menu is open)
+  useEffect(() => {
+    if (!isVisibleOnScreen || shouldReduceMotion || isAudioEnabled || isLangMenuOpen) return;
     const interval = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % VOICE_LANGUAGES.length);
     }, 3200);
     return () => clearInterval(interval);
-  }, [isVisibleOnScreen, shouldReduceMotion]);
+  }, [isVisibleOnScreen, shouldReduceMotion, isAudioEnabled, isLangMenuOpen]);
+
+  // Close language selector on outside click or Escape
+  useEffect(() => {
+    if (!isLangMenuOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
+        setIsLangMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsLangMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isLangMenuOpen]);
+
+  const handleSelectLanguage = (idx: number) => {
+    setIsLangMenuOpen(false);
+    skipEffectPlayRef.current = true;
+    setIsAudioEnabled(true);
+    setActiveIndex(idx);
+    playLanguageAt(idx);
+  };
+
+  const handleToggleAudio = () => {
+    if (isAudioEnabled) {
+      skipEffectPlayRef.current = false;
+      setIsAudioEnabled(false);
+      stopAudio();
+    } else {
+      skipEffectPlayRef.current = true;
+      setIsAudioEnabled(true);
+      playLanguageAt(activeIndex);
+    }
+  };
 
   const activeLang = VOICE_LANGUAGES[activeIndex];
 
@@ -642,6 +874,8 @@ export default function MayaReceptionistVisualizer() {
 
     const uTimeLoc = gl.getUniformLocation(program, "uTime");
     const uResLoc = gl.getUniformLocation(program, "uResolution");
+    const uAudioLoc = gl.getUniformLocation(program, "uAudio");
+    const uAudioPhaseLoc = gl.getUniformLocation(program, "uAudioPhase");
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -669,6 +903,7 @@ export default function MayaReceptionistVisualizer() {
 
     let animationFrameId = 0;
     const startTime = performance.now();
+    let prevNow = startTime;
     let isVisible = true;
     const reducedMotion = Boolean(shouldReduceMotion);
     let renderedStatic = false;
@@ -689,11 +924,58 @@ export default function MayaReceptionistVisualizer() {
       if (!isVisible && renderedStatic) return;
       if (!gl || !program || !canvas) return;
 
+      const dt = Math.min((now - prevNow) * 0.001, 0.05);
+      prevNow = now;
       const elapsed = reducedMotion ? 0.5 : (now - startTime) * 0.001;
+
+      // Sample real-time vocal frequency bands (bass / mid-formants / high-air) & intensity
+      let targetBass = 0;
+      let targetMid = 0;
+      let targetHigh = 0;
+
+      const analyser = analyserRef.current;
+      const freqData = freqDataRef.current;
+      if (!reducedMotion && isPlayingRef.current && analyser && freqData) {
+        analyser.getByteFrequencyData(freqData);
+
+        let bassSum = 0;
+        for (let i = 1; i <= 2; i++) bassSum += freqData[i];
+        targetBass = Math.min(1, (bassSum / (2 * 255)) * 1.45);
+
+        let midSum = 0;
+        for (let i = 3; i <= 14; i++) midSum += freqData[i];
+        targetMid = Math.min(1, (midSum / (12 * 255)) * 1.75);
+
+        let highSum = 0;
+        for (let i = 15; i <= 46; i++) highSum += freqData[i];
+        targetHigh = Math.min(1, (highSum / (32 * 255)) * 2.15);
+      }
+
+      const targetLevel = Math.min(
+        1,
+        targetBass * 0.24 + targetMid * 0.52 + targetHigh * 0.24
+      );
+
+      const m = audioMetricsRef.current;
+      const attackAlpha = 1 - Math.exp(-dt * 8.0);
+      const decayAlpha = 1 - Math.exp(-dt * 3.6);
+      const lerpBand = (curr: number, target: number) =>
+        curr + (target - curr) * (target > curr ? attackAlpha : decayAlpha);
+
+      m.bass = lerpBand(m.bass, targetBass);
+      m.mid = lerpBand(m.mid, targetMid);
+      m.high = lerpBand(m.high, targetHigh);
+      m.level = lerpBand(m.level, targetLevel);
+
+      if (!reducedMotion) {
+        m.phase += dt * (m.level * 1.4);
+      }
 
       gl.useProgram(program);
       gl.uniform1f(uTimeLoc, elapsed);
       gl.uniform2f(uResLoc, width || canvas.width, height || canvas.height);
+      gl.uniform4f(uAudioLoc, m.level, m.bass, m.mid, m.high);
+      gl.uniform1f(uAudioPhaseLoc, m.phase);
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       renderedStatic = true;
@@ -750,22 +1032,95 @@ export default function MayaReceptionistVisualizer() {
         </span>
       </div>
 
-      {/* Top-right Active Language Name Badge (complete text) */}
-      <div className="absolute top-1 right-1 sm:top-2 sm:right-2 z-20 max-w-[44%] flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-[#0B0E14]/75 backdrop-blur-xl border border-white/[0.09] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={activeLang.code}
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4, filter: "blur(3px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, filter: "blur(3px)" }}
-            transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-            className="text-[10px] sm:text-[11px] font-medium tracking-[0.02em] text-white/90 whitespace-nowrap truncate"
-          >
-            {activeLang.native}
-            {activeLang.native !== activeLang.name && (
-              <span className="hidden sm:inline text-neutral-400 font-normal"> · {activeLang.name}</span>
-            )}
-          </motion.span>
+      {/* Top-right Selectable Language Pill & Compact Selector Menu */}
+      <div
+        ref={langMenuRef}
+        className="absolute top-1 right-1 sm:top-2 sm:right-2 z-30 pointer-events-auto"
+      >
+        <button
+          type="button"
+          onClick={() => setIsLangMenuOpen((prev) => !prev)}
+          aria-haspopup="listbox"
+          aria-expanded={isLangMenuOpen}
+          aria-label={`Select Maya voice language (current: ${activeLang.name})`}
+          className="max-w-[42vw] sm:max-w-none flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-[#0B0E14]/80 hover:bg-[#121722]/90 backdrop-blur-xl border border-white/[0.11] hover:border-white/[0.24] shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-200 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        >
+          <span
+            aria-hidden="true"
+            className="w-1.5 h-1.5 rounded-full shrink-0 transition-colors duration-300"
+            style={{ backgroundColor: activeLang.primary }}
+          />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={activeLang.code}
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4, filter: "blur(3px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, filter: "blur(3px)" }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              className="text-[10px] sm:text-[11px] font-medium tracking-[0.02em] text-white/95 whitespace-nowrap truncate"
+            >
+              {activeLang.native}
+              {activeLang.native !== activeLang.name && (
+                <span className="hidden sm:inline text-neutral-400 font-normal"> · {activeLang.name}</span>
+              )}
+            </motion.span>
+          </AnimatePresence>
+          <ChevronDown
+            className={`w-3 h-3 text-white/65 shrink-0 transition-transform duration-200 ${
+              isLangMenuOpen ? "rotate-180" : "rotate-0"
+            }`}
+            strokeWidth={1.85}
+            aria-hidden="true"
+          />
+        </button>
+
+        <AnimatePresence>
+          {isLangMenuOpen && (
+            <motion.div
+              role="listbox"
+              aria-label="Available Maya languages"
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.97 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute right-0 mt-1.5 w-[236px] sm:w-[272px] p-1.5 rounded-2xl bg-[#0B0E14]/95 backdrop-blur-2xl border border-white/[0.14] shadow-[0_20px_50px_rgba(0,0,0,0.75)] grid grid-cols-2 gap-1"
+            >
+              {VOICE_LANGUAGES.map((lang, idx) => {
+                const isSelected = idx === activeIndex;
+                return (
+                  <button
+                    key={lang.code}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => handleSelectLanguage(idx)}
+                    className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-left transition-colors cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${
+                      isSelected
+                        ? "bg-white/[0.12] text-white"
+                        : "text-white/75 hover:bg-white/[0.06] hover:text-white"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        aria-hidden="true"
+                        className="w-1.5 h-1.5 rounded-full shrink-0"
+                        style={{
+                          backgroundColor: lang.primary,
+                          opacity: isSelected ? 1 : 0.55,
+                        }}
+                      />
+                      <span className="text-[11px] font-medium truncate">
+                        {lang.native}
+                      </span>
+                    </span>
+                    <span className="text-[9.5px] font-medium tracking-[0.06em] text-neutral-400 shrink-0">
+                      {lang.code}
+                    </span>
+                  </button>
+                );
+              })}
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
 
@@ -908,6 +1263,29 @@ export default function MayaReceptionistVisualizer() {
               </motion.p>
             </AnimatePresence>
           </div>
+
+          {/* Minimal Audio Playback Toggle */}
+          <button
+            type="button"
+            onClick={handleToggleAudio}
+            aria-label={isAudioEnabled ? "Mute Maya voice preview" : "Listen to Maya voice preview"}
+            aria-pressed={isAudioEnabled}
+            className={`pointer-events-auto shrink-0 inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full border transition-all duration-200 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+              isAudioEnabled
+                ? "bg-white text-[#0B0E14] border-white shadow-[0_0_16px_rgba(255,255,255,0.28)]"
+                : "bg-white/[0.08] hover:bg-white/[0.16] text-white/85 hover:text-white border-white/[0.14]"
+            }`}
+          >
+            {isAudioEnabled ? (
+              <Volume2
+                className={`w-3.5 h-3.5 ${isPlayingAudio ? "animate-pulse" : ""}`}
+                strokeWidth={1.85}
+                aria-hidden="true"
+              />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            )}
+          </button>
         </div>
       </div>
     </div>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <!-- Matte Obsidian Box (Minimal, Zero Gloss) -->
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="#090A0E" />
+  <rect
+    x="10"
+    y="10"
+    width="492"
+    height="492"
+    rx="110"
+    stroke="#FFFFFF"
+    stroke-opacity="0.1"
+    stroke-width="3"
+  />
+
+  <!-- MAYA Minimal High-Visibility Mark -->
+  <g transform="translate(39.7 36.0) scale(0.846)">
+    <!-- Left Swept Blade: Crisp Matte Off-White -->
+    <path
+      d="M 29 427 L 144 373 L 361 85 Q 215 245 29 427 Z"
+      fill="#F8FAFC"
+      stroke="#F8FAFC"
+      stroke-width="8"
+      stroke-linejoin="round"
+    />
+
+    <!-- Right Chevron: Clean Two-Tone Matte Facets -->
+    <path
+      d="M 328 214 L 482 420 L 328 259 Z"
+      fill="#CBD5E1"
+      stroke="#CBD5E1"
+      stroke-width="6"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M 184 388 L 328 214 L 328 259 Z"
+      fill="#F8FAFC"
+      stroke="#F8FAFC"
+      stroke-width="6"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>

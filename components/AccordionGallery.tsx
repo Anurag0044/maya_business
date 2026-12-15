@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -9,6 +10,8 @@ export interface AccordionGalleryItem {
   renderScene?: (isActive: boolean, isDark: boolean) => React.ReactNode;
   label: string;
   link?: string;
+  docHref?: string;
+  docLabel?: string;
   alt?: string;
   eyebrow?: string;
   description?: string;
@@ -72,7 +75,7 @@ export default function AccordionGallery({
       : internalIndex;
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const panelRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
   const imageRefs = useRef<(HTMLImageElement | null)[]>([]);
   const contentRefs = useRef<(HTMLDivElement | null)[]>([]);
   const mobileTrackRef = useRef<HTMLDivElement>(null);
@@ -125,7 +128,7 @@ export default function AccordionGallery({
     const mm = gsap.matchMedia();
 
     mm.add("(min-width: 768px)", () => {
-      const desktopPanels = panelRefs.current.filter(Boolean) as HTMLButtonElement[];
+      const desktopPanels = panelRefs.current.filter(Boolean) as HTMLDivElement[];
       if (desktopPanels.length === 0 || !containerRef.current) return;
 
       // 1. Desktop: smooth one-by-one staggered entrance when scrolling into view
@@ -419,6 +422,9 @@ export default function AccordionGallery({
       const prev = (idx - 1 + items.length) % items.length;
       selectIndex(prev);
       panelRefs.current[prev]?.focus();
+    } else if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
+      e.preventDefault();
+      selectIndex(idx);
     }
   };
 
@@ -454,12 +460,13 @@ export default function AccordionGallery({
           const isActive = idx === activeIdx;
 
           return (
-            <button
+            <div
               key={`${item.label}-${idx}`}
               ref={(el) => {
                 panelRefs.current[idx] = el;
               }}
-              type="button"
+              role="button"
+              tabIndex={0}
               onMouseDown={(e) => {
                 // Keep mouse clicks from leaving a sticky keyboard focus ring on collapsed strips
                 e.preventDefault();
@@ -613,39 +620,66 @@ export default function AccordionGallery({
                     color: isDark ? "#0F172A" : textColor,
                     opacity: isActive ? 1 : 0,
                   }}
-                  className="block absolute inset-x-0 bottom-0 z-10 p-5 sm:p-6 pointer-events-none"
+                  className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 absolute inset-x-0 bottom-0 z-10 p-5 sm:p-6 pointer-events-none"
                 >
-                  {item.eyebrow && (
+                  <span className="block min-w-0 max-w-[320px]">
+                    {item.eyebrow && (
+                      <span
+                        data-stagger
+                        className={`block text-[10px] font-medium uppercase tracking-[0.24em] mb-1.5 ${
+                          isDark ? "text-[#64748B]" : "text-neutral-300/85"
+                        }`}
+                      >
+                        {item.eyebrow}
+                      </span>
+                    )}
                     <span
                       data-stagger
-                      className={`block text-[10px] font-medium uppercase tracking-[0.24em] mb-1.5 ${
-                        isDark ? "text-[#64748B]" : "text-neutral-300/85"
+                      className={`block text-[18px] sm:text-[21px] font-light tracking-[-0.02em] leading-tight ${
+                        isDark ? "text-[#0B0F17]" : "text-white"
                       }`}
                     >
-                      {item.eyebrow}
+                      {item.label}
                     </span>
-                  )}
-                  <span
-                    data-stagger
-                    className={`block text-[18px] sm:text-[21px] font-light tracking-[-0.02em] leading-tight ${
-                      isDark ? "text-[#0B0F17]" : "text-white"
-                    }`}
-                  >
-                    {item.label}
+                    {item.description && (
+                      <span
+                        data-stagger
+                        className={`block mt-2 text-[12.5px] sm:text-[13px] leading-[1.55] ${
+                          isDark ? "text-[#475569]" : "text-neutral-300"
+                        }`}
+                      >
+                        {item.description}
+                      </span>
+                    )}
                   </span>
-                  {item.description && (
-                    <span
-                      data-stagger
-                      className={`block mt-2 text-[12.5px] sm:text-[13px] leading-[1.55] max-w-[340px] ${
-                        isDark ? "text-[#475569]" : "text-neutral-300"
-                      }`}
-                    >
-                      {item.description}
+                  {item.docHref && (
+                    <span data-stagger className="block shrink-0 self-end lg:self-auto">
+                      <Link
+                        href={item.docHref}
+                        tabIndex={isActive ? 0 : -1}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
+                        className={`group/doc inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium tracking-[0.01em] border backdrop-blur-md transition-all duration-200 whitespace-nowrap ${
+                          isActive ? "pointer-events-auto" : "pointer-events-none"
+                        } ${
+                          isDark
+                            ? "bg-[#0F172A]/[0.06] hover:bg-[#0F172A] text-[#0F172A] hover:text-white border-slate-300/85 hover:border-[#0F172A]"
+                            : "bg-white/[0.08] hover:bg-white text-white/90 hover:text-[#0B0F17] border-white/[0.16] hover:border-white"
+                        }`}
+                      >
+                        <span>{item.docLabel ?? "Read docs"}</span>
+                        <span
+                          aria-hidden="true"
+                          className="text-[11px] leading-none transition-transform duration-200 group-hover/doc:translate-x-0.5"
+                        >
+                          →
+                        </span>
+                      </Link>
                     </span>
                   )}
                 </span>
               )}
-            </button>
+            </div>
           );
         })}
       </div>
@@ -743,6 +777,23 @@ export default function AccordionGallery({
                     >
                       {item.description}
                     </p>
+                  )}
+                  {item.docHref && (
+                    <div className="mt-3 flex justify-end">
+                      <Link
+                        href={item.docHref}
+                        className={`group/doc inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium tracking-[0.01em] border backdrop-blur-md transition-all duration-200 pointer-events-auto whitespace-nowrap ${
+                          isDark
+                            ? "bg-[#0F172A]/[0.06] active:bg-[#0F172A] text-[#0F172A] active:text-white border-slate-300/85"
+                            : "bg-white/[0.08] active:bg-white text-white/90 active:text-[#0B0F17] border-white/[0.16]"
+                        }`}
+                      >
+                        <span>{item.docLabel ?? "Read docs"}</span>
+                        <span aria-hidden="true" className="text-[11px] leading-none">
+                          →
+                        </span>
+                      </Link>
+                    </div>
                   )}
                 </div>
               </div>

@@ -17,7 +17,11 @@ export const metadata: Metadata = {
   description:
     "MAYA Business is your always-on AI receptionist, lead manager and operations partner — so you can focus on what truly matters.",
   icons: {
-    icon: "/icon.png",
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 

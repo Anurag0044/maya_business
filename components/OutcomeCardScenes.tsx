@@ -53,7 +53,7 @@ function OutcomeEmblemFrame({
       />
 
       {/* Minimal Centered Icon Emblem */}
-      <div className="absolute inset-x-0 top-12 bottom-28 flex items-center justify-center">
+      <div className="absolute inset-x-0 top-10 bottom-36 flex items-center justify-center">
         <div
           className={`relative w-15 h-15 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center backdrop-blur-xl transition-all duration-500 ${
             isDark
@@ -155,29 +155,61 @@ export function BooksAppointmentsScene({ isActive, isDark = true }: SceneProps) 
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <rect x="3.5" y="4.5" width="17" height="16" rx="2.5" />
-        <line x1="16" y1="2.5" x2="16" y2="5" />
-        <line x1="8" y1="2.5" x2="8" y2="5" />
-        <line x1="3.5" y1="9.5" x2="20.5" y2="9.5" />
-
-        <motion.path
-          d="M9 15l2 2 4-4"
+        {/* Stage 1: Calendar pops up and settles cleanly */}
+        <motion.g
+          style={{ transformOrigin: "12px 13px" }}
           animate={
             animateMotion
               ? {
-                  pathLength: [0, 1, 1, 0],
-                  opacity: [0.25, 1, 1, 0.25],
+                  scale: [0.84, 1.04, 1, 1, 0.84],
+                  y: [2.5, -0.6, 0, 0, 2.5],
+                  opacity: [0.35, 1, 1, 1, 0.35],
                 }
               : {
-                  pathLength: 1,
-                  opacity: isActive ? 0.95 : 0.45,
+                  scale: 1,
+                  y: 0,
+                  opacity: isActive ? 1 : 0.6,
                 }
           }
           transition={
             animateMotion
               ? {
-                  duration: 3.0,
-                  times: [0, 0.26, 0.78, 1],
+                  duration: 4.4,
+                  times: [0, 0.16, 0.24, 0.84, 1],
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }
+              : { duration: 0.35, ease: "easeOut" }
+          }
+        >
+          <rect x="3.5" y="4.5" width="17" height="16" rx="2.5" />
+          <line x1="16" y1="2.5" x2="16" y2="5" />
+          <line x1="8" y1="2.5" x2="8" y2="5" />
+          <line x1="3.5" y1="9.5" x2="20.5" y2="9.5" />
+        </motion.g>
+
+        {/* Stage 2: Checkmark draws in smoothly once the calendar lands */}
+        <motion.path
+          d="M9 15l2 2 4-4"
+          style={{ transformOrigin: "12px 15px" }}
+          animate={
+            animateMotion
+              ? {
+                  pathLength: [0, 0, 1, 1, 0, 0],
+                  opacity: [0, 0, 1, 1, 0, 0],
+                  scale: [0.85, 0.85, 1, 1, 0.85, 0.85],
+                }
+              : {
+                  pathLength: 1,
+                  opacity: isActive ? 0.95 : 0.45,
+                  scale: 1,
+                }
+          }
+          transition={
+            animateMotion
+              ? {
+                  duration: 4.4,
+                  times: [0, 0.22, 0.42, 0.8, 0.9, 1],
                   repeat: Infinity,
                   ease: "easeInOut",
                 }
@@ -211,9 +243,38 @@ export function QualifiesLeadsScene({ isActive, isDark = true }: SceneProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <circle cx="12" cy="8.4" r="3.0" />
-        <path d="M7.2 17.6c0-2.55 2.15-4.3 4.8-4.3s4.8 1.75 4.8 4.3" />
+        {/* Stage 1: Lead silhouette pops up and settles cleanly */}
+        <motion.g
+          style={{ transformOrigin: "12px 13px" }}
+          animate={
+            animateMotion
+              ? {
+                  scale: [0.84, 1.04, 1, 1, 0.84],
+                  y: [2.2, -0.5, 0, 0, 2.2],
+                  opacity: [0.35, 1, 1, 1, 0.35],
+                }
+              : {
+                  scale: 1,
+                  y: 0,
+                  opacity: isActive ? 1 : 0.6,
+                }
+          }
+          transition={
+            animateMotion
+              ? {
+                  duration: 4.4,
+                  times: [0, 0.16, 0.24, 0.84, 1],
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }
+              : { duration: 0.35, ease: "easeOut" }
+          }
+        >
+          <circle cx="12" cy="8.4" r="3.0" />
+          <path d="M7.2 17.6c0-2.55 2.15-4.3 4.8-4.3s4.8 1.75 4.8 4.3" />
+        </motion.g>
 
+        {/* Stage 2: Colored qualification brackets lock cleanly onto the lead */}
         {corners.map((corner, i) => (
           <motion.path
             key={i}
@@ -222,9 +283,9 @@ export function QualifiesLeadsScene({ isActive, isDark = true }: SceneProps) {
             animate={
               animateMotion
                 ? {
-                    x: [0, corner.dx, corner.dx, 0],
-                    y: [0, corner.dy, corner.dy, 0],
-                    opacity: [0.35, 0.95, 0.95, 0.35],
+                    x: [0, 0, corner.dx, corner.dx, 0, 0],
+                    y: [0, 0, corner.dy, corner.dy, 0, 0],
+                    opacity: [0.25, 0.45, 0.98, 0.98, 0.3, 0.25],
                   }
                 : {
                     x: 0,
@@ -235,8 +296,8 @@ export function QualifiesLeadsScene({ isActive, isDark = true }: SceneProps) {
             transition={
               animateMotion
                 ? {
-                    duration: 3.0,
-                    times: [0, 0.25, 0.72, 1],
+                    duration: 4.4,
+                    times: [0, 0.22, 0.4, 0.8, 0.9, 1],
                     repeat: Infinity,
                     ease: "easeInOut",
                   }
@@ -293,7 +354,7 @@ export function AutomatesFollowupsScene({ isActive, isDark = true }: SceneProps)
 
       {/* Minimal Ascending Nodes & Crisp Hairline S-Curve Automation Stage */}
       <div
-        className={`absolute inset-x-4 top-12 bottom-28 flex items-center justify-center transition-transform duration-500 ${
+        className={`absolute inset-x-4 top-10 bottom-36 flex items-center justify-center transition-transform duration-500 ${
           isActive ? "scale-100" : "scale-[0.72]"
         }`}
       >
@@ -641,7 +702,7 @@ export function ProvidesInsightsScene({ isActive, isDark = true }: SceneProps) {
 
       {/* Minimal Glass Columns & Upward Trend Line */}
       <div
-        className={`absolute inset-x-4 top-12 bottom-28 flex items-center justify-center transition-transform duration-500 ${
+        className={`absolute inset-x-4 top-10 bottom-36 flex items-center justify-center transition-transform duration-500 ${
           isActive ? "scale-100" : "scale-[0.72]"
         }`}
       >

@@ -25,6 +25,7 @@ const ACCORDION_ITEMS: AccordionGalleryItem[] = [
       <HandlesCallsScene isActive={isActive} isDark={isDark} />
     ),
     metric: "24/7 Instant Answer",
+    docHref: "/docs#handles-calls",
   },
   {
     eyebrow: "CALENDAR SYNC",
@@ -35,6 +36,7 @@ const ACCORDION_ITEMS: AccordionGalleryItem[] = [
       <BooksAppointmentsScene isActive={isActive} isDark={isDark} />
     ),
     metric: "Zero Double-Bookings",
+    docHref: "/docs#books-appointments",
   },
   {
     eyebrow: "LEAD TRIAGE",
@@ -45,6 +47,7 @@ const ACCORDION_ITEMS: AccordionGalleryItem[] = [
       <QualifiesLeadsScene isActive={isActive} isDark={isDark} />
     ),
     metric: "Auto-Scored Intent",
+    docHref: "/docs#qualifies-leads",
   },
   {
     eyebrow: "CONTINUITY",
@@ -55,6 +58,7 @@ const ACCORDION_ITEMS: AccordionGalleryItem[] = [
       <AutomatesFollowupsScene isActive={isActive} isDark={isDark} />
     ),
     metric: "Always On Track",
+    docHref: "/docs#automates-followups",
   },
   {
     eyebrow: "INTELLIGENCE",
@@ -65,6 +69,7 @@ const ACCORDION_ITEMS: AccordionGalleryItem[] = [
       <ProvidesInsightsScene isActive={isActive} isDark={isDark} />
     ),
     metric: "Live Outcomes",
+    docHref: "/docs#provides-insights",
   },
 ];
 
