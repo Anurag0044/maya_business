@@ -181,7 +181,7 @@ export default function WorkspaceLeadSourceChart() {
   // Precision Apple-Style Geometry with Organic Rounded Caps (Calibrated Proportion)
   const radius = 66;
   const strokeWidth = 13;
-  const circumference = 2 * Math.PI * radius; // ~414.69
+  const circumference = Number((2 * Math.PI * radius).toFixed(3)); // ~414.69
 
   // Clearance for rounded caps (strokeWidth + 3.5px visual air gap)
   const capGapPixels = strokeWidth + 3.5;
@@ -191,10 +191,10 @@ export default function WorkspaceLeadSourceChart() {
     const startPct = cumulativePct;
     const endPct = cumulativePct + slice.pct;
     const midPct = (startPct + endPct) / 2;
-    const midAngleDeg = (midPct / 100) * 360;
+    const midAngleDeg = Number(((midPct / 100) * 360).toFixed(3));
 
-    const dashLength = Math.max(0, (slice.pct / 100) * circumference - capGapPixels);
-    const dashOffset = -(cumulativePct / 100) * circumference - strokeWidth / 2;
+    const dashLength = Number(Math.max(0, (slice.pct / 100) * circumference - capGapPixels).toFixed(3));
+    const dashOffset = Number((-(cumulativePct / 100) * circumference - strokeWidth / 2).toFixed(3));
     cumulativePct += slice.pct;
 
     return {
@@ -347,10 +347,10 @@ export default function WorkspaceLeadSourceChart() {
               const angleRad = (angleDeg * Math.PI) / 180;
               const rInner = isQuadrant ? 76 : 77.5;
               const rOuter = 81;
-              const x1 = 85 + rInner * Math.sin(angleRad);
-              const y1 = 85 - rInner * Math.cos(angleRad);
-              const x2 = 85 + rOuter * Math.sin(angleRad);
-              const y2 = 85 - rOuter * Math.cos(angleRad);
+              const x1 = Number((85 + rInner * Math.sin(angleRad)).toFixed(3));
+              const y1 = Number((85 - rInner * Math.cos(angleRad)).toFixed(3));
+              const x2 = Number((85 + rOuter * Math.sin(angleRad)).toFixed(3));
+              const y2 = Number((85 - rOuter * Math.cos(angleRad)).toFixed(3));
               return (
                 <line
                   key={i}

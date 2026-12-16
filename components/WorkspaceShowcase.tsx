@@ -348,19 +348,19 @@ export default function WorkspaceShowcase() {
   const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
   const [activePoint, setActivePoint] = useState<TrendPoint>(TREND_POINTS[4]);
 
-  // Donut geometry matching WorkspaceLeadSourceChart
+  // Donut geometry matching WorkspaceLeadSourceChart (rounded for SSR/client determinism)
   const radius = 64;
   const strokeWidth = 12.5;
-  const circumference = 2 * Math.PI * radius;
+  const circumference = Number((2 * Math.PI * radius).toFixed(3));
   const capGap = strokeWidth + 3.5;
 
   let cumulativePct = 0;
   const segments = LEAD_SLICES.map((slice) => {
     const startPct = cumulativePct;
     const endPct = cumulativePct + slice.pct;
-    const midAngleDeg = (((startPct + endPct) / 2) / 100) * 360;
-    const dashLength = Math.max(0, (slice.pct / 100) * circumference - capGap);
-    const dashOffset = -(cumulativePct / 100) * circumference - strokeWidth / 2;
+    const midAngleDeg = Number(((((startPct + endPct) / 2) / 100) * 360).toFixed(3));
+    const dashLength = Number(Math.max(0, (slice.pct / 100) * circumference - capGap).toFixed(3));
+    const dashOffset = Number((-(cumulativePct / 100) * circumference - strokeWidth / 2).toFixed(3));
     cumulativePct += slice.pct;
     return { ...slice, dashLength, dashOffset, midAngleDeg };
   });
@@ -417,14 +417,14 @@ export default function WorkspaceShowcase() {
             }}
             className="max-w-2xl mx-auto text-center flex flex-col items-center mb-12 sm:mb-16"
           >
-          <div className="mb-3">
-            <span className="text-[11px] sm:text-[11.5px] lg:text-[12px] font-medium uppercase tracking-[0.22em] inline-block animate-luxury-shimmer select-none">
+          <div className="mb-3.5">
+            <span className="text-[12px] sm:text-[12.5px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-luxury-shimmer select-none">
               THE WORKSPACE
             </span>
           </div>
 
           <h2
-            className={`text-[clamp(2rem,3.3vw,3.35rem)] font-light tracking-[-0.03em] leading-[1.03] ${
+            className={`text-[clamp(2.25rem,3.8vw,3.75rem)] font-light tracking-[-0.03em] leading-[1.03] ${
               isDark ? "text-white" : "text-[#0B0F17]"
             }`}
           >
@@ -439,7 +439,7 @@ export default function WorkspaceShowcase() {
           </h2>
 
           <p
-            className={`mt-4 text-[13.5px] sm:text-[14.5px] leading-[1.6] font-normal max-w-[490px] ${
+            className={`mt-4.5 text-[15.5px] sm:text-[17px] leading-[1.6] font-normal max-w-[560px] ${
               isDark ? "text-[#9ca3af]" : "text-[#475569]"
             }`}
           >
@@ -579,7 +579,7 @@ export default function WorkspaceShowcase() {
                     delay: shouldReduceMotion ? 0 : 0.08,
                     ease: EASE_EXPO,
                   }}
-                  className={`h-12 sm:h-13 px-4 sm:px-5 flex items-center justify-between border-b ${
+                  className={`h-14 sm:h-15 px-4 sm:px-6 flex items-center justify-between border-b ${
                     isDark
                       ? "bg-[#060709]/90 border-white/[0.08]"
                       : "bg-white border-[#E2E8F0]"
@@ -590,13 +590,13 @@ export default function WorkspaceShowcase() {
               {/* Center Search Pill (Visual Replica) */}
               <div className="hidden md:flex flex-1 max-w-md mx-6">
                 <div
-                  className={`w-full h-8.5 px-3.5 rounded-full border flex items-center gap-2 text-[11.5px] ${
+                  className={`w-full h-9 px-4 rounded-full border flex items-center gap-2.5 text-[13px] ${
                     isDark
                       ? "bg-[#0b0e16]/80 border-white/[0.08] text-[#7C8494]"
                       : "bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]"
                   }`}
                 >
-                  <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">
                     Search leads, appointments, calls...
                   </span>
@@ -641,12 +641,12 @@ export default function WorkspaceShowcase() {
 
                 {/* User Avatar */}
                 <div
-                  className={`flex items-center gap-2 pl-2.5 border-l ${
+                  className={`flex items-center gap-2.5 pl-3 border-l ${
                     isDark ? "border-white/[0.08]" : "border-[#E2E8F0]"
                   }`}
                 >
                   <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold border ${
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-semibold border ${
                       isDark
                         ? "bg-white text-black border-white"
                         : "bg-[#0B0F17] text-white border-[#0B0F17]"
@@ -656,14 +656,14 @@ export default function WorkspaceShowcase() {
                   </div>
                   <div className="hidden sm:flex flex-col text-left">
                     <span
-                      className={`text-[11.5px] font-medium leading-tight ${
+                      className={`text-[13px] font-medium leading-tight ${
                         isDark ? "text-white" : "text-[#0B0F17]"
                       }`}
                     >
                       User
                     </span>
                     <span
-                      className={`text-[9.5px] leading-tight ${
+                      className={`text-[11px] leading-tight ${
                         isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                       }`}
                     >
@@ -677,7 +677,7 @@ export default function WorkspaceShowcase() {
             {/* =============================================================== */}
             {/* REPLICA BODY (SIDEBAR + MAIN STAGE)                             */}
             {/* =============================================================== */}
-            <div className="flex flex-col @[780px]/replica:flex-row min-h-[540px] @[1000px]/replica:h-[600px]">
+            <div className="flex flex-col @[780px]/replica:flex-row min-h-[580px] @[1000px]/replica:h-[650px]">
               {/* Mobile / Compact Tab Bar (< 780px) */}
               <div
                 className={`flex @[780px]/replica:hidden items-center gap-1.5 px-3.5 py-2.5 border-b overflow-x-auto no-scrollbar ${
@@ -693,7 +693,7 @@ export default function WorkspaceShowcase() {
                       key={item.id}
                       type="button"
                       onClick={() => setActiveTab(item.id as ReplicaTab)}
-                      className={`px-3 py-1.5 rounded-lg text-[11.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-lg text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
                         isActive
                           ? isDark
                             ? "bg-white text-[#0B0F17] font-medium"
@@ -718,7 +718,7 @@ export default function WorkspaceShowcase() {
                   delay: shouldReduceMotion ? 0 : 0.08,
                   ease: EASE_EXPO,
                 }}
-                className={`hidden @[780px]/replica:flex w-52 shrink-0 flex-col justify-between border-r px-3 py-3.5 ${
+                className={`hidden @[780px]/replica:flex w-56 shrink-0 flex-col justify-between border-r px-3.5 py-4 ${
                   isDark
                     ? "bg-[#060709] border-white/[0.07] text-[#8a929f]"
                     : "bg-white border-slate-200/80 text-[#475569]"
@@ -738,7 +738,7 @@ export default function WorkspaceShowcase() {
                         onClick={() => {
                           if (isClickable) setActiveTab(item.id as ReplicaTab);
                         }}
-                        className={`flex items-center gap-3 px-3 py-1.5 rounded-xl text-[12px] tracking-[-0.01em] transition-all duration-150 ${
+                        className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] tracking-[-0.01em] transition-all duration-150 ${
                           isClickable ? "cursor-pointer" : "cursor-default opacity-80"
                         } ${
                           isActive
@@ -754,11 +754,11 @@ export default function WorkspaceShowcase() {
                                 : "text-[#64748B]"
                         }`}
                       >
-                        <Icon className="w-3.5 h-3.5 shrink-0 stroke-[1.7]" />
+                        <Icon className="w-4 h-4 shrink-0 stroke-[1.7]" />
                         <span className="truncate">{item.label}</span>
                         {item.badge && (
                           <span
-                            className={`ml-auto px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold leading-none ${
+                            className={`ml-auto px-2 py-0.5 rounded-full text-[11px] font-semibold leading-none ${
                               isActive
                                 ? isDark
                                   ? "bg-[#0B0F17] text-white"
@@ -784,39 +784,39 @@ export default function WorkspaceShowcase() {
                       : "bg-gradient-to-b from-white via-white to-[#F8FAFC] border-slate-200/90 text-[#0B0F17] shadow-2xs"
                   }`}
                 >
-                  <span className="text-[8.5px] font-semibold uppercase tracking-[0.22em] inline-block animate-luxury-shimmer">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] inline-block animate-luxury-shimmer">
                     MEET MAYA AGENT
                   </span>
-                  <p className="mt-1 text-[12.5px] font-light tracking-[-0.02em] leading-snug">
+                  <p className="mt-1.5 text-[14px] font-light tracking-[-0.02em] leading-snug">
                     Your AI front desk,{" "}
                     <span className={isDark ? "text-[#8e98ab]" : "text-[#64748B]"}>
                       always on.
                     </span>
                   </p>
                   <div
-                    className={`mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] font-medium ${
+                    className={`mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-medium ${
                       isDark
                         ? "bg-white text-[#0B0F17]"
                         : "bg-[#0B0F17] text-white"
                     }`}
                   >
                     <span>Talk to MAYA</span>
-                    <ArrowRight className="w-2.5 h-2.5" aria-hidden="true" />
+                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
                   </div>
                 </div>
 
                 {/* Bottom Settings / Help */}
                 <div
-                  className={`pt-2 border-t flex flex-col gap-0.5 text-[11.5px] ${
+                  className={`pt-2.5 border-t flex flex-col gap-0.5 text-[13px] ${
                     isDark ? "border-white/[0.07]" : "border-slate-200/80"
                   }`}
                 >
-                  <div className="flex items-center gap-3 px-3 py-1 opacity-75">
-                    <Settings className="w-3.5 h-3.5" />
+                  <div className="flex items-center gap-3 px-3 py-1.5 opacity-75">
+                    <Settings className="w-4 h-4" />
                     <span>Settings</span>
                   </div>
-                  <div className="flex items-center gap-3 px-3 py-1 opacity-75">
-                    <HelpCircle className="w-3.5 h-3.5" />
+                  <div className="flex items-center gap-3 px-3 py-1.5 opacity-75">
+                    <HelpCircle className="w-4 h-4" />
                     <span>Help</span>
                   </div>
                 </div>
@@ -851,14 +851,14 @@ export default function WorkspaceShowcase() {
                       >
                         <div>
                           <h3
-                            className={`text-[20px] sm:text-[22px] font-light tracking-[-0.03em] leading-tight ${
+                            className={`text-[24px] sm:text-[28px] font-light tracking-[-0.03em] leading-tight ${
                               isDark ? "text-white" : "text-[#0B0F17]"
                             }`}
                           >
                             Good afternoon.
                           </h3>
                           <p
-                            className={`text-[11.5px] sm:text-[12px] mt-0.5 ${
+                            className={`text-[13.5px] sm:text-[14.5px] mt-0.5 ${
                               isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                             }`}
                           >
@@ -868,22 +868,22 @@ export default function WorkspaceShowcase() {
 
                         <div className="hidden sm:flex items-center gap-2 shrink-0">
                           <div
-                            className={`h-8 w-8 rounded-full border flex items-center justify-center ${
+                            className={`h-9 w-9 rounded-full border flex items-center justify-center ${
                               isDark
                                 ? "bg-white/[0.04] border-white/[0.08] text-neutral-300"
                                 : "bg-white border-slate-200 text-slate-600"
                             }`}
                           >
-                            <Clock className="w-3.5 h-3.5 stroke-[1.7]" />
+                            <Clock className="w-4 h-4 stroke-[1.7]" />
                           </div>
                           <div
-                            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-[11px] ${
+                            className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border text-[12.5px] ${
                               isDark
                                 ? "bg-white/[0.04] border-white/[0.08] text-neutral-300"
                                 : "bg-white border-slate-200 text-slate-700"
                             }`}
                           >
-                            <Calendar className="w-3 h-3 opacity-75" />
+                            <Calendar className="w-3.5 h-3.5 opacity-75" />
                             <span>Today</span>
                           </div>
                         </div>
@@ -923,14 +923,14 @@ export default function WorkspaceShowcase() {
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span
-                                  className={`text-[9px] font-medium uppercase tracking-[0.15em] truncate ${
+                                  className={`text-[10.5px] font-medium uppercase tracking-[0.14em] truncate ${
                                     isDark ? "text-[#8e95a5]" : "text-slate-500"
                                   }`}
                                 >
                                   {card.label}
                                 </span>
                                 <Icon
-                                  className={`w-3.5 h-3.5 shrink-0 stroke-[1.4] ${
+                                  className={`w-4 h-4 shrink-0 stroke-[1.4] ${
                                     isDark ? "text-[#717682]" : "text-slate-400"
                                   }`}
                                 />
@@ -938,7 +938,7 @@ export default function WorkspaceShowcase() {
 
                               <div className="my-2 flex items-baseline justify-between gap-2">
                                 <span
-                                  className={`text-[26px] sm:text-[28px] font-light tracking-[-0.03em] leading-none ${
+                                  className={`text-[32px] sm:text-[36px] font-light tracking-[-0.03em] leading-none ${
                                     isDark ? "text-white" : "text-[#0B0F17]"
                                   }`}
                                 >
@@ -1013,7 +1013,7 @@ export default function WorkspaceShowcase() {
                                 </svg>
                               </div>
 
-                              <div className="flex items-center gap-1.5 text-[10.5px] tracking-tight truncate">
+                              <div className="flex items-center gap-1.5 text-[12px] tracking-tight truncate">
                                 <span
                                   className={`font-medium shrink-0 ${
                                     card.isPositive
@@ -1072,14 +1072,14 @@ export default function WorkspaceShowcase() {
                           <div className="flex items-start justify-between">
                             <div>
                               <h4
-                                className={`text-[13px] font-medium tracking-tight ${
+                                className={`text-[15.5px] font-medium tracking-tight ${
                                   isDark ? "text-white" : "text-[#0B0F17]"
                                 }`}
                               >
                                 Lead Source
                               </h4>
                               <p
-                                className={`text-[10.5px] mt-0.5 ${
+                                className={`text-[12.5px] mt-0.5 ${
                                   isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                                 }`}
                               >
@@ -1087,7 +1087,7 @@ export default function WorkspaceShowcase() {
                               </p>
                             </div>
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium border ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border ${
                                 isDark
                                   ? "bg-white/[0.04] border-white/[0.08] text-white/85"
                                   : "bg-slate-50 border-slate-200 text-slate-700"
@@ -1130,13 +1130,17 @@ export default function WorkspaceShowcase() {
                                   const isQuad = i % 6 === 0;
                                   const rIn = isQuad ? 74 : 75.5;
                                   const rOut = 79;
+                                  const x1 = Number((85 + rIn * Math.sin(angleRad)).toFixed(3));
+                                  const y1 = Number((85 - rIn * Math.cos(angleRad)).toFixed(3));
+                                  const x2 = Number((85 + rOut * Math.sin(angleRad)).toFixed(3));
+                                  const y2 = Number((85 - rOut * Math.cos(angleRad)).toFixed(3));
                                   return (
                                     <line
                                       key={i}
-                                      x1={85 + rIn * Math.sin(angleRad)}
-                                      y1={85 - rIn * Math.cos(angleRad)}
-                                      x2={85 + rOut * Math.sin(angleRad)}
-                                      y2={85 - rOut * Math.cos(angleRad)}
+                                      x1={x1}
+                                      y1={y1}
+                                      x2={x2}
+                                      y2={y2}
                                       stroke={
                                         isDark
                                           ? isQuad
@@ -1243,7 +1247,7 @@ export default function WorkspaceShowcase() {
                                 className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none"
                               >
                                 <span
-                                  className={`text-[24px] sm:text-[26px] font-light tracking-[-0.03em] leading-none tabular-nums ${
+                                  className={`text-[28px] sm:text-[30px] font-light tracking-[-0.03em] leading-none tabular-nums ${
                                     isDark ? "text-white" : "text-[#0B0F17]"
                                   }`}
                                 >
@@ -1258,7 +1262,7 @@ export default function WorkspaceShowcase() {
                                   {activeSlice && <span>{activeSlice.pct}%</span>}
                                 </span>
                                 <span
-                                  className={`mt-1.5 text-[9px] font-medium uppercase tracking-[0.14em] ${
+                                  className={`mt-1.5 text-[10.5px] font-medium uppercase tracking-[0.14em] ${
                                     isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                                   }`}
                                 >
@@ -1268,7 +1272,7 @@ export default function WorkspaceShowcase() {
                             </div>
 
                             {/* Interactive Legend */}
-                            <div className="flex flex-col gap-1 min-w-[138px]">
+                            <div className="flex flex-col gap-1 min-w-[155px]">
                               {LEAD_SLICES.map((slice, idx) => {
                                 const isActive = activeSliceName === slice.name;
                                 return (
@@ -1315,7 +1319,7 @@ export default function WorkspaceShowcase() {
                                         }}
                                       />
                                       <span
-                                        className={`text-[11px] font-medium truncate ${
+                                        className={`text-[13px] font-medium truncate ${
                                           isActive
                                             ? isDark
                                               ? "text-white"
@@ -1329,7 +1333,7 @@ export default function WorkspaceShowcase() {
                                       </span>
                                     </span>
                                     <span
-                                      className={`text-[11px] font-medium tabular-nums ${
+                                      className={`text-[13px] font-medium tabular-nums ${
                                         isActive
                                           ? isDark
                                             ? "text-white"
@@ -1374,14 +1378,14 @@ export default function WorkspaceShowcase() {
                           <div className="flex items-start justify-between">
                             <div>
                               <h4
-                                className={`text-[13px] font-medium tracking-tight ${
+                                className={`text-[15.5px] font-medium tracking-tight ${
                                   isDark ? "text-white" : "text-[#0B0F17]"
                                 }`}
                               >
                                 Appointment Trend
                               </h4>
                               <p
-                                className={`text-[10.5px] mt-0.5 ${
+                                className={`text-[12.5px] mt-0.5 ${
                                   isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                                 }`}
                               >
@@ -1389,7 +1393,7 @@ export default function WorkspaceShowcase() {
                               </p>
                             </div>
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium border ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border ${
                                 isDark
                                   ? "bg-white/[0.04] border-white/[0.08] text-white/85"
                                   : "bg-slate-50 border-slate-200 text-slate-700"
@@ -1402,7 +1406,7 @@ export default function WorkspaceShowcase() {
 
                           <div className="relative w-full h-36 my-auto flex items-center">
                             <div
-                              className={`absolute left-0 top-1 bottom-2 w-5 flex flex-col justify-between text-[9.5px] tabular-nums ${
+                              className={`absolute left-0 top-1 bottom-2 w-5 flex flex-col justify-between text-[11px] tabular-nums ${
                                 isDark ? "text-[#8E95A5]" : "text-[#64748B]"
                               }`}
                             >
@@ -1610,7 +1614,7 @@ export default function WorkspaceShowcase() {
                                     delay: shouldReduceMotion ? 0 : 0.72,
                                     ease: EASE_EXPO,
                                   }}
-                                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl border backdrop-blur-xl text-[10.5px] whitespace-nowrap ${
+                                  className={`flex items-center gap-1.5 px-3 py-1 rounded-xl border backdrop-blur-xl text-[12px] whitespace-nowrap ${
                                     isDark
                                       ? "bg-[#0c101a]/95 border-white/[0.12] text-white shadow-lg"
                                       : "bg-white/95 border-slate-200/90 text-[#0F172A] shadow-md"
@@ -1634,7 +1638,7 @@ export default function WorkspaceShowcase() {
                           </div>
 
                           <div
-                            className={`flex justify-between pl-6 pr-2 text-[10.5px] ${
+                            className={`flex justify-between pl-6 pr-2 text-[12px] ${
                               isDark ? "text-[#8E95A5]" : "text-[#64748B]"
                             }`}
                           >
@@ -1673,14 +1677,14 @@ export default function WorkspaceShowcase() {
                     >
                       <div>
                         <h3
-                          className={`text-[20px] font-light tracking-[-0.03em] ${
+                          className={`text-[24px] sm:text-[26px] font-light tracking-[-0.03em] ${
                             isDark ? "text-white" : "text-[#0B0F17]"
                           }`}
                         >
                           Qualified Leads
                         </h3>
                         <p
-                          className={`text-[11.5px] mt-0.5 ${
+                          className={`text-[13.5px] mt-0.5 ${
                             isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                           }`}
                         >
@@ -1698,7 +1702,7 @@ export default function WorkspaceShowcase() {
                         {SAMPLE_LEADS.map((lead) => (
                           <div
                             key={lead.name}
-                            className="px-4 py-3.5 flex items-center justify-between gap-4 text-[12px]"
+                            className="px-4 py-3.5 flex items-center justify-between gap-4 text-[14px]"
                           >
                             <div className="min-w-0">
                               <div
@@ -1709,7 +1713,7 @@ export default function WorkspaceShowcase() {
                                 {lead.name}
                               </div>
                               <div
-                                className={`text-[11px] ${
+                                className={`text-[12.5px] ${
                                   isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                                 }`}
                               >
@@ -1717,7 +1721,7 @@ export default function WorkspaceShowcase() {
                               </div>
                             </div>
                             <span
-                              className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium border shrink-0 ${
+                              className={`px-3 py-1 rounded-full text-[12px] font-medium border shrink-0 ${
                                 isDark
                                   ? "bg-white/[0.06] border-white/[0.10] text-white/90"
                                   : "bg-white border-slate-200 text-[#0B0F17]"
@@ -1742,14 +1746,14 @@ export default function WorkspaceShowcase() {
                     >
                       <div>
                         <h3
-                          className={`text-[20px] font-light tracking-[-0.03em] ${
+                          className={`text-[24px] sm:text-[26px] font-light tracking-[-0.03em] ${
                             isDark ? "text-white" : "text-[#0B0F17]"
                           }`}
                         >
                           Today&apos;s Appointments
                         </h3>
                         <p
-                          className={`text-[11.5px] mt-0.5 ${
+                          className={`text-[13.5px] mt-0.5 ${
                             isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                           }`}
                         >
@@ -1767,11 +1771,11 @@ export default function WorkspaceShowcase() {
                         {SAMPLE_APPOINTMENTS.map((appt) => (
                           <div
                             key={appt.client}
-                            className="px-4 py-3.5 flex items-center justify-between gap-4 text-[12px]"
+                            className="px-4 py-3.5 flex items-center justify-between gap-4 text-[14px]"
                           >
                             <div className="flex items-center gap-3.5 min-w-0">
                               <span
-                                className={`font-mono text-[11px] tabular-nums shrink-0 ${
+                                className={`font-mono text-[12.5px] tabular-nums shrink-0 ${
                                   isDark ? "text-[#9ca3af]" : "text-[#475569]"
                                 }`}
                               >
@@ -1786,7 +1790,7 @@ export default function WorkspaceShowcase() {
                                   {appt.client}
                                 </div>
                                 <div
-                                  className={`text-[11px] ${
+                                  className={`text-[12.5px] ${
                                     isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                                   }`}
                                 >
@@ -1795,7 +1799,7 @@ export default function WorkspaceShowcase() {
                               </div>
                             </div>
                             <span
-                              className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium border shrink-0 ${
+                              className={`px-3 py-1 rounded-full text-[12px] font-medium border shrink-0 ${
                                 isDark
                                   ? "bg-white/[0.06] border-white/[0.10] text-white/90"
                                   : "bg-white border-slate-200 text-[#0B0F17]"
@@ -1820,14 +1824,14 @@ export default function WorkspaceShowcase() {
                     >
                       <div>
                         <h3
-                          className={`text-[20px] font-light tracking-[-0.03em] ${
+                          className={`text-[24px] sm:text-[26px] font-light tracking-[-0.03em] ${
                             isDark ? "text-white" : "text-[#0B0F17]"
                           }`}
                         >
                           Handled Calls
                         </h3>
                         <p
-                          className={`text-[11.5px] mt-0.5 ${
+                          className={`text-[13.5px] mt-0.5 ${
                             isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                           }`}
                         >
@@ -1845,7 +1849,7 @@ export default function WorkspaceShowcase() {
                         {SAMPLE_CALLS.map((call) => (
                           <div
                             key={call.caller}
-                            className="px-4 py-3.5 flex items-center justify-between gap-4 text-[12px]"
+                            className="px-4 py-3.5 flex items-center justify-between gap-4 text-[14px]"
                           >
                             <div className="min-w-0">
                               <div
@@ -1856,7 +1860,7 @@ export default function WorkspaceShowcase() {
                                 {call.topic}
                               </div>
                               <div
-                                className={`text-[11px] font-mono ${
+                                className={`text-[12.5px] font-mono ${
                                   isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                                 }`}
                               >
@@ -1864,7 +1868,7 @@ export default function WorkspaceShowcase() {
                               </div>
                             </div>
                             <span
-                              className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium border shrink-0 ${
+                              className={`px-3 py-1 rounded-full text-[12px] font-medium border shrink-0 ${
                                 isDark
                                   ? "bg-white/[0.06] border-white/[0.10] text-white/90"
                                   : "bg-white border-slate-200 text-[#0B0F17]"

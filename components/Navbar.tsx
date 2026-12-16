@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { Menu, X, ArrowUpRight } from "lucide-react";
 import MayaBrand from "./MayaBrand";
 import ThemeToggle from "./ThemeToggle";
 import { usePageLoad } from "@/context/PageLoadContext";
@@ -90,65 +90,81 @@ export default function Navbar() {
           : { opacity: 0, y: -10 }
       }
       transition={{ duration: shouldReduceMotion ? 0 : 0.75, ease: [0.16, 1, 0.3, 1] }}
-      className={`fixed top-0 inset-x-0 z-50 px-4 sm:px-10 lg:px-14 transition-all duration-300 ${
-        isScrolled || mobileMenuOpen
-          ? "py-2.5 sm:py-3 bg-[#060709]/88 backdrop-blur-xl border-b border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.45)]"
-          : "py-3 sm:py-4 bg-transparent border-b border-white/[0.035]"
-      }`}
+      className={`fixed top-0 inset-x-0 z-50 px-4 sm:px-10 lg:px-14 transition-all duration-300 ${isScrolled || mobileMenuOpen
+        ? "py-2.5 sm:py-3 bg-[#060709]/88 backdrop-blur-xl border-b border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.45)]"
+        : "py-3 sm:py-4 bg-transparent border-b border-white/[0.035]"
+        }`}
     >
       <div className="flex items-center justify-between gap-2 min-w-0">
         {/* Brand Identity: Authentic Precision Vector Lockup */}
         <MayaBrand />
 
-        {/* Navigation Links: Disciplined True Center Alignment with Minimalist Motion Pill */}
+        {/* Navigation Links + Apple-Minimal Contact Pill: Centered Architectural Capsule */}
         <nav
-          className="absolute left-1/2 -translate-x-1/2 hidden lg:flex items-center gap-1"
+          className="absolute left-1/2 -translate-x-1/2 hidden lg:flex items-center p-1 rounded-full border border-white/[0.08] bg-[#0b0d12]/55 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_8px_24px_rgba(0,0,0,0.22)]"
           onMouseLeave={() => setHoveredItem(null)}
           role="navigation"
           aria-label="Main Navigation"
         >
-          {NAV_ITEMS.map((item) => {
-            const isSelected = currentSelection === item.href && item.label === (NAV_ITEMS.find((n) => n.href === currentSelection)?.label ?? item.label);
+          <div className="flex items-center gap-0.5">
+            {NAV_ITEMS.map((item) => {
+              const isSelected = currentSelection === item.href && item.label === (NAV_ITEMS.find((n) => n.href === currentSelection)?.label ?? item.label);
 
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                onClick={(e) => handleNavClick(e, item.href)}
-                onMouseEnter={() => setHoveredItem(item.href)}
-                onFocus={() => setHoveredItem(item.href)}
-                onBlur={() => setHoveredItem(null)}
-                className="relative px-3.5 py-1.5 rounded-full text-[13px] tracking-[0.01em] select-none transition-colors duration-300 outline-none focus-visible:ring-1 focus-visible:ring-white/40 whitespace-nowrap"
-              >
-                {isSelected && (
-                  <motion.div
-                    layoutId="navbarFloatingPill"
-                    className="absolute inset-0 rounded-full bg-white/[0.065] pointer-events-none"
-                    transition={
-                      shouldReduceMotion
-                        ? { duration: 0 }
-                        : {
-                            type: "spring",
-                            stiffness: 85,
-                            damping: 17,
-                            mass: 0.9,
-                          }
-                    }
-                  />
-                )}
-
-                <span
-                  className={`relative z-10 transition-colors duration-400 ease-out ${
-                    isSelected
-                      ? "text-white font-medium"
-                      : "text-[#9ca3af] hover:text-[#e5e7eb] font-normal"
-                  }`}
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  onClick={(e) => handleNavClick(e, item.href)}
+                  onMouseEnter={() => setHoveredItem(item.href)}
+                  onFocus={() => setHoveredItem(item.href)}
+                  onBlur={() => setHoveredItem(null)}
+                  className="relative px-3.5 py-1.5 rounded-full text-[13px] tracking-[-0.005em] select-none transition-colors duration-300 outline-none focus-visible:ring-1 focus-visible:ring-white/40 whitespace-nowrap"
                 >
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
+                  {isSelected && (
+                    <motion.div
+                      layoutId="navbarFloatingPill"
+                      className="absolute inset-0 rounded-full bg-white/[0.09] pointer-events-none"
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : {
+                            type: "spring",
+                            stiffness: 95,
+                            damping: 18,
+                            mass: 0.85,
+                          }
+                      }
+                    />
+                  )}
+
+                  <span
+                    className={`relative z-10 transition-colors duration-300 ease-out ${isSelected
+                      ? "text-white font-medium"
+                      : "text-[#9ca3af] hover:text-white font-normal"
+                      }`}
+                  >
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+
+          <span
+            aria-hidden="true"
+            className="w-px h-3.5 bg-white/[0.12] mx-1.5 shrink-0"
+          />
+
+          <button
+            type="button"
+            className="group relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium tracking-[-0.01em] text-white/95 hover:text-white bg-white/[0.09] hover:bg-white/[0.16] border border-white/[0.14] hover:border-white/[0.26] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] active:scale-[0.97] transition-all duration-200 outline-none focus-visible:ring-1 focus-visible:ring-white/60 whitespace-nowrap cursor-default"
+          >
+            <span className="relative z-10">Contact</span>
+            <ArrowUpRight
+              aria-hidden="true"
+              className="relative z-10 w-3.5 h-3.5 text-white/70 group-hover:text-white transition-transform duration-300 ease-out group-hover:translate-x-[1.5px] group-hover:-translate-y-[1.5px]"
+            />
+          </button>
         </nav>
 
         {/* Header Actions: Theme Switcher, Sign In CTA & Mobile Menu */}
@@ -205,6 +221,14 @@ export default function Navbar() {
                 {item.label}
               </Link>
             ))}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="mt-1 px-3 py-2.5 rounded-xl text-[13px] font-medium text-white bg-white/[0.07] border border-white/[0.12] flex items-center justify-between transition-colors cursor-default outline-none focus-visible:ring-1 focus-visible:ring-white/50"
+            >
+              <span>Contact</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-white/75" aria-hidden="true" />
+            </button>
           </motion.nav>
         )}
       </AnimatePresence>
