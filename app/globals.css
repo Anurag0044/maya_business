@@ -69,21 +69,7 @@ html[data-theme="light"] input:-webkit-autofill:active,
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
-/* Edge-to-edge viewport without a visible right-side scrollbar gutter */
-html,
-body {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-/* Custom scrollbar for inner scrollable containers */
+/* Custom scrollbar for lightweight sleek 6px aesthetic */
 ::-webkit-scrollbar {
   width: 6px;
 }
@@ -101,18 +87,25 @@ body::-webkit-scrollbar {
   background: #374151;
 }
 
+html[data-theme="light"]::-webkit-scrollbar-track,
 html[data-theme="light"] ::-webkit-scrollbar-track,
-.light ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+html.light::-webkit-scrollbar-track,
+html.light ::-webkit-scrollbar-track {
+  background: #f8fafc;
 }
 
+html[data-theme="light"]::-webkit-scrollbar-thumb,
 html[data-theme="light"] ::-webkit-scrollbar-thumb,
-.light ::-webkit-scrollbar-thumb {
+html.light::-webkit-scrollbar-thumb,
+html.light ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
+  border-radius: 9999px;
 }
 
+html[data-theme="light"]::-webkit-scrollbar-thumb:hover,
 html[data-theme="light"] ::-webkit-scrollbar-thumb:hover,
-.light ::-webkit-scrollbar-thumb:hover {
+html.light::-webkit-scrollbar-thumb:hover,
+html.light ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
