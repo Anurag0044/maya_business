@@ -82,7 +82,7 @@ export default function MayaAgentShowcase() {
   return (
     <section
       id="maya-agent-showcase"
-      className={`relative w-full py-16 sm:py-24 lg:py-32 overflow-hidden font-sans transition-colors duration-300 ${isDark
+      className={`relative w-full py-16 sm:py-24 lg:py-32 overflow-x-clip font-sans transition-colors duration-300 ${isDark
         ? "bg-[#060709] text-white selection:bg-neutral-800"
         : "bg-[#FFFFFF] text-[#0F172A] selection:bg-neutral-200"
         }`}

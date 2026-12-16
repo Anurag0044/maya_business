@@ -75,10 +75,14 @@ export default function WorkspaceLeadsTable() {
         </h3>
         <button
           type="button"
-          className="group inline-flex items-center gap-1 text-[11px] font-medium text-[#8e95a5] hover:text-white dark:hover:text-white transition-colors cursor-pointer"
+          className={`group inline-flex items-center gap-1 text-[11px] font-medium transition-colors cursor-pointer ${
+            isDark
+              ? "text-[#8e95a5] hover:text-white"
+              : "text-[#64748B] hover:text-[#0B0F17]"
+          }`}
         >
           <span>View all</span>
-          <ArrowRight className="w-3 h-3 transition-transform duration-150 group-hover:translate-x-0.5" />
+          <ArrowRight aria-hidden="true" className="w-3 h-3 transition-transform duration-150 group-hover:translate-x-0.5" />
         </button>
       </div>
 
@@ -87,7 +91,7 @@ export default function WorkspaceLeadsTable() {
         {/* Table Column Labels */}
         <div
           className={`grid grid-cols-12 py-1.5 px-1 text-[9px] font-medium uppercase tracking-[0.16em] select-none ${
-            isDark ? "text-[#717682]" : "text-[#94A3B8]"
+            isDark ? "text-[#8E95A5]" : "text-[#64748B]"
           }`}
         >
           <div className="col-span-5">Name</div>

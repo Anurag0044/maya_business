@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Users,
@@ -304,10 +304,33 @@ export default function WorkspaceLeadsView() {
     return leads.find((l) => l.id === selectedLeadId) || null;
   }, [leads, selectedLeadId]);
 
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isAddLeadModalOpen && !selectedLeadId) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsAddLeadModalOpen(false);
+        setSelectedLeadId(null);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [isAddLeadModalOpen, selectedLeadId]);
+
   // Toast Helper
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2500);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2500);
   };
 
   // Filtered Leads
@@ -559,22 +582,24 @@ export default function WorkspaceLeadsView() {
                     : "bg-slate-50 border-slate-200 focus-within:border-[#0B0F17] focus-within:bg-white"
                   }`}
               >
-                <Search className={`w-3.5 h-3.5 shrink-0 ${isDark ? "text-neutral-400" : "text-slate-400"}`} />
+                <Search aria-hidden="true" className={`w-3.5 h-3.5 shrink-0 ${isDark ? "text-neutral-400" : "text-slate-500"}`} />
                 <input
                   type="text"
+                  aria-label="Search leads by name, contact, or course"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by name, contact, course..."
-                  className={`w-full ml-2 text-[11.5px] bg-transparent outline-none font-normal ${isDark ? "text-white placeholder:text-[#556070]" : "text-[#0F172A] placeholder:text-[#94A3B8]"
+                  className={`w-full ml-2 text-[11.5px] bg-transparent outline-none font-normal ${isDark ? "text-white placeholder:text-[#7C8494]" : "text-[#0F172A] placeholder:text-[#64748B]"
                     }`}
                 />
                 {searchQuery && (
                   <button
                     type="button"
+                    aria-label="Clear leads search"
                     onClick={() => setSearchQuery("")}
-                    className="text-neutral-400 hover:text-white cursor-pointer ml-1"
+                    className={`cursor-pointer ml-1 transition-colors ${isDark ? "text-neutral-400 hover:text-white" : "text-slate-500 hover:text-slate-900"}`}
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3 h-3" aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -619,8 +644,8 @@ export default function WorkspaceLeadsView() {
               <thead>
                 <tr
                   className={`border-b text-[9px] sm:text-[9.5px] uppercase tracking-[0.16em] font-medium sticky top-0 z-10 backdrop-blur-md select-none ${isDark
-                      ? "bg-[#090C12]/95 border-white/[0.06] text-[#717682]"
-                      : "bg-white/95 border-slate-100 text-[#94A3B8]"
+                      ? "bg-[#090C12]/95 border-white/[0.06] text-[#8E95A5]"
+                      : "bg-white/95 border-slate-100 text-[#64748B]"
                     }`}
                 >
                   <th className="py-2.5 px-4 font-medium">Lead Profile</th>
@@ -795,7 +820,7 @@ export default function WorkspaceLeadsView() {
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: 380, opacity: 0 }}
               transition={{ type: "spring", stiffness: 350, damping: 32 }}
-              className={`w-[360px] shrink-0 h-full rounded-2xl border flex flex-col justify-between overflow-hidden z-20 ${isDark
+              className={`fixed inset-y-0 right-0 z-40 lg:static lg:z-20 w-[min(360px,100vw)] lg:w-[360px] shrink-0 h-full rounded-2xl border flex flex-col justify-between overflow-hidden shadow-2xl lg:shadow-none ${isDark
                   ? "bg-gradient-to-b from-[#111724]/98 via-[#0c101a]/98 to-[#080b12]/99 border-white/[0.1] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14),0_12px_40px_rgba(0,0,0,0.7)]"
                   : "bg-gradient-to-b from-white via-white to-[#F8FAFC] border-slate-200 shadow-[inset_0_1px_0_0_rgba(255,255,255,1),0_8px_32px_rgba(15,23,42,0.1)]"
                 }`}
@@ -1044,6 +1069,9 @@ export default function WorkspaceLeadsView() {
             />
 
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Add New Lead"
               initial={{ opacity: 0, scale: 0.96, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
@@ -1057,10 +1085,11 @@ export default function WorkspaceLeadsView() {
                 <h3 className="text-[17px] font-medium">Add New Lead</h3>
                 <button
                   type="button"
+                  aria-label="Close add lead modal"
                   onClick={() => setIsAddLeadModalOpen(false)}
-                  className="p-1 rounded-lg text-neutral-400 hover:text-white cursor-pointer"
+                  className={`p-1 rounded-lg cursor-pointer transition-colors ${isDark ? "text-neutral-400 hover:text-white" : "text-slate-500 hover:text-slate-900"}`}
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
 
@@ -1187,6 +1216,8 @@ export default function WorkspaceLeadsView() {
       <AnimatePresence>
         {toastMessage && (
           <motion.div
+            role="status"
+            aria-live="polite"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
@@ -1195,7 +1226,7 @@ export default function WorkspaceLeadsView() {
                 : "bg-white/95 border-slate-200 text-[#0F172A]"
               }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+            <Sparkles className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
             <span>{toastMessage}</span>
           </motion.div>
         )}

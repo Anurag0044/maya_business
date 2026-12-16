@@ -15,6 +15,8 @@ export default function BackgroundVideo() {
 
   // Night mode is strictly the default
   const isLight = theme === "light";
+  const isLightRef = useRef(isLight);
+  isLightRef.current = isLight;
   const isInitialMount = useRef(true);
 
   // Ready states for instant poster-to-video crossfade (night is default, ready immediately)
@@ -77,12 +79,12 @@ export default function BackgroundVideo() {
         el.muted = true;
         el.playsInline = true;
         nightVideoRef.current = el;
-        if (!isLight && el.paused) {
+        if (!isLightRef.current && el.paused) {
           safePlay(el);
         }
       }
     },
-    [isLight, safePlay]
+    [safePlay]
   );
 
   const initDayVideo = useCallback(
@@ -92,12 +94,12 @@ export default function BackgroundVideo() {
         el.muted = true;
         el.playsInline = true;
         dayVideoRef.current = el;
-        if (isLight && el.paused) {
+        if (isLightRef.current && el.paused) {
           safePlay(el);
         }
       }
     },
-    [isLight, safePlay]
+    [safePlay]
   );
 
   // Theme Transition Engine & Active Video Playback

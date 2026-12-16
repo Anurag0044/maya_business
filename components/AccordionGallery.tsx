@@ -76,6 +76,7 @@ export default function AccordionGallery({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const triggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const imageRefs = useRef<(HTMLImageElement | null)[]>([]);
   const contentRefs = useRef<(HTMLDivElement | null)[]>([]);
   const mobileTrackRef = useRef<HTMLDivElement>(null);
@@ -416,12 +417,12 @@ export default function AccordionGallery({
       e.preventDefault();
       const next = (idx + 1) % items.length;
       selectIndex(next);
-      panelRefs.current[next]?.focus();
+      triggerRefs.current[next]?.focus();
     } else if ((isHoriz && e.key === "ArrowLeft") || (!isHoriz && e.key === "ArrowUp")) {
       e.preventDefault();
       const prev = (idx - 1 + items.length) % items.length;
       selectIndex(prev);
-      panelRefs.current[prev]?.focus();
+      triggerRefs.current[prev]?.focus();
     } else if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
       e.preventDefault();
       selectIndex(idx);
@@ -465,12 +466,6 @@ export default function AccordionGallery({
               ref={(el) => {
                 panelRefs.current[idx] = el;
               }}
-              role="button"
-              tabIndex={0}
-              onMouseDown={(e) => {
-                // Keep mouse clicks from leaving a sticky keyboard focus ring on collapsed strips
-                e.preventDefault();
-              }}
               onMouseEnter={() => {
                 isPointerHoveringRef.current = true;
                 if (trigger === "hover") selectIndex(idx);
@@ -485,22 +480,6 @@ export default function AccordionGallery({
                   selectIndex(idx);
                 }
               }}
-              onFocus={() => selectIndex(idx)}
-              onClick={() => {
-                isPointerHoveringRef.current = true;
-                selectIndex(idx);
-                if (item.link && item.link !== "#") {
-                  if (item.link.startsWith("#")) {
-                    const target = document.querySelector(item.link);
-                    target?.scrollIntoView({ behavior: "smooth" });
-                  } else {
-                    window.location.assign(item.link);
-                  }
-                }
-              }}
-              onKeyDown={(e) => handleKeyDown(e, idx)}
-              aria-pressed={isActive}
-              aria-label={`${item.label}${item.description ? `: ${item.description}` : ""}`}
               style={{
                 borderRadius: `${radius}px`,
                 borderColor: isDark
@@ -512,20 +491,51 @@ export default function AccordionGallery({
                     : "rgba(203,213,225,0.8)",
                 willChange: "flex-basis, transform",
               }}
-              className={`group relative z-10 h-full min-w-0 overflow-hidden border text-left pointer-events-auto transition-[border-color,box-shadow,background-color] duration-500 ease-out cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+              className={`group relative z-10 h-full min-w-0 overflow-hidden border text-left pointer-events-auto transition-[border-color,box-shadow,background-color] duration-500 ease-out ${
                 isDark
-                  ? `bg-gradient-to-b from-[#FFFFFF] to-[#F4F6FA] focus-visible:ring-white/90 focus-visible:ring-offset-[#060709] ${
+                  ? `bg-gradient-to-b from-[#FFFFFF] to-[#F4F6FA] ${
                       isActive
                         ? "shadow-[0_28px_80px_-18px_rgba(255,255,255,0.14),0_20px_50px_-15px_rgba(0,0,0,0.85)]"
                         : "shadow-[0_14px_32px_-12px_rgba(0,0,0,0.65)]"
                     }`
-                  : `bg-[#080A10] focus-visible:ring-[#0F172A] focus-visible:ring-offset-white ${
+                  : `bg-[#080A10] ${
                       isActive
                         ? "shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22),0_2px_8px_rgba(15,23,42,0.06)]"
                         : "shadow-[0_18px_42px_-16px_rgba(15,23,42,0.16),0_2px_6px_rgba(15,23,42,0.04)]"
                     }`
               }`}
             >
+              <button
+                ref={(el) => {
+                  triggerRefs.current[idx] = el;
+                }}
+                type="button"
+                onMouseDown={(e) => {
+                  // Keep mouse clicks from leaving a sticky keyboard focus ring on collapsed strips
+                  e.preventDefault();
+                }}
+                onFocus={() => selectIndex(idx)}
+                onClick={() => {
+                  isPointerHoveringRef.current = true;
+                  selectIndex(idx);
+                  if (item.link && item.link !== "#") {
+                    if (item.link.startsWith("#")) {
+                      const target = document.querySelector(item.link);
+                      target?.scrollIntoView({ behavior: "smooth" });
+                    } else {
+                      window.location.assign(item.link);
+                    }
+                  }
+                }}
+                onKeyDown={(e) => handleKeyDown(e, idx)}
+                aria-pressed={isActive}
+                aria-label={`${item.label}${item.description ? `: ${item.description}` : ""}`}
+                className={`absolute inset-0 z-[5] w-full h-full cursor-pointer rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                  isDark
+                    ? "focus-visible:ring-[#0F172A]"
+                    : "focus-visible:ring-white/90"
+                }`}
+              />
               {/* Custom live micro-animation scene OR full-bleed architectural image */}
               {item.renderScene ? (
                 item.renderScene(isActive, isDark)
@@ -653,18 +663,18 @@ export default function AccordionGallery({
                     )}
                   </span>
                   {item.docHref && (
-                    <span data-stagger className="block shrink-0 self-end lg:self-auto">
+                    <span data-stagger className="relative z-20 block shrink-0 self-end lg:self-auto">
                       <Link
                         href={item.docHref}
                         tabIndex={isActive ? 0 : -1}
                         onMouseDown={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
-                        className={`group/doc inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium tracking-[0.01em] border backdrop-blur-md transition-all duration-200 whitespace-nowrap ${
+                        className={`group/doc inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium tracking-[0.01em] border backdrop-blur-md transition-all duration-200 whitespace-nowrap outline-none focus-visible:ring-2 ${
                           isActive ? "pointer-events-auto" : "pointer-events-none"
                         } ${
                           isDark
-                            ? "bg-[#0F172A]/[0.06] hover:bg-[#0F172A] text-[#0F172A] hover:text-white border-slate-300/85 hover:border-[#0F172A]"
-                            : "bg-white/[0.08] hover:bg-white text-white/90 hover:text-[#0B0F17] border-white/[0.16] hover:border-white"
+                            ? "bg-[#0F172A]/[0.06] hover:bg-[#0F172A] text-[#0F172A] hover:text-white border-slate-300/85 hover:border-[#0F172A] focus-visible:ring-[#0F172A]"
+                            : "bg-white/[0.08] hover:bg-white text-white/90 hover:text-[#0B0F17] border-white/[0.16] hover:border-white focus-visible:ring-white/90"
                         }`}
                       >
                         <span>{item.docLabel ?? "Read docs"}</span>
@@ -693,7 +703,7 @@ export default function AccordionGallery({
           role="group"
           aria-label="Swipeable outcome image cards"
           style={{ overscrollBehaviorX: "contain" }}
-          className="no-scrollbar flex gap-3.5 overflow-x-auto snap-x snap-mandatory pb-2 outline-none"
+          className="no-scrollbar flex gap-3.5 overflow-x-auto snap-x snap-mandatory pb-2 outline-none rounded-2xl focus-visible:ring-2 focus-visible:ring-slate-400"
         >
           {items.map((item, idx) => {
             const isActive = idx === activeIdx;

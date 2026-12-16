@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 @layer base {
   * {
     box-sizing: border-box;
@@ -12,13 +14,15 @@
     background-color: #060709;
     color: #ffffff;
     font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    overflow-x: hidden;
     overflow-x: clip;
     min-height: 100vh;
+    min-height: 100dvh;
   }
 
   html[data-theme="light"],
-  html[data-theme="light"] body {
+  html[data-theme="light"] body,
+  html.light,
+  html.light body {
     background-color: #ffffff;
     color: #0f172a;
   }
@@ -34,6 +38,20 @@ input:-webkit-autofill:active {
   box-shadow: 0 0 0px 1000px #0b0e16 inset !important;
   transition: background-color 50000s ease-in-out 0s;
   caret-color: #ffffff !important;
+}
+
+html[data-theme="light"] input:-webkit-autofill,
+html[data-theme="light"] input:-webkit-autofill:hover,
+html[data-theme="light"] input:-webkit-autofill:focus,
+html[data-theme="light"] input:-webkit-autofill:active,
+.light input:-webkit-autofill,
+.light input:-webkit-autofill:hover,
+.light input:-webkit-autofill:focus,
+.light input:-webkit-autofill:active {
+  -webkit-text-fill-color: #0f172a !important;
+  -webkit-box-shadow: 0 0 0px 1000px #f8fafc inset !important;
+  box-shadow: 0 0 0px 1000px #f8fafc inset !important;
+  caret-color: #0f172a !important;
 }
 
 /* Custom editorial tracking & micro-typography utilities */
@@ -106,6 +124,11 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
   color: #717682;
 }
 
+html[data-theme="light"] .animate-luxury-shimmer,
+.light .animate-luxury-shimmer {
+  color: #64748b;
+}
+
 @supports (-webkit-background-clip: text) or (background-clip: text) {
   .animate-luxury-shimmer {
     background-image: linear-gradient(90deg,
@@ -127,7 +150,7 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
 
   html[data-theme="light"] .animate-luxury-shimmer,
   .light .animate-luxury-shimmer {
-    color: #64748b;
+    color: transparent;
     background-image: linear-gradient(90deg,
         #64748b 0%,
         #64748b 36%,
@@ -238,10 +261,12 @@ html[data-theme="light"] .hero-separator-wash,
 }
 
 /* Synchronized, butter-smooth surface/color glide during Dark <-> Light theme toggles */
-html.theme-transitioning :where(*, *::before, *::after):not([data-theme-own-transition]):not([data-theme-own-transition] *):not(.animate-shiny-text):not(.animate-luxury-shimmer) {
-  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, box-shadow !important;
-  transition-duration: 750ms !important;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transitioning :where(*, *::before, *::after):not([data-theme-own-transition]):not([data-theme-own-transition] *):not(.animate-shiny-text):not(.animate-luxury-shimmer) {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, box-shadow !important;
+    transition-duration: 750ms !important;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
 }
 
 /* Scenic backdrop & floating window geometry for MAYA Agent showcase */

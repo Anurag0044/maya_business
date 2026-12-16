@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
@@ -140,11 +140,31 @@ function AnimatedRoundingNumber({
 export default function WorkspaceLeadSourceChart() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
+  const uid = useId().replace(/:/g, "");
   const [timeFilter, setTimeFilter] = useState("Last 7 days");
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
   const [hoveredSlice, setHoveredSlice] = useState<string | null>(null);
   const [animationKey, setAnimationKey] = useState<number>(0);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setFilterOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFilterOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [filterOpen]);
 
   const handleSliceClick = (name: string) => {
     setSelectedSlice((prev) => (prev === name ? null : name));
@@ -200,12 +220,12 @@ export default function WorkspaceLeadSourceChart() {
       {/* Minimal Header */}
       <div className="flex items-start justify-between relative z-10 shrink-0">
         <div>
-          <h3
+          <h2
             className={`text-[13.5px] font-medium tracking-tight ${isDark ? "text-white" : "text-[#0B0F17]"
               }`}
           >
             Lead Source
-          </h3>
+          </h2>
           <p
             className={`text-[11px] mt-0.5 ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
               }`}
@@ -215,17 +235,19 @@ export default function WorkspaceLeadSourceChart() {
         </div>
 
         {/* Minimal Dropdown Filter */}
-        <div className="relative">
+        <div ref={dropdownRef} className="relative">
           <button
             type="button"
+            aria-expanded={filterOpen}
+            aria-haspopup="listbox"
             onClick={() => setFilterOpen(!filterOpen)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${isDark
-                ? "bg-white/[0.04] border-white/[0.08] text-white/90 hover:bg-white/[0.08]"
-                : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer outline-none focus-visible:ring-2 ${isDark
+                ? "bg-white/[0.04] border-white/[0.08] text-white/90 hover:bg-white/[0.08] focus-visible:ring-white/80"
+                : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 focus-visible:ring-[#0F172A]"
               }`}
           >
             <span>{timeFilter}</span>
-            <ChevronDown className="w-3 h-3 opacity-60" />
+            <ChevronDown aria-hidden="true" className="w-3 h-3 opacity-60" />
           </button>
 
           {filterOpen && (
@@ -264,16 +286,16 @@ export default function WorkspaceLeadSourceChart() {
       </div>
 
       {/* Main Body: Textured Donut + Minimal Legend Centered Vertically */}
-      <div className="flex-1 min-h-0 flex items-center justify-center gap-6 sm:gap-8 lg:gap-10 py-2">
+      <div className="flex-1 min-h-0 flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-8 lg:gap-10 py-2">
         {/* Apple-Grade Textured Donut (Calibrated Optical Scale) */}
-        <div className="relative w-48 h-48 sm:w-52 sm:h-52 lg:w-54 lg:h-54 shrink-0 flex items-center justify-center">
+        <div className="relative w-44 h-44 sm:w-52 sm:h-52 lg:w-54 lg:h-54 shrink-0 flex items-center justify-center">
           <svg viewBox="0 0 170 170" className="w-full h-full overflow-visible">
             <defs>
               {/* Tangentially Rotated Multi-Stop Material Gradients */}
               {segments.map((s) => (
                 <linearGradient
                   key={s.gradientId}
-                  id={s.gradientId}
+                  id={`${s.gradientId}-${uid}`}
                   x1="10%"
                   y1="50%"
                   x2="90%"
@@ -287,7 +309,7 @@ export default function WorkspaceLeadSourceChart() {
               ))}
 
               {/* Physical Depth Shadow (Subtle elevation, not sci-fi glow) */}
-              <filter id="ring-depth" x="-15%" y="-15%" width="130%" height="130%">
+              <filter id={`ring-depth-${uid}`} x="-15%" y="-15%" width="130%" height="130%">
                 <feDropShadow
                   dx="0"
                   dy="1.5"
@@ -298,7 +320,7 @@ export default function WorkspaceLeadSourceChart() {
               </filter>
 
               {/* Physical Depth Shadow - Elevated Interactive State */}
-              <filter id="ring-depth-elevated" x="-20%" y="-20%" width="140%" height="140%">
+              <filter id={`ring-depth-elevated-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
                 <feDropShadow
                   dx="0"
                   dy="3"
@@ -309,7 +331,7 @@ export default function WorkspaceLeadSourceChart() {
               </filter>
 
               {/* Living Optical Specular Sweep (Apple sapphire crystal refraction) */}
-              <linearGradient id="ring-specular-glint" x1="0%" y1="0%" x2="100%" y2="100%">
+              <linearGradient id={`ring-specular-glint-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
                 <stop offset="30%" stopColor="#ffffff" stopOpacity={isDark ? "0.03" : "0.06"} />
                 <stop offset="50%" stopColor="#ffffff" stopOpacity={isDark ? "0.24" : "0.38"} />
@@ -397,6 +419,7 @@ export default function WorkspaceLeadSourceChart() {
                     : "rgba(15,23,42,0.05)"
               }
               strokeWidth={selectedSlice ? "1.25" : "0.75"}
+              aria-hidden="true"
               onClick={handleReset}
               animate={{
                 scale: selectedSlice ? [1, 1.015, 1] : 1,
@@ -423,7 +446,7 @@ export default function WorkspaceLeadSourceChart() {
                       cy="85"
                       r={radius}
                       fill="none"
-                      stroke={`url(#${seg.gradientId})`}
+                      stroke={`url(#${seg.gradientId}-${uid})`}
                       strokeWidth={
                         isSelected
                           ? strokeWidth + 2.5
@@ -434,7 +457,11 @@ export default function WorkspaceLeadSourceChart() {
                       strokeDasharray={`${seg.dashLength} ${circumference}`}
                       strokeDashoffset={seg.dashOffset}
                       strokeLinecap="round"
-                      filter={isActive ? "url(#ring-depth-elevated)" : "url(#ring-depth)"}
+                      filter={isActive ? `url(#ring-depth-elevated-${uid})` : `url(#ring-depth-${uid})`}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${seg.name}: ${seg.pct}% (${seg.count} leads)`}
+                      aria-pressed={isSelected}
                       initial={{ strokeDasharray: `0 ${circumference}` }}
                       animate={{
                         strokeDasharray: `${seg.dashLength} ${circumference}`,
@@ -455,7 +482,15 @@ export default function WorkspaceLeadSourceChart() {
                       onClick={() => handleSliceClick(seg.name)}
                       onMouseEnter={() => setHoveredSlice(seg.name)}
                       onMouseLeave={() => setHoveredSlice(null)}
-                      className="cursor-pointer"
+                      onFocus={() => setHoveredSlice(seg.name)}
+                      onBlur={() => setHoveredSlice(null)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleSliceClick(seg.name);
+                        }
+                      }}
+                      className="cursor-pointer outline-none"
                     />
 
                     {/* Cylindrical 3D Crest Sheen (Organic living breathing light) */}
@@ -520,7 +555,7 @@ export default function WorkspaceLeadSourceChart() {
                 cy="85"
                 r={radius}
                 fill="none"
-                stroke="url(#ring-specular-glint)"
+                stroke={`url(#ring-specular-glint-${uid})`}
                 strokeWidth={strokeWidth - 2}
                 strokeDasharray={`80 ${circumference - 80}`}
                 strokeLinecap="round"
@@ -532,92 +567,179 @@ export default function WorkspaceLeadSourceChart() {
           </svg>
 
           {/* Clean Center Typography with Dynamic Feedback & Smoothing Rounding Counter */}
-          <div
-            onClick={selectedSlice ? handleReset : undefined}
-            className={`absolute inset-0 flex flex-col items-center justify-center select-none ${selectedSlice ? "cursor-pointer pointer-events-auto" : "pointer-events-none"
-              }`}
-            title={selectedSlice ? "Click to view total leads" : undefined}
-          >
-            <AnimatePresence mode="wait">
-              {activeSliceData ? (
-                <motion.div
-                  key={`${activeSliceData.name}-${animationKey}`}
-                  initial={{ opacity: 0, y: 1.5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -1.5 }}
-                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  className="flex flex-col items-center justify-center text-center px-2"
-                >
-                  <span
-                    className={`text-[28px] sm:text-[32px] font-light tracking-[-0.035em] leading-none tabular-nums ${isDark ? "text-white" : "text-[#0B0F17]"
-                      }`}
+          {selectedSlice ? (
+            <button
+              type="button"
+              onClick={handleReset}
+              aria-label="Reset lead source filter to view total leads"
+              title="Click to view total leads"
+              className="absolute inset-[24%] rounded-full flex flex-col items-center justify-center select-none cursor-pointer pointer-events-auto outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+            >
+              <AnimatePresence mode="wait">
+                {activeSliceData ? (
+                  <motion.div
+                    key={`${activeSliceData.name}-${animationKey}`}
+                    initial={{ opacity: 0, y: 1.5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -1.5 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="flex flex-col items-center justify-center text-center px-2"
                   >
-                    <AnimatedRoundingNumber
-                      value={activeSliceData.pct}
-                      duration={0.4}
-                      suffix="%"
-                      suffixClassName={`text-[13px] sm:text-[15px] font-light ml-1 leading-none select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
-                        }`}
-                      triggerKey={`${activeSliceData.name}-pct-${animationKey}`}
-                    />
-                  </span>
-                  <div className="flex items-center justify-center gap-1.5 mt-2 sm:mt-2.5">
                     <span
-                      className={`text-[10px] sm:text-[10.5px] font-medium tracking-[0.02em] leading-none truncate max-w-[95px] ${isDark ? "text-white/90" : "text-[#0F172A]"
-                        }`}
-                    >
-                      {activeSliceData.name}
-                    </span>
-                    <span
-                      className={`text-[9px] leading-none select-none ${isDark ? "text-white/20" : "text-slate-300"
-                        }`}
-                    >
-                      ·
-                    </span>
-                    <span
-                      className={`text-[10px] sm:text-[10.5px] font-normal tracking-tight leading-none tabular-nums ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                      className={`text-[28px] sm:text-[32px] font-light tracking-[-0.035em] leading-none tabular-nums ${isDark ? "text-white" : "text-[#0B0F17]"
                         }`}
                     >
                       <AnimatedRoundingNumber
-                        value={activeSliceData.count}
-                        duration={0.35}
-                        triggerKey={`${activeSliceData.name}-count-${animationKey}`}
-                      />{" "}
-                      leads
+                        value={activeSliceData.pct}
+                        duration={0.4}
+                        suffix="%"
+                        suffixClassName={`text-[13px] sm:text-[15px] font-light ml-1 leading-none select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                          }`}
+                        triggerKey={`${activeSliceData.name}-pct-${animationKey}`}
+                      />
                     </span>
-                  </div>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key={`total-${animationKey}`}
-                  initial={{ opacity: 0, y: 1.5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -1.5 }}
-                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  className="flex flex-col items-center justify-center text-center px-2"
-                >
-                  <span
-                    className={`text-[28px] sm:text-[32px] font-light tracking-[-0.035em] leading-none tabular-nums ${isDark ? "text-white" : "text-[#0B0F17]"
-                      }`}
+                    <div className="flex items-center justify-center gap-1.5 mt-2 sm:mt-2.5">
+                      <span
+                        className={`text-[10px] sm:text-[10.5px] font-medium tracking-[0.02em] leading-none truncate max-w-[95px] ${isDark ? "text-white/90" : "text-[#0F172A]"
+                          }`}
+                      >
+                        {activeSliceData.name}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`text-[9px] leading-none select-none ${isDark ? "text-white/20" : "text-slate-300"
+                          }`}
+                      >
+                        ·
+                      </span>
+                      <span
+                        className={`text-[10px] sm:text-[10.5px] font-normal tracking-tight leading-none tabular-nums ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                          }`}
+                      >
+                        <AnimatedRoundingNumber
+                          value={activeSliceData.count}
+                          duration={0.35}
+                          triggerKey={`${activeSliceData.name}-count-${animationKey}`}
+                        />{" "}
+                        leads
+                      </span>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={`total-${animationKey}`}
+                    initial={{ opacity: 0, y: 1.5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -1.5 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="flex flex-col items-center justify-center text-center px-2"
                   >
-                    <AnimatedRoundingNumber
-                      value={totalLeads}
-                      duration={0.45}
-                      triggerKey={`total-${animationKey}`}
-                    />
-                  </span>
-                  <div className="flex items-center justify-center mt-2 sm:mt-2.5">
                     <span
-                      className={`text-[9.5px] sm:text-[10px] font-medium tracking-[0.16em] uppercase leading-none select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                      className={`text-[28px] sm:text-[32px] font-light tracking-[-0.035em] leading-none tabular-nums ${isDark ? "text-white" : "text-[#0B0F17]"
                         }`}
                     >
-                      Total Leads
+                      <AnimatedRoundingNumber
+                        value={totalLeads}
+                        duration={0.45}
+                        triggerKey={`total-${animationKey}`}
+                      />
                     </span>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                    <div className="flex items-center justify-center mt-2 sm:mt-2.5">
+                      <span
+                        className={`text-[9.5px] sm:text-[10px] font-medium tracking-[0.16em] uppercase leading-none select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                          }`}
+                      >
+                        Total Leads
+                      </span>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </button>
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center select-none pointer-events-none">
+              <AnimatePresence mode="wait">
+                {activeSliceData ? (
+                  <motion.div
+                    key={`${activeSliceData.name}-${animationKey}`}
+                    initial={{ opacity: 0, y: 1.5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -1.5 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="flex flex-col items-center justify-center text-center px-2"
+                  >
+                    <span
+                      className={`text-[28px] sm:text-[32px] font-light tracking-[-0.035em] leading-none tabular-nums ${isDark ? "text-white" : "text-[#0B0F17]"
+                        }`}
+                    >
+                      <AnimatedRoundingNumber
+                        value={activeSliceData.pct}
+                        duration={0.4}
+                        suffix="%"
+                        suffixClassName={`text-[13px] sm:text-[15px] font-light ml-1 leading-none select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                          }`}
+                        triggerKey={`${activeSliceData.name}-pct-${animationKey}`}
+                      />
+                    </span>
+                    <div className="flex items-center justify-center gap-1.5 mt-2 sm:mt-2.5">
+                      <span
+                        className={`text-[10px] sm:text-[10.5px] font-medium tracking-[0.02em] leading-none truncate max-w-[95px] ${isDark ? "text-white/90" : "text-[#0F172A]"
+                          }`}
+                      >
+                        {activeSliceData.name}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`text-[9px] leading-none select-none ${isDark ? "text-white/20" : "text-slate-300"
+                          }`}
+                      >
+                        ·
+                      </span>
+                      <span
+                        className={`text-[10px] sm:text-[10.5px] font-normal tracking-tight leading-none tabular-nums ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                          }`}
+                      >
+                        <AnimatedRoundingNumber
+                          value={activeSliceData.count}
+                          duration={0.35}
+                          triggerKey={`${activeSliceData.name}-count-${animationKey}`}
+                        />{" "}
+                        leads
+                      </span>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={`total-${animationKey}`}
+                    initial={{ opacity: 0, y: 1.5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -1.5 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="flex flex-col items-center justify-center text-center px-2"
+                  >
+                    <span
+                      className={`text-[28px] sm:text-[32px] font-light tracking-[-0.035em] leading-none tabular-nums ${isDark ? "text-white" : "text-[#0B0F17]"
+                        }`}
+                    >
+                      <AnimatedRoundingNumber
+                        value={totalLeads}
+                        duration={0.45}
+                        triggerKey={`total-${animationKey}`}
+                      />
+                    </span>
+                    <div className="flex items-center justify-center mt-2 sm:mt-2.5">
+                      <span
+                        className={`text-[9.5px] sm:text-[10px] font-medium tracking-[0.16em] uppercase leading-none select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                          }`}
+                      >
+                        Total Leads
+                      </span>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
         </div>
 
         {/* Minimal Uncluttered Legend List with Interactive Highlight & Click Selection */}
@@ -628,20 +750,24 @@ export default function WorkspaceLeadSourceChart() {
             const isActive = hoveredSlice ? isHovered : isSelected;
 
             return (
-              <div
+              <button
                 key={slice.name}
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() => handleSliceClick(slice.name)}
                 onMouseEnter={() => setHoveredSlice(slice.name)}
                 onMouseLeave={() => setHoveredSlice(null)}
-                className={`group flex items-center justify-between gap-3 py-1.5 px-2.5 rounded-xl cursor-pointer transition-all duration-150 select-none ${isSelected
+                className={`group flex items-center justify-between gap-3 py-1.5 px-2.5 rounded-xl cursor-pointer transition-all duration-150 select-none text-left outline-none focus-visible:ring-2 ${isSelected
                     ? isDark
-                      ? "bg-white/[0.08] ring-1 ring-white/15 shadow-sm"
-                      : "bg-slate-100 ring-1 ring-slate-300/80 shadow-xs"
+                      ? "bg-white/[0.08] ring-1 ring-white/15 shadow-sm focus-visible:ring-white/70"
+                      : "bg-slate-100 ring-1 ring-slate-300/80 shadow-xs focus-visible:ring-[#0F172A]"
                     : isHovered
                       ? isDark
-                        ? "bg-white/[0.05] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]"
-                        : "bg-slate-50 shadow-2xs"
-                      : "hover:bg-white/[0.02]"
+                        ? "bg-white/[0.05] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] focus-visible:ring-white/70"
+                        : "bg-slate-50 shadow-2xs focus-visible:ring-[#0F172A]"
+                      : isDark
+                        ? "hover:bg-white/[0.02] focus-visible:ring-white/70"
+                        : "hover:bg-slate-50 focus-visible:ring-[#0F172A]"
                   }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -693,7 +819,7 @@ export default function WorkspaceLeadSourceChart() {
                     {slice.pct}%
                   </span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

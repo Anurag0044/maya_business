@@ -19,6 +19,7 @@ export default function MayaBrand({
   href?: string;
   animated?: boolean;
 }) {
+  const uid = React.useId().replace(/:/g, "");
   const { isPageReady } = usePageLoad();
   const rootRef = useRef<HTMLAnchorElement>(null);
   const markContainerRef = useRef<HTMLDivElement>(null);
@@ -306,7 +307,7 @@ export default function MayaBrand({
           >
             <defs>
               {/* Left Blade - Main Specular Face */}
-              <linearGradient id="maya-blade-main" x1="0%" y1="100%" x2="100%" y2="0%">
+              <linearGradient id={`maya-blade-main-${uid}`} x1="0%" y1="100%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#808EA3" />
                 <stop offset="35%" stopColor="#E2E8F0" />
                 <stop offset="70%" stopColor="#FFFFFF" />
@@ -317,7 +318,7 @@ export default function MayaBrand({
             {/* Left Blade: Clean needle-sharp geometry with sweeping upper arc */}
             <path
               d="M 29 427 L 144 373 L 361 85 Q 215 245 29 427 Z"
-              fill="url(#maya-blade-main)"
+              fill={`url(#maya-blade-main-${uid})`}
             />
             {/* Chamfer highlight line with animated specular trace */}
             <line
@@ -342,14 +343,14 @@ export default function MayaBrand({
           >
             <defs>
               {/* Right Chevron - Left Face */}
-              <linearGradient id="maya-chev-left" x1="0%" y1="100%" x2="100%" y2="0%">
+              <linearGradient id={`maya-chev-left-${uid}`} x1="0%" y1="100%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#64748B" />
                 <stop offset="45%" stopColor="#E2E8F0" />
                 <stop offset="100%" stopColor="#FFFFFF" />
               </linearGradient>
 
               {/* Right Chevron - Right Face */}
-              <linearGradient id="maya-chev-right" x1="0%" y1="100%" x2="100%" y2="100%">
+              <linearGradient id={`maya-chev-right-${uid}`} x1="0%" y1="100%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#FFFFFF" />
                 <stop offset="45%" stopColor="#CBD5E1" />
                 <stop offset="100%" stopColor="#475569" />
@@ -364,12 +365,12 @@ export default function MayaBrand({
             {/* Left Wing */}
             <path
               d="M 184 388 L 328 214 L 328 259 Z"
-              fill="url(#maya-chev-left)"
+              fill={`url(#maya-chev-left-${uid})`}
             />
             {/* Right Wing */}
             <path
               d="M 328 214 L 482 420 L 328 259 Z"
-              fill="url(#maya-chev-right)"
+              fill={`url(#maya-chev-right-${uid})`}
             />
             {/* Center ridge specular highlight with animated trace */}
             <line
@@ -405,7 +406,7 @@ export default function MayaBrand({
           aria-hidden="true"
         >
           <defs>
-            <linearGradient id="maya-text-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <linearGradient id={`maya-text-grad-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#FFFFFF" />
               <stop offset="40%" stopColor="#F8FAFC" />
               <stop offset="70%" stopColor="#E2E8F0" />
@@ -413,12 +414,12 @@ export default function MayaBrand({
             </linearGradient>
 
             {/* Clip path for AYA (Λ Y Λ) unmasking */}
-            <clipPath id="aya-clip-reveal">
+            <clipPath id={`aya-clip-reveal-${uid}`}>
               <rect ref={ayaClipRef} x="572" y="0" width="1700" height="462" />
             </clipPath>
 
             {/* Clip path for usiness (u s i n e s s) unmasking */}
-            <clipPath id="usiness-clip-reveal">
+            <clipPath id={`usiness-clip-reveal-${uid}`}>
               <rect ref={usinessClipRef} x="2970" y="0" width="2600" height="462" />
             </clipPath>
           </defs>
@@ -427,17 +428,17 @@ export default function MayaBrand({
           <g>
             <path
               d={PATH_M}
-              fill="url(#maya-text-grad)"
+              fill={`url(#maya-text-grad-${uid})`}
               fillRule="evenodd"
               className="group-hover:fill-white transition-colors duration-200"
             />
           </g>
 
           {/* Group: AYA (Reveals between M and B) */}
-          <g ref={ayaRef} clipPath="url(#aya-clip-reveal)">
+          <g ref={ayaRef} clipPath={`url(#aya-clip-reveal-${uid})`}>
             <path
               d={PATH_AYA}
-              fill="url(#maya-text-grad)"
+              fill={`url(#maya-text-grad-${uid})`}
               fillRule="evenodd"
               className="group-hover:fill-white transition-colors duration-200"
             />
@@ -447,17 +448,17 @@ export default function MayaBrand({
           <g ref={bRef}>
             <path
               d={PATH_B}
-              fill="url(#maya-text-grad)"
+              fill={`url(#maya-text-grad-${uid})`}
               fillRule="evenodd"
               className="group-hover:fill-white transition-colors duration-200"
             />
           </g>
 
           {/* Group: usiness (Unfolds gracefully out from behind B) */}
-          <g ref={usinessRef} clipPath="url(#usiness-clip-reveal)">
+          <g ref={usinessRef} clipPath={`url(#usiness-clip-reveal-${uid})`}>
             <path
               d={PATH_USINESS}
-              fill="url(#maya-text-grad)"
+              fill={`url(#maya-text-grad-${uid})`}
               fillRule="evenodd"
               className="group-hover:fill-white transition-colors duration-200"
             />

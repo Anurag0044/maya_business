@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Paperclip, Mic, ArrowUp, Sparkles, X } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
@@ -22,6 +22,13 @@ export default function WorkspaceAIPromptBar() {
   const [responseMessage, setResponseMessage] = useState<string | null>(null);
   const [isThinking, setIsThinking] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const submitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
+    };
+  }, []);
 
   const handleSubmit = (text?: string) => {
     const query = text || prompt;
@@ -29,9 +36,10 @@ export default function WorkspaceAIPromptBar() {
 
     setIsThinking(true);
     setResponseMessage(null);
+    if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
 
     // Simulated executive copilot response
-    setTimeout(() => {
+    submitTimerRef.current = setTimeout(() => {
       setIsThinking(false);
       if (query.toLowerCase().includes("summarize")) {
         setResponseMessage(
@@ -93,13 +101,16 @@ export default function WorkspaceAIPromptBar() {
               </div>
               <button
                 type="button"
+                aria-label="Close MAYA synthesis card"
                 onClick={() => {
                   setResponseMessage(null);
                   setIsThinking(false);
                 }}
-                className="text-[#6b7280] hover:text-white p-0.5 cursor-pointer"
+                className={`p-0.5 cursor-pointer transition-colors ${
+                  isDark ? "text-[#8e95a5] hover:text-white" : "text-slate-500 hover:text-slate-900"
+                }`}
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
 
@@ -138,20 +149,22 @@ export default function WorkspaceAIPromptBar() {
           {/* Attachment Icon */}
           <button
             type="button"
+            aria-label="Attach documents"
             className={`p-1 rounded-full transition-colors cursor-pointer ${
               isDark
                 ? "text-[#8a929f] hover:text-white hover:bg-white/[0.04]"
-                : "text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
             }`}
             title="Attach documents"
           >
-            <Paperclip className="w-3.5 h-3.5" />
+            <Paperclip className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
 
           {/* Text Input */}
           <input
             ref={inputRef}
             type="text"
+            aria-label="Ask MAYA anything"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             onFocus={() => setIsFocused(true)}
@@ -164,8 +177,8 @@ export default function WorkspaceAIPromptBar() {
             placeholder="Ask MAYA anything..."
             className={`w-full mx-2 bg-transparent text-[12px] outline-none font-normal placeholder:transition-opacity ${
               isDark
-                ? "text-white placeholder:text-[#556070]"
-                : "text-[#0F172A] placeholder:text-[#94A3B8]"
+                ? "text-white placeholder:text-[#7C8494]"
+                : "text-[#0F172A] placeholder:text-[#64748B]"
             }`}
           />
 
@@ -173,19 +186,21 @@ export default function WorkspaceAIPromptBar() {
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
+              aria-label="Voice dictation"
               className={`p-1 rounded-full transition-colors cursor-pointer ${
                 isDark
                   ? "text-[#8a929f] hover:text-white hover:bg-white/[0.04]"
-                  : "text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                  : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
               }`}
               title="Voice dictation"
             >
-              <Mic className="w-3.5 h-3.5" />
+              <Mic className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
 
             {/* Circular Send Button */}
             <button
               type="button"
+              aria-label="Send prompt to MAYA"
               onClick={() => handleSubmit()}
               disabled={!prompt.trim()}
               className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer ${
@@ -194,12 +209,12 @@ export default function WorkspaceAIPromptBar() {
                     ? "bg-white hover:bg-neutral-100 text-black scale-100 active:scale-95 shadow-sm"
                     : "bg-[#0B0F17] hover:bg-[#1E293B] text-white scale-100 active:scale-95 shadow-sm"
                   : isDark
-                  ? "bg-white/[0.06] text-[#556070] cursor-not-allowed"
-                  : "bg-slate-200 text-slate-400 cursor-not-allowed"
+                  ? "bg-white/[0.06] text-[#7C8494] cursor-not-allowed"
+                  : "bg-slate-200 text-slate-500 cursor-not-allowed"
               }`}
               title="Send to MAYA"
             >
-              <ArrowUp className="w-3 h-3 stroke-[2.2]" />
+              <ArrowUp className="w-3 h-3 stroke-[2.2]" aria-hidden="true" />
             </button>
           </div>
         </div>

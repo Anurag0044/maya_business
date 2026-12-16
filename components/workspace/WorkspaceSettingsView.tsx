@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
@@ -90,16 +90,50 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
     "Good day! Thank you for calling MAYA Business. My name is Maya. How may I assist your inquiry today?"
   );
   const [saveVoiceSuccess, setSaveVoiceSuccess] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const profileTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const voiceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load persisted keys from localStorage on mount
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      if (profileTimerRef.current) clearTimeout(profileTimerRef.current);
+      if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsModalOpen(false);
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [isModalOpen]);
+
+  // Load persisted keys from localStorage on mount with strict shape validation
   useEffect(() => {
     try {
       const stored = localStorage.getItem("maya_custom_api_keys");
       if (stored) {
-        setApiKeys(JSON.parse(stored));
+        const parsed: unknown = JSON.parse(stored);
+        if (
+          Array.isArray(parsed) &&
+          parsed.every(
+            (item): item is ApiKeyItem =>
+              Boolean(item) &&
+              typeof item === "object" &&
+              typeof (item as ApiKeyItem).id === "string" &&
+              typeof (item as ApiKeyItem).name === "string" &&
+              typeof (item as ApiKeyItem).maskedKey === "string" &&
+              ((item as ApiKeyItem).status === "active" || (item as ApiKeyItem).status === "revoked")
+          )
+        ) {
+          setApiKeys(parsed);
+        }
       }
     } catch {
-      // ignore
+      // ignore malformed storage
     }
   }, []);
 
@@ -159,12 +193,13 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
   const handleCopySecret = async (secret: string, keyId?: string) => {
     try {
       await navigator.clipboard.writeText(secret);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       if (keyId) {
         setCopiedId(keyId);
-        setTimeout(() => setCopiedId(null), 2000);
+        copyTimerRef.current = setTimeout(() => setCopiedId(null), 2000);
       } else {
         setIsCopied(true);
-        setTimeout(() => setIsCopied(false), 2000);
+        copyTimerRef.current = setTimeout(() => setIsCopied(false), 2000);
       }
     } catch {
       // fallback
@@ -186,13 +221,15 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     setSaveProfileSuccess(true);
-    setTimeout(() => setSaveProfileSuccess(false), 2400);
+    if (profileTimerRef.current) clearTimeout(profileTimerRef.current);
+    profileTimerRef.current = setTimeout(() => setSaveProfileSuccess(false), 2400);
   };
 
   const handleSaveVoice = (e: React.FormEvent) => {
     e.preventDefault();
     setSaveVoiceSuccess(true);
-    setTimeout(() => setSaveVoiceSuccess(false), 2400);
+    if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current);
+    voiceTimerRef.current = setTimeout(() => setSaveVoiceSuccess(false), 2400);
   };
 
   return (
@@ -204,11 +241,12 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
       className="flex-1 min-w-0 h-full flex flex-col justify-between gap-3.5 overflow-hidden min-h-0 select-none"
     >
       {/* 1. Header Row */}
-      <div className="flex items-center justify-between gap-4 shrink-0 pb-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0 pb-1">
         <div className="flex items-center gap-3">
           <motion.button
             type="button"
             onClick={onBack}
+            aria-label="Back to Overview"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             className={`h-8.5 w-8.5 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
@@ -218,7 +256,7 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
             }`}
             title="Back to Overview"
           >
-            <ArrowLeft className="w-3.5 h-3.5 stroke-[2]" />
+            <ArrowLeft className="w-3.5 h-3.5 stroke-[2]" aria-hidden="true" />
           </motion.button>
 
           <div>
@@ -372,13 +410,14 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
                     </p>
                   </div>
                 ) : (
-                  <div className={`divide-y ${isDark ? "divide-white/[0.05]" : "divide-slate-100"}`}>
-                    {/* Table Header Row */}
-                    <div
-                      className={`grid grid-cols-12 py-2 px-2 text-[9.5px] font-medium uppercase tracking-[0.16em] select-none shrink-0 ${
-                        isDark ? "text-[#717682]" : "text-[#94A3B8]"
-                      }`}
-                    >
+                  <div className="overflow-x-auto">
+                    <div className={`min-w-[600px] divide-y ${isDark ? "divide-white/[0.05]" : "divide-slate-100"}`}>
+                      {/* Table Header Row */}
+                      <div
+                        className={`grid grid-cols-12 py-2 px-2 text-[9.5px] font-medium uppercase tracking-[0.16em] select-none shrink-0 ${
+                          isDark ? "text-[#8E95A5]" : "text-[#64748B]"
+                        }`}
+                      >
                       <div className="col-span-4">Name</div>
                       <div className="col-span-3">Key Token</div>
                       <div className="col-span-2">Scope</div>
@@ -531,34 +570,37 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
                             {isActive ? (
                               <button
                                 type="button"
+                                aria-label={`Revoke key ${keyItem.name}`}
                                 onClick={() => handleRevokeKey(keyItem.id)}
                                 className={`p-1 rounded transition-colors cursor-pointer ${
                                   isDark
                                     ? "text-[#8a929f] hover:text-rose-400 hover:bg-rose-500/10"
-                                    : "text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                                    : "text-slate-500 hover:text-rose-600 hover:bg-rose-50"
                                 }`}
                                 title="Revoke Key"
                               >
-                                <AlertTriangle className="w-3.5 h-3.5" />
+                                <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
                             ) : (
                               <button
                                 type="button"
+                                aria-label={`Delete key record ${keyItem.name}`}
                                 onClick={() => handleDeleteKey(keyItem.id)}
                                 className={`p-1 rounded transition-colors cursor-pointer ${
                                   isDark
-                                    ? "text-[#717682] hover:text-white hover:bg-white/[0.05]"
-                                    : "text-slate-400 hover:text-slate-800 hover:bg-slate-100"
+                                    ? "text-[#8E95A5] hover:text-white hover:bg-white/[0.05]"
+                                    : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
                                 }`}
                                 title="Delete Key record"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
                             )}
                           </div>
                         </div>
                       );
                     })}
+                    </div>
                   </div>
                 )}
               </div>
@@ -865,6 +907,9 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-md">
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="API Key management"
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -879,23 +924,26 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
                 <div>
                   <div className="flex items-center justify-between pb-3 border-b border-inherit">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
-                        <Key className="w-3.5 h-3.5" />
+                      <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center border border-emerald-500/20">
+                        <Key className="w-3.5 h-3.5" aria-hidden="true" />
                       </div>
                       <h3 className="text-[14px] font-medium">Create New API Key</h3>
                     </div>
                     <button
                       type="button"
+                      aria-label="Close API Key dialog"
                       onClick={() => setIsModalOpen(false)}
-                      className="p-1 rounded text-neutral-400 hover:text-white cursor-pointer"
+                      className={`p-1 rounded cursor-pointer transition-colors ${
+                        isDark ? "text-neutral-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
+                      }`}
                     >
-                      <X className="w-4 h-4" />
+                      <X className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
 
                   <div className="mt-4 flex flex-col gap-3.5">
                     <div>
-                      <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-neutral-400 mb-1">
+                      <label className={`block text-[11px] font-medium uppercase tracking-[0.1em] mb-1 ${isDark ? "text-neutral-400" : "text-slate-600"}`}>
                         Key Name / Identifier
                       </label>
                       <input
@@ -965,7 +1013,9 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
                       <button
                         type="button"
                         onClick={() => setIsModalOpen(false)}
-                        className="px-3.5 py-1.5 rounded-xl text-[12px] font-medium text-neutral-400 hover:text-white cursor-pointer"
+                        className={`px-3.5 py-1.5 rounded-xl text-[12px] font-medium cursor-pointer transition-colors ${
+                          isDark ? "text-neutral-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
+                        }`}
                       >
                         Cancel
                       </button>
@@ -978,10 +1028,12 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
                             ? isDark
                               ? "bg-white text-black hover:bg-neutral-100"
                               : "bg-[#0B0F17] text-white hover:bg-slate-800"
-                            : "opacity-40 cursor-not-allowed bg-white/[0.1] text-neutral-400"
+                            : isDark
+                            ? "opacity-40 cursor-not-allowed bg-white/[0.1] text-neutral-400"
+                            : "opacity-50 cursor-not-allowed bg-slate-200 text-slate-600"
                         }`}
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
                         <span>Generate Key</span>
                       </button>
                     </div>
@@ -990,20 +1042,20 @@ export default function WorkspaceSettingsView({ onBack }: WorkspaceSettingsViewP
               ) : (
                 <div>
                   <div className="flex items-center gap-2 pb-3 border-b border-inherit">
-                    <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
-                      <ShieldCheck className="w-4 h-4" />
+                    <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center border border-emerald-500/20">
+                      <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
                       <h3 className="text-[14px] font-medium">Save Your Secret Key</h3>
-                      <p className="text-[11px] text-neutral-400">Created for: {keyName}</p>
+                      <p className={`text-[11px] ${isDark ? "text-neutral-400" : "text-slate-500"}`}>Created for: {keyName}</p>
                     </div>
                   </div>
 
                   <div className="mt-4 flex flex-col gap-3">
                     {/* Warning Callout */}
                     <div className="p-3 rounded-xl border border-amber-500/25 bg-amber-500/10 flex items-start gap-2.5">
-                      <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                      <p className="text-[11px] text-amber-200/90 leading-relaxed">
+                      <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
+                      <p className={`text-[11px] leading-relaxed ${isDark ? "text-amber-200/90" : "text-amber-900"}`}>
                         Please copy your secret key now and store it securely. For your safety, you will not be able to view this token again.
                       </p>
                     </div>

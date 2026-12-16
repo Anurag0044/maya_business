@@ -50,7 +50,7 @@ class ApiClient {
     return this.fetchWithAuth(endpoint, { method: "GET" });
   }
 
-  async post(endpoint: string, data: any) {
+  async post(endpoint: string, data: unknown) {
     return this.fetchWithAuth(endpoint, {
       method: "POST",
       body: JSON.stringify(data),

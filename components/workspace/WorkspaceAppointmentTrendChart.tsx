@@ -1,9 +1,28 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useId, useRef } from "react";
 import { motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
+
+const COMPLEMENTARY_LABELS: Record<string, { title: string; subtitle: string }> = {
+  knowledge: {
+    title: "Knowledge Base",
+    subtitle: "Your business FAQs, policies, and service scripts live here.",
+  },
+  analytics: {
+    title: "Analytics",
+    subtitle: "Channel conversion, call volume, and booking velocity insights.",
+  },
+  tools: {
+    title: "Tools",
+    subtitle: "Connected calendars, CRM webhooks, and automation connectors.",
+  },
+  help: {
+    title: "Help & Support",
+    subtitle: "Documentation, onboarding guidance, and workspace status.",
+  },
+};
 
 interface DataPoint {
   day: string;
@@ -26,9 +45,29 @@ const DATA_POINTS: DataPoint[] = [
 export default function WorkspaceAppointmentTrendChart() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
+  const uid = useId().replace(/:/g, "");
   const [filter, setFilter] = useState("This Week");
   const [filterOpen, setFilterOpen] = useState(false);
   const [activePoint, setActivePoint] = useState<DataPoint>(DATA_POINTS[4]);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setFilterOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFilterOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [filterOpen]);
 
   const linePath =
     "M 25 85 C 50 80, 55 72, 75 70 C 105 66, 110 59, 130 56 C 160 52, 165 47, 185 45 C 215 42, 225 28, 245 28 C 275 28, 285 33, 305 35 C 335 38, 345 49, 365 52";
@@ -45,12 +84,12 @@ export default function WorkspaceAppointmentTrendChart() {
       {/* Header Row */}
       <div className="flex items-start justify-between relative z-10 shrink-0">
         <div>
-          <h3
+          <h2
             className={`text-[13.5px] font-medium tracking-tight ${isDark ? "text-white" : "text-[#0B0F17]"
               }`}
           >
             Appointment Trend
-          </h3>
+          </h2>
           <p
             className={`text-[11px] mt-0.5 ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
               }`}
@@ -60,17 +99,19 @@ export default function WorkspaceAppointmentTrendChart() {
         </div>
 
         {/* Dropdown Filter */}
-        <div className="relative">
+        <div ref={dropdownRef} className="relative">
           <button
             type="button"
+            aria-expanded={filterOpen}
+            aria-haspopup="listbox"
             onClick={() => setFilterOpen(!filterOpen)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer ${isDark
-                ? "bg-white/[0.04] border-white/[0.1] text-white/90 hover:bg-white/[0.08] hover:border-white/20 shadow-2xs"
-                : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 shadow-2xs"
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer outline-none focus-visible:ring-2 ${isDark
+                ? "bg-white/[0.04] border-white/[0.1] text-white/90 hover:bg-white/[0.08] hover:border-white/20 shadow-2xs focus-visible:ring-white/80"
+                : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 shadow-2xs focus-visible:ring-[#0F172A]"
               }`}
           >
             <span>{filter}</span>
-            <ChevronDown className="w-3 h-3 opacity-60" />
+            <ChevronDown aria-hidden="true" className="w-3 h-3 opacity-60" />
           </button>
 
           {filterOpen && (
@@ -109,7 +150,8 @@ export default function WorkspaceAppointmentTrendChart() {
       <div className="relative w-full h-36 sm:h-40 my-auto flex items-center">
         {/* Y Axis Labels */}
         <div
-          className={`absolute left-0 top-0 bottom-2 w-6 flex flex-col justify-between text-[10px] sm:text-[10.5px] font-medium tabular-nums select-none ${isDark ? "text-[#717682]" : "text-[#94A3B8]"
+          aria-hidden="true"
+          className={`absolute left-0 top-0 bottom-2 w-6 flex flex-col justify-between text-[10px] sm:text-[10.5px] font-medium tabular-nums select-none ${isDark ? "text-[#8E95A5]" : "text-[#64748B]"
             }`}
         >
           <span>15</span>
@@ -127,7 +169,7 @@ export default function WorkspaceAppointmentTrendChart() {
           >
             <defs>
               {/* Apple-Grade 4-Stop Atmospheric Area Fade */}
-              <linearGradient id="apple-area-gradient" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={`apple-area-gradient-${uid}`} x1="0" y1="0" x2="0" y2="1">
                 <stop
                   offset="0%"
                   stopColor={isDark ? "#FFFFFF" : "#0F172A"}
@@ -151,7 +193,7 @@ export default function WorkspaceAppointmentTrendChart() {
               </linearGradient>
 
               {/* Platinum Velocity Stroke Gradient (Luminous apex at peak) */}
-              <linearGradient id="apple-spline-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <linearGradient id={`apple-spline-gradient-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop
                   offset="0%"
                   stopColor={isDark ? "#94a3b8" : "#64748b"}
@@ -180,7 +222,7 @@ export default function WorkspaceAppointmentTrendChart() {
               </linearGradient>
 
               {/* Living Specular Shimmer Beam */}
-              <linearGradient id="spline-shimmer" x1="0%" y1="0%" x2="100%" y2="0%">
+              <linearGradient id={`spline-shimmer-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
                 <stop offset="50%" stopColor="#ffffff" stopOpacity={isDark ? "0.45" : "0.6"} />
                 <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
@@ -205,7 +247,7 @@ export default function WorkspaceAppointmentTrendChart() {
             <motion.path
               key={`area-${filter}`}
               d={areaPath}
-              fill="url(#apple-area-gradient)"
+              fill={`url(#apple-area-gradient-${uid})`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.9, delay: 0.15 }}
@@ -227,7 +269,7 @@ export default function WorkspaceAppointmentTrendChart() {
               key={`line-${filter}`}
               d={linePath}
               fill="none"
-              stroke="url(#apple-spline-gradient)"
+              stroke={`url(#apple-spline-gradient-${uid})`}
               strokeWidth="1.4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -243,7 +285,7 @@ export default function WorkspaceAppointmentTrendChart() {
             <motion.path
               d={linePath}
               fill="none"
-              stroke="url(#spline-shimmer)"
+              stroke={`url(#spline-shimmer-${uid})`}
               strokeWidth="1.6"
               strokeLinecap="round"
               strokeDasharray="65 320"
@@ -279,9 +321,20 @@ export default function WorkspaceAppointmentTrendChart() {
               return (
                 <g
                   key={pt.day}
-                  className="cursor-pointer"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${pt.day}: ${pt.value} appointments`}
+                  aria-pressed={isSelected}
+                  className="cursor-pointer outline-none"
                   onClick={() => setActivePoint(pt)}
                   onMouseEnter={() => setActivePoint(pt)}
+                  onFocus={() => setActivePoint(pt)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setActivePoint(pt);
+                    }
+                  }}
                 >
                   {/* Generous touch/hover hit zone */}
                   <circle cx={pt.x} cy={pt.y} r="16" fill="transparent" />
@@ -348,7 +401,11 @@ export default function WorkspaceAppointmentTrendChart() {
                     : "bg-white/95 border-slate-200/90 text-[#0F172A] shadow-[0_8px_20px_rgba(15,23,42,0.08),inset_0_1px_0_0_rgba(255,255,255,1)]"
                   }`}
               >
-                <span className="font-light text-[13.5px] sm:text-[14px] tabular-nums leading-none tracking-tight text-white">
+                <span
+                  className={`font-light text-[13.5px] sm:text-[14px] tabular-nums leading-none tracking-tight ${
+                    isDark ? "text-white" : "text-[#0B0F17]"
+                  }`}
+                >
                   {activePoint.value}
                 </span>
                 <span
@@ -377,24 +434,25 @@ export default function WorkspaceAppointmentTrendChart() {
 
       {/* X Axis Days Row */}
       <div
-        className={`flex justify-between pl-7 pr-3 text-[11px] sm:text-[11.5px] select-none ${isDark ? "text-[#717682]" : "text-[#94A3B8]"
+        className={`flex justify-between pl-7 pr-3 text-[11px] sm:text-[11.5px] select-none ${isDark ? "text-[#8E95A5]" : "text-[#64748B]"
           }`}
       >
         {DATA_POINTS.map((pt) => (
-          <span
+          <button
             key={pt.day}
+            type="button"
             onClick={() => setActivePoint(pt)}
-            className={`cursor-pointer transition-colors duration-150 ${activePoint?.day === pt.day
+            className={`cursor-pointer transition-colors duration-150 rounded px-0.5 outline-none focus-visible:ring-1 ${activePoint?.day === pt.day
                 ? isDark
-                  ? "text-white font-medium"
-                  : "text-[#0B0F17] font-semibold"
+                  ? "text-white font-medium focus-visible:ring-white/70"
+                  : "text-[#0B0F17] font-semibold focus-visible:ring-[#0F172A]"
                 : isDark
-                  ? "font-normal hover:text-white/80"
-                  : "font-normal hover:text-slate-900"
+                  ? "font-normal hover:text-white/80 focus-visible:ring-white/70"
+                  : "font-normal hover:text-slate-900 focus-visible:ring-[#0F172A]"
               }`}
           >
             {pt.day}
-          </span>
+          </button>
         ))}
       </div>
     </div>

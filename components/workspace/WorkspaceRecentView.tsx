@@ -14,9 +14,7 @@ import {
   Search,
 } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
-import { apiClient } from "@/lib/api";
-import { useAuth } from "@/context/AuthContext";
-import { LeadItem, ActivityItem, LeadStatus, getStatusBadgeStyle, getStatusDotColor } from "./types";
+import { LeadItem, ActivityItem, getStatusBadgeStyle, getStatusDotColor } from "./types";
 
 const RECENT_LEADS: LeadItem[] = [
   {
@@ -195,13 +193,13 @@ export default function WorkspaceRecentView({
             <ArrowLeft className="w-4.5 h-4.5 stroke-[1.9]" />
           </button>
           <div>
-            <h2
+            <h1
               className={`text-[19px] sm:text-[21px] font-medium tracking-tight leading-none ${
                 isDark ? "text-white" : "text-[#0B0F17]"
               }`}
             >
-              Recent Activities & Leads
-            </h2>
+              Recent Activities &amp; Leads
+            </h1>
             <p
               className={`text-[12px] sm:text-[12.5px] font-normal leading-normal mt-1 ${
                 isDark ? "text-[#9ca3af]" : "text-[#64748B]"
@@ -266,14 +264,15 @@ export default function WorkspaceRecentView({
                 : "bg-white border-[#E2E8F0]"
             }`}
           >
-            <Search className="w-3 h-3 text-[#6b7280]" />
+            <Search aria-hidden="true" className="w-3 h-3 text-[#6b7280]" />
             <input
               type="text"
+              aria-label="Filter recent events and leads"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter events..."
               className={`w-28 sm:w-36 ml-1.5 bg-transparent text-[11.5px] outline-none ${
-                isDark ? "text-white placeholder:text-[#556070]" : "text-[#0F172A] placeholder:text-[#94A3B8]"
+                isDark ? "text-white placeholder:text-[#7C8494]" : "text-[#0F172A] placeholder:text-[#64748B]"
               }`}
             />
           </div>

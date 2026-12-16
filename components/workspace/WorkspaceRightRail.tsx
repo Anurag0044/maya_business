@@ -43,6 +43,13 @@ export default function WorkspaceRightRail({ onClose }: WorkspaceRightRailProps 
   const [inputText, setInputText] = useState("");
   const [isThinking, setIsThinking] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const replyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    };
+  }, []);
 
   // Auto-scroll to bottom on message update
   useEffect(() => {
@@ -69,7 +76,8 @@ export default function WorkspaceRightRail({ onClose }: WorkspaceRightRailProps 
     setIsThinking(true);
 
     // Simulated executive copilot synthesis
-    setTimeout(() => {
+    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    replyTimerRef.current = setTimeout(() => {
       setIsThinking(false);
       let responseText = "";
       let actionCard: ChatMessage["actionCard"] | undefined = undefined;
@@ -119,10 +127,15 @@ export default function WorkspaceRightRail({ onClose }: WorkspaceRightRailProps 
       };
 
       setMessages((prev) => [...prev, mayaMsg]);
+      replyTimerRef.current = null;
     }, 750);
   };
 
   const handleResetChat = () => {
+    if (replyTimerRef.current) {
+      clearTimeout(replyTimerRef.current);
+      replyTimerRef.current = null;
+    }
     setMessages(INITIAL_MESSAGES);
     setInputText("");
     setIsThinking(false);
@@ -157,26 +170,28 @@ export default function WorkspaceRightRail({ onClose }: WorkspaceRightRailProps 
             <button
               type="button"
               onClick={handleResetChat}
+              aria-label="Reset conversation"
               title="Reset conversation"
               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${isDark
-                  ? "text-[#717682] hover:text-white hover:bg-white/[0.06]"
-                  : "text-slate-400 hover:text-slate-800 hover:bg-slate-100"
+                  ? "text-[#8E95A5] hover:text-white hover:bg-white/[0.06]"
+                  : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
                 }`}
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
 
             {onClose && (
               <button
                 type="button"
                 onClick={onClose}
+                aria-label="Close Agent Chat Window"
                 title="Close Agent Chat Window"
                 className={`p-1.5 rounded-lg transition-colors cursor-pointer ${isDark
-                    ? "text-[#717682] hover:text-white hover:bg-white/[0.06]"
-                    : "text-slate-400 hover:text-slate-800 hover:bg-slate-100"
+                    ? "text-[#8E95A5] hover:text-white hover:bg-white/[0.06]"
+                    : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
                   }`}
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -196,12 +211,12 @@ export default function WorkspaceRightRail({ onClose }: WorkspaceRightRailProps 
                 MAYA AUTONOMOUS AGENT
               </span>
             </div>
-            <h4
+            <p
               className={`text-[12.5px] font-light tracking-[-0.02em] ${isDark ? "text-white" : "text-[#0B0F17]"
                 }`}
             >
               Front Desk Copilot
-            </h4>
+            </p>
             <p
               className={`text-[10px] leading-relaxed mt-0.5 ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                 }`}
@@ -332,36 +347,39 @@ export default function WorkspaceRightRail({ onClose }: WorkspaceRightRailProps 
           >
             <input
               type="text"
+              aria-label="Ask MAYA anything"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder="Ask MAYA anything..."
-              className={`w-full min-w-0 bg-transparent text-[11.5px] outline-none font-normal ${isDark ? "text-white placeholder:text-[#556070]" : "text-slate-900 placeholder:text-slate-400"
+              className={`w-full min-w-0 bg-transparent text-[11.5px] outline-none font-normal ${isDark ? "text-white placeholder:text-[#7C8494]" : "text-slate-900 placeholder:text-[#64748B]"
                 }`}
             />
 
             <button
               type="button"
+              aria-label="Add attachment"
               title="Add attachment"
-              className={`shrink-0 p-1 transition-colors cursor-pointer ${isDark ? "text-[#556070] hover:text-white" : "text-slate-400 hover:text-slate-800"
+              className={`shrink-0 p-1 transition-colors cursor-pointer ${isDark ? "text-[#7C8494] hover:text-white" : "text-slate-500 hover:text-slate-800"
                 }`}
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
 
           <button
             type="submit"
+            aria-label="Send message to MAYA"
             disabled={!inputText.trim() || isThinking}
             className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all duration-150 cursor-pointer ${inputText.trim() && !isThinking
                 ? isDark
                   ? "bg-white text-black hover:bg-neutral-100 active:scale-95 shadow-xs"
                   : "bg-[#0B0F17] text-white hover:bg-neutral-800 active:scale-95 shadow-xs"
                 : isDark
-                  ? "bg-white/[0.06] text-[#556070] cursor-not-allowed"
-                  : "bg-slate-100 text-slate-400 cursor-not-allowed"
+                  ? "bg-white/[0.06] text-[#7C8494] cursor-not-allowed"
+                  : "bg-slate-100 text-slate-500 cursor-not-allowed"
               }`}
           >
-            <ArrowUp className="w-4 h-4 stroke-[2.2]" />
+            <ArrowUp className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
           </button>
         </form>
       </div>

@@ -29,7 +29,6 @@ import {
   Copy,
   ShieldCheck,
   User,
-  SlidersHorizontal,
   Plus,
   Check,
 } from "lucide-react";
@@ -429,14 +428,6 @@ const WAVEFORM_BARS = [
   55, 30, 65, 80, 45, 30, 60, 75, 90, 40, 55, 70,
 ];
 
-// Helper to extract caller initials (consistent with WorkspaceLeadsView)
-function getInitials(name: string): string {
-  if (!name || name.toLowerCase() === "unknown") return "";
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
 // Default caller avatar component rendering default contact icon
 function CallerAvatar({
   name,
@@ -481,7 +472,7 @@ export default function WorkspaceCallsView() {
   const isDark = theme === "dark";
 
   // State Management
-  const [calls] = useState<CallItem[]>(INITIAL_CALLS);
+  const [calls, setCalls] = useState<CallItem[]>(INITIAL_CALLS);
   const [activeDirectionTab, setActiveDirectionTab] = useState<"All" | "Incoming" | "Outgoing" | "Missed">("All");
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>("ALL");
   const [selectedIntentFilter, setSelectedIntentFilter] = useState<string>("ALL");
@@ -527,7 +518,7 @@ export default function WorkspaceCallsView() {
 
   // Audio Playback Timer Simulation
   useEffect(() => {
-    let interval: any;
+    let interval: ReturnType<typeof setInterval> | undefined;
     if (isPlayingAudio) {
       interval = setInterval(() => {
         setPlaybackSeconds((prev) => {
@@ -539,18 +530,36 @@ export default function WorkspaceCallsView() {
         });
       }, 1000);
     }
-    return () => clearInterval(interval);
+    return () => {
+      if (interval !== undefined) clearInterval(interval);
+    };
   }, [isPlayingAudio]);
+
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2800);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2800);
   };
 
   // Currently Selected Call Details
   const selectedCall = useMemo(() => {
     return calls.find((c) => c.id === selectedCallId) || calls[0];
   }, [calls, selectedCallId]);
+
+  const [noteDraft, setNoteDraft] = useState(selectedCall.notes);
+  useEffect(() => {
+    setNoteDraft(selectedCall.notes);
+  }, [selectedCall.id, selectedCall.notes]);
 
   // Tab Counts for Segmented Control
   const tabCounts = useMemo(() => ({
@@ -990,7 +999,7 @@ export default function WorkspaceCallsView() {
                   <button
                     key={tab.key}
                     type="button"
-                    onClick={() => setActiveDirectionTab(tab.key as any)}
+                    onClick={() => setActiveDirectionTab(tab.key as "All" | "Incoming" | "Outgoing" | "Missed")}
                     className={`relative inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11.5px] font-medium transition-colors duration-200 cursor-pointer select-none ${
                       isActive
                         ? isDark
@@ -1012,7 +1021,7 @@ export default function WorkspaceCallsView() {
                     )}
                     <span className="relative z-10">{tab.label}</span>
                     <span
-                      className={`relative z-10 px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
+                      className={`relative z-10 px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums leading-none ${
                         isActive
                           ? isDark
                             ? "bg-black/10 text-black font-bold"
@@ -1356,11 +1365,11 @@ export default function WorkspaceCallsView() {
           {isInspectorOpen && (
             <motion.div
               key="call-details-inspector"
-              initial={{ opacity: 0, x: 20, width: 0 }}
-              animate={{ opacity: 1, x: 0, width: 360 }}
-              exit={{ opacity: 0, x: 20, width: 0 }}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className={`w-[360px] shrink-0 h-full flex flex-col justify-between overflow-hidden rounded-2xl border transition-all select-none ${
+              className={`fixed inset-y-0 right-0 z-40 lg:static lg:z-auto w-[min(360px,100vw)] lg:w-[360px] shrink-0 h-full flex flex-col justify-between overflow-hidden rounded-2xl border transition-all select-none shadow-2xl lg:shadow-none ${
                 isDark
                   ? "bg-gradient-to-b from-[#111724]/98 via-[#0c101a]/98 to-[#080b12]/98 border-white/[0.09] shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
                   : "bg-white border-slate-200/90 shadow-sm"
@@ -1679,9 +1688,15 @@ export default function WorkspaceCallsView() {
                             <span className={`font-medium truncate ${isDark ? "text-white" : "text-slate-900"}`}>
                               {selectedCall.callerName}
                             </span>
-                            <span className="text-[10px] text-sky-400 hover:underline cursor-pointer">
+                            <button
+                              type="button"
+                              onClick={() => setInspectorTab("Summary")}
+                              className={`text-[10px] hover:underline cursor-pointer ${
+                                isDark ? "text-sky-400" : "text-sky-600"
+                              }`}
+                            >
                               View →
-                            </span>
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -1923,8 +1938,8 @@ export default function WorkspaceCallsView() {
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-neutral-400">Phone</span>
-                        <span className="font-mono text-neutral-300">{selectedCall.phone}</span>
+                        <span className={isDark ? "text-neutral-400" : "text-slate-500"}>Phone</span>
+                        <span className={`font-mono ${isDark ? "text-neutral-300" : "text-slate-700"}`}>{selectedCall.phone}</span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-neutral-400">Lead Status</span>
@@ -1943,8 +1958,10 @@ export default function WorkspaceCallsView() {
                 {inspectorTab === "Notes" && (
                   <div className="space-y-3">
                     <textarea
+                      key={selectedCall.id}
                       rows={4}
-                      defaultValue={selectedCall.notes}
+                      value={noteDraft}
+                      onChange={(e) => setNoteDraft(e.target.value)}
                       placeholder="Add an internal note regarding this conversation..."
                       className={`w-full p-3 rounded-2xl border text-[12px] outline-none transition-all ${
                         isDark
@@ -1956,7 +1973,14 @@ export default function WorkspaceCallsView() {
                       type="button"
                       whileHover={{ scale: 1.01 }}
                       whileTap={{ scale: 0.98 }}
-                      onClick={() => showToast("Note saved.")}
+                      onClick={() => {
+                        setCalls((prev) =>
+                          prev.map((c) =>
+                            c.id === selectedCall.id ? { ...c, notes: noteDraft } : c
+                          )
+                        );
+                        showToast("Note saved.");
+                      }}
                       className={`w-full py-2.5 rounded-full text-[12px] font-medium transition-all cursor-pointer ${
                         isDark ? "bg-white text-black hover:bg-neutral-200 font-semibold" : "bg-slate-900 text-white hover:bg-slate-800 font-semibold"
                       }`}
@@ -1978,6 +2002,9 @@ export default function WorkspaceCallsView() {
         {isMakeCallModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Initiate Outbound Call"
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -1987,10 +2014,13 @@ export default function WorkspaceCallsView() {
             >
               <button
                 type="button"
+                aria-label="Close outbound call modal"
                 onClick={() => setIsMakeCallModalOpen(false)}
-                className="absolute top-4.5 right-4.5 text-neutral-400 hover:text-white cursor-pointer"
+                className={`absolute top-4.5 right-4.5 cursor-pointer transition-colors ${
+                  isDark ? "text-neutral-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
+                }`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
 
               <div className="flex items-center gap-3 mb-4">

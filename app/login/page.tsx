@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Mail,
@@ -61,7 +60,6 @@ function AppleIcon({ className = "w-4 h-4" }: { className?: string }) {
 }
 
 export default function LoginPage() {
-  const router = useRouter();
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("Executive Member");
   const [email, setEmail] = useState("executive@mayabusiness.ai");
@@ -86,7 +84,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="relative min-h-screen lg:h-screen lg:max-h-screen w-full flex flex-col justify-between overflow-x-hidden lg:overflow-hidden font-sans select-none bg-[#060709] text-white">
+    <main className="relative min-h-screen w-full flex flex-col justify-between overflow-x-clip overflow-y-auto font-sans select-none bg-[#060709] text-white">
       {/* ========================================================================= */}
       {/* 1. PRISTINE ARCHITECTURAL EXECUTIVE BACKGROUND                            */}
       {/* ========================================================================= */}
@@ -189,38 +187,40 @@ export default function LoginPage() {
                   <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-2.5 sm:gap-3">
                     {/* Email Input Field */}
                     <div className="relative group">
-                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#6b7280] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <Mail aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
                         type="email"
+                        aria-label="Email address"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="Email address"
                         autoComplete="email"
-                        className="w-full h-11 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#556070] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        className="w-full h-11 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
                       />
                     </div>
 
                     {/* Password Input Field */}
                     <div className="relative group">
-                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#6b7280] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <Lock aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
                         type={showPassword ? "text" : "password"}
+                        aria-label="Password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Password"
                         autoComplete="current-password"
-                        className="w-full h-11 pl-10 pr-10 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#556070] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        className="w-full h-11 pl-10 pr-10 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6b7280] hover:text-white transition-colors p-1 cursor-pointer"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8e95a5] hover:text-white transition-colors p-1 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded"
                         aria-label={showPassword ? "Hide password" : "Show password"}
                       >
                         {showPassword ? (
-                          <Eye className="w-4 h-4" />
+                          <Eye className="w-4 h-4" aria-hidden="true" />
                         ) : (
-                          <EyeOff className="w-4 h-4" />
+                          <EyeOff className="w-4 h-4" aria-hidden="true" />
                         )}
                       </button>
                     </div>
@@ -232,16 +232,16 @@ export default function LoginPage() {
                           type="checkbox"
                           checked={keepSignedIn}
                           onChange={(e) => setKeepSignedIn(e.target.checked)}
-                          className="sr-only"
+                          className="peer sr-only"
                         />
                         <div
-                          className={`w-3.5 h-3.5 rounded-[4px] border transition-all duration-200 flex items-center justify-center ${keepSignedIn
+                          className={`w-3.5 h-3.5 rounded-[4px] border transition-all duration-200 flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-white/70 ${keepSignedIn
                               ? "bg-[#141a24] border-white/30 text-white shadow-[0_0_8px_rgba(255,255,255,0.06)]"
                               : "bg-[#0b0e16]/80 border-white/15 group-hover:border-white/30"
                             }`}
                         >
                           {keepSignedIn && (
-                            <Check className="w-2.5 h-2.5 stroke-[2.6] text-neutral-200" />
+                            <Check className="w-2.5 h-2.5 stroke-[2.6] text-neutral-200" aria-hidden="true" />
                           )}
                         </div>
                         <span>Keep me signed in</span>
@@ -345,8 +345,8 @@ export default function LoginPage() {
                     </div>
 
                     <h2 className="text-[23px] sm:text-[25px] font-light tracking-[-0.025em] leading-[1.24] sm:leading-[1.26] space-y-1">
-                      <div className="text-white">Create your</div>
-                      <div className="text-[#8e98ab]">MΛYΛ Account.</div>
+                      <span className="block text-white">Create your</span>
+                      <span className="block text-[#8e98ab]">MΛYΛ Account.</span>
                     </h2>
                   </div>
 
@@ -354,65 +354,69 @@ export default function LoginPage() {
                   <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
                     {/* Full Name */}
                     <div className="relative group">
-                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#6b7280] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <User aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
                         type="text"
+                        aria-label="Full name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Full name"
                         required
                         autoComplete="name"
-                        className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#556070] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
                       />
                     </div>
 
                     {/* Email */}
                     <div className="relative group">
-                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#6b7280] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <Mail aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
                         type="email"
+                        aria-label="Work email address"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="Work email address"
                         autoComplete="email"
-                        className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#556070] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
                       />
                     </div>
 
                     {/* Phone Number */}
                     <div className="relative group">
-                      <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#6b7280] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <Phone aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
                         type="tel"
+                        aria-label="Phone number"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="Phone number"
                         autoComplete="tel"
-                        className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#556070] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
                       />
                     </div>
 
                     {/* Password */}
                     <div className="relative group">
-                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#6b7280] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <Lock aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
                         type={showPassword ? "text" : "password"}
+                        aria-label="Create password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Create password"
                         autoComplete="new-password"
-                        className="w-full h-10 sm:h-10.5 pl-10 pr-10 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#556070] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        className="w-full h-10 sm:h-10.5 pl-10 pr-10 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6b7280] hover:text-white transition-colors p-1 cursor-pointer"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8e95a5] hover:text-white transition-colors p-1 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded"
                         aria-label={showPassword ? "Hide password" : "Show password"}
                       >
                         {showPassword ? (
-                          <Eye className="w-4 h-4" />
+                          <Eye className="w-4 h-4" aria-hidden="true" />
                         ) : (
-                          <EyeOff className="w-4 h-4" />
+                          <EyeOff className="w-4 h-4" aria-hidden="true" />
                         )}
                       </button>
                     </div>

@@ -23,7 +23,10 @@ export default function Footer() {
           }`}
         />
 
-        <span className="text-[11.5px] text-[#64748B]">
+        <span
+          suppressHydrationWarning
+          className={`text-[11.5px] ${isDark ? "text-[#8E95A5]" : "text-[#64748B]"}`}
+        >
           © {new Date().getFullYear()} MAYA Business
         </span>
       </div>

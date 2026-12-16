@@ -55,7 +55,7 @@ function OutcomeEmblemFrame({
       {/* Minimal Centered Icon Emblem */}
       <div className="absolute inset-x-0 top-10 bottom-36 flex items-center justify-center">
         <div
-          className={`relative w-15 h-15 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center backdrop-blur-xl transition-all duration-500 ${
+          className={`relative w-15 h-15 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center backdrop-blur-xl transition-all duration-500 motion-reduce:transition-none ${
             isDark
               ? isActive
                 ? "bg-white/95 border-slate-200/95 text-[#0F172A] shadow-[0_14px_34px_rgba(15,23,42,0.10),inset_0_1px_0_rgba(255,255,255,0.9)] scale-100"
@@ -354,7 +354,7 @@ export function AutomatesFollowupsScene({ isActive, isDark = true }: SceneProps)
 
       {/* Minimal Ascending Nodes & Crisp Hairline S-Curve Automation Stage */}
       <div
-        className={`absolute inset-x-4 top-10 bottom-36 flex items-center justify-center transition-transform duration-500 ${
+        className={`absolute inset-x-4 top-10 bottom-36 flex items-center justify-center transition-transform duration-500 motion-reduce:transition-none ${
           isActive ? "scale-100" : "scale-[0.72]"
         }`}
       >
@@ -702,7 +702,7 @@ export function ProvidesInsightsScene({ isActive, isDark = true }: SceneProps) {
 
       {/* Minimal Glass Columns & Upward Trend Line */}
       <div
-        className={`absolute inset-x-4 top-10 bottom-36 flex items-center justify-center transition-transform duration-500 ${
+        className={`absolute inset-x-4 top-10 bottom-36 flex items-center justify-center transition-transform duration-500 motion-reduce:transition-none ${
           isActive ? "scale-100" : "scale-[0.72]"
         }`}
       >

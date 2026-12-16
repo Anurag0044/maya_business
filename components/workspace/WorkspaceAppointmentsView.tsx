@@ -9,7 +9,6 @@ import {
   Phone,
   Users,
   CheckCircle2,
-  AlertCircle,
   XCircle,
   Plus,
   Search,
@@ -17,18 +16,12 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  MoreHorizontal,
   Sparkles,
-  ArrowRight,
   Check,
   ExternalLink,
   ShieldCheck,
-  FileText,
-  Edit3,
-  Share2,
   X,
   UserCheck,
-  MapPin,
   CalendarDays,
   Send,
   Zap,
@@ -505,7 +498,7 @@ export function StaffAvatar({
         {staff.initials}
       </div>
       {showStatusDot && (
-        <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-1.5 ring-[#090D16]" />
+        <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-[1.5px] ring-white dark:ring-[#090D16]" />
       )}
     </div>
   );
@@ -560,11 +553,34 @@ export default function WorkspaceAppointmentsView() {
   const [formDuration, setFormDuration] = useState(60);
   const [formIsVideo, setFormIsVideo] = useState(false);
   const [formNotes, setFormNotes] = useState("");
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2600);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2600);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedAppointmentId && !isAddModalOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedAppointmentId(null);
+        setIsAddModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [selectedAppointmentId, isAddModalOpen]);
 
   // Selected appointment item for drawer
   const activeAppointment = useMemo(() => {
@@ -927,21 +943,27 @@ export default function WorkspaceAppointmentsView() {
                 : "bg-white border-slate-200 text-slate-800 focus-within:border-slate-800 shadow-2xs"
             }`}
           >
-            <Search className={`w-3.5 h-3.5 shrink-0 ${isDark ? "text-neutral-400" : "text-slate-400"}`} />
+            <Search aria-hidden="true" className={`w-3.5 h-3.5 shrink-0 ${isDark ? "text-neutral-400" : "text-slate-500"}`} />
             <input
               type="text"
+              aria-label="Search schedule"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search schedule..."
-              className="w-full ml-2 bg-transparent outline-none text-[11.5px] placeholder:text-neutral-500 font-normal"
+              className={`w-full ml-2 bg-transparent outline-none text-[11.5px] font-normal ${
+                isDark ? "placeholder:text-[#7C8494]" : "placeholder:text-[#64748B]"
+              }`}
             />
             {searchQuery && (
               <button
                 type="button"
+                aria-label="Clear schedule search"
                 onClick={() => setSearchQuery("")}
-                className="text-neutral-400 hover:text-white cursor-pointer ml-1"
+                className={`cursor-pointer ml-1 transition-colors ${
+                  isDark ? "text-neutral-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
+                }`}
               >
-                <X className="w-3 h-3" />
+                <X className="w-3 h-3" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -1068,7 +1090,7 @@ export default function WorkspaceAppointmentsView() {
           >
             <span>All Staff</span>
             <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-semibold ${
+              className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono font-semibold leading-none ${
                 selectedStaffFilter === "ALL"
                   ? isDark
                     ? "bg-black/15 text-black"
@@ -1149,7 +1171,7 @@ export default function WorkspaceAppointmentsView() {
             />
             <span>Consultancy</span>
             <span
-              className={`text-[9.5px] font-mono px-1.5 py-0.2 rounded-full leading-none shrink-0 ${
+              className={`text-[9.5px] font-mono px-1.5 py-0.5 rounded-full leading-none shrink-0 ${
                 selectedCategoryFilter === "Counselling"
                   ? isDark
                     ? "bg-violet-400/30 text-violet-200 font-bold"
@@ -1335,7 +1357,10 @@ export default function WorkspaceAppointmentsView() {
                         {staff.name}
                       </div>
                       <div className={`text-[10.5px] truncate leading-tight mt-0.5 ${isDark ? "text-neutral-400" : "text-slate-500"}`}>
-                        {staff.role} <span className="opacity-40">•</span> <span className="font-mono text-neutral-300">{staff.sessionsCount} today</span>
+                        {staff.role} <span className="opacity-40">•</span>{" "}
+                        <span className={`font-mono ${isDark ? "text-neutral-300" : "text-slate-700"}`}>
+                          {staff.sessionsCount} today
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -1398,9 +1423,6 @@ export default function WorkspaceAppointmentsView() {
                     const spanHours = Math.max(1, Math.round((apt.durationMinutes || 60) / 60));
                     const heightPx = spanHours * HOUR_ROW_HEIGHT - 6;
 
-                    const colWidthPct = 100 / displayedStaff.length;
-                    const leftPct = colIndex * colWidthPct;
-
                     const design = getEventCardDesign(apt.category, apt.categoryDetail);
 
                     return (
@@ -1416,8 +1438,8 @@ export default function WorkspaceAppointmentsView() {
                         style={{
                           top: `${topPx}px`,
                           height: `${heightPx}px`,
-                          left: `calc(56px + ${leftPct}% + 4px)`,
-                          width: `calc(${colWidthPct}% - 8px)`,
+                          left: `calc(56px + (100% - 56px) * ${colIndex / displayedStaff.length} + 4px)`,
+                          width: `calc((100% - 56px) / ${displayedStaff.length} - 8px)`,
                         }}
                         className={`absolute rounded-xl border border-l-[3.5px] overflow-hidden cursor-pointer transition-all duration-150 select-none z-20 shadow-md ${design.bg} ${design.accentBorder}`}
                       >
@@ -1559,7 +1581,7 @@ export default function WorkspaceAppointmentsView() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setRailTab(tab.id as any)}
+                  onClick={() => setRailTab(tab.id as "ALL" | "UPCOMING" | "COPILOT" | "CONSULTANTS")}
                   className={`relative w-full py-1.5 px-1 rounded-lg text-[10px] font-medium flex items-center justify-center gap-1 transition-colors cursor-pointer outline-none select-none ${
                     isActive
                       ? isDark
@@ -1624,7 +1646,7 @@ export default function WorkspaceAppointmentsView() {
                       <span className={`text-[13.5px] font-medium tracking-tight ${isDark ? "text-white" : "text-[#0B0F17]"}`}>
                         Upcoming Next
                       </span>
-                      <span className={`text-[9.5px] font-mono px-1.5 py-0.2 rounded-full border ${
+                      <span className={`text-[9.5px] font-mono px-1.5 py-0.5 rounded-full border leading-none ${
                         isDark ? "bg-white/[0.04] border-white/[0.08] text-neutral-400" : "bg-slate-100 border-slate-200 text-slate-600"
                       }`}>
                         {nextUpConsultations.length}
@@ -2152,7 +2174,9 @@ export default function WorkspaceAppointmentsView() {
                       <button
                         type="button"
                         onClick={() => setSelectedCategoryFilter("ALL")}
-                        className="text-[9.5px] text-sky-400 hover:text-white font-mono cursor-pointer"
+                        className={`text-[9.5px] font-mono cursor-pointer transition-colors ${
+                          isDark ? "text-sky-400 hover:text-white" : "text-sky-600 hover:text-slate-900"
+                        }`}
                       >
                         Clear filter ✕
                       </button>
@@ -2216,6 +2240,9 @@ export default function WorkspaceAppointmentsView() {
             />
 
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Appointment details for ${activeAppointment.clientName}`}
               initial={{ x: 420, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: 420, opacity: 0 }}
@@ -2227,9 +2254,13 @@ export default function WorkspaceAppointmentsView() {
               }`}
             >
               {/* Drawer Header */}
-              <div className="p-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+              <div
+                className={`p-4 border-b flex items-center justify-between shrink-0 ${
+                  isDark ? "border-white/[0.08]" : "border-slate-200"
+                }`}
+              >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center font-bold text-sky-400 text-[14px]">
+                  <div className="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center font-bold text-sky-500 text-[14px]">
                     {activeAppointment.clientInitials}
                   </div>
                   <div>
@@ -2239,7 +2270,7 @@ export default function WorkspaceAppointmentsView() {
                       </h3>
                       {renderStatusPill(activeAppointment.status)}
                     </div>
-                    <span className="text-[11px] text-neutral-400 block mt-0.5">
+                    <span className={`text-[11px] block mt-0.5 ${isDark ? "text-neutral-400" : "text-slate-500"}`}>
                       {activeAppointment.categoryDetail} • {activeAppointment.timeDisplay}
                     </span>
                   </div>
@@ -2247,10 +2278,15 @@ export default function WorkspaceAppointmentsView() {
 
                 <button
                   type="button"
+                  aria-label="Close appointment details"
                   onClick={() => setSelectedAppointmentId(null)}
-                  className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                  className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
+                    isDark
+                      ? "text-neutral-400 hover:text-white hover:bg-white/10"
+                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
 
@@ -2259,17 +2295,30 @@ export default function WorkspaceAppointmentsView() {
                 {/* Fast Action Buttons */}
                 <div className="grid grid-cols-2 gap-2">
                   {activeAppointment.isVideoCall ? (
-                    <motion.a
-                      href={activeAppointment.videoLink || "#"}
-                      target="_blank"
-                      rel="noreferrer"
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.96 }}
-                      className="py-2.5 px-3 rounded-xl font-medium text-[12px] flex items-center justify-center gap-2 bg-sky-500 text-white hover:bg-sky-400 transition-all cursor-pointer shadow-sm"
-                    >
-                      <Video className="w-4 h-4" />
-                      <span>Join Video Call</span>
-                    </motion.a>
+                    activeAppointment.videoLink ? (
+                      <motion.a
+                        href={activeAppointment.videoLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.96 }}
+                        className="py-2.5 px-3 rounded-xl font-medium text-[12px] flex items-center justify-center gap-2 bg-sky-500 text-white hover:bg-sky-400 transition-all cursor-pointer shadow-sm"
+                      >
+                        <Video className="w-4 h-4" aria-hidden="true" />
+                        <span>Join Video Call</span>
+                      </motion.a>
+                    ) : (
+                      <motion.button
+                        type="button"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => showToast(`Generating video link for ${activeAppointment.clientName}...`)}
+                        className="py-2.5 px-3 rounded-xl font-medium text-[12px] flex items-center justify-center gap-2 bg-sky-500 text-white hover:bg-sky-400 transition-all cursor-pointer shadow-sm"
+                      >
+                        <Video className="w-4 h-4" aria-hidden="true" />
+                        <span>Join Video Call</span>
+                      </motion.button>
+                    )
                   ) : (
                     <motion.button
                       type="button"
@@ -2278,7 +2327,7 @@ export default function WorkspaceAppointmentsView() {
                       onClick={() => showToast(`Calling ${activeAppointment.clientName}...`)}
                       className="py-2.5 px-3 rounded-xl font-medium text-[12px] flex items-center justify-center gap-2 bg-sky-500 text-white hover:bg-sky-400 transition-all cursor-pointer shadow-sm"
                     >
-                      <Phone className="w-4 h-4" />
+                      <Phone className="w-4 h-4" aria-hidden="true" />
                       <span>Call Client</span>
                     </motion.button>
                   )}
@@ -2288,63 +2337,85 @@ export default function WorkspaceAppointmentsView() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.96 }}
                     onClick={() => showToast(`WhatsApp briefing sent to ${activeAppointment.clientPhone}`)}
-                    className="py-2.5 px-3 rounded-xl font-medium text-[12px] flex items-center justify-center gap-2 bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 transition-all cursor-pointer"
+                    className={`py-2.5 px-3 rounded-xl font-medium text-[12px] flex items-center justify-center gap-2 border transition-all cursor-pointer ${
+                      isDark
+                        ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25"
+                        : "bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100"
+                    }`}
                   >
-                    <Send className="w-3.5 h-3.5" />
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>WhatsApp Alert</span>
                   </motion.button>
                 </div>
 
                 {/* Assigned Counselor Info */}
-                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
+                <div
+                  className={`p-3 rounded-xl border flex items-center justify-between ${
+                    isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50 border-slate-200"
+                  }`}
+                >
                   <div className="flex items-center gap-2.5">
-                    <UserCheck className="w-4 h-4 text-sky-400" />
+                    <UserCheck className="w-4 h-4 text-sky-500" aria-hidden="true" />
                     <div>
-                      <span className="text-[10px] text-neutral-400 block uppercase tracking-wider">
+                      <span className={`text-[10px] block uppercase tracking-wider ${isDark ? "text-neutral-400" : "text-slate-500"}`}>
                         Assigned Counsellor
                       </span>
-                      <span className="text-[12.5px] font-medium text-white">
+                      <span className={`text-[12.5px] font-medium ${isDark ? "text-white" : "text-[#0B0F17]"}`}>
                         {activeAppointment.staffName}
                       </span>
                     </div>
                   </div>
-                  <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-neutral-300">
+                  <span
+                    className={`text-[10.5px] px-2 py-0.5 rounded-full border ${
+                      isDark
+                        ? "bg-white/5 border-white/10 text-neutral-300"
+                        : "bg-white border-slate-200 text-slate-700"
+                    }`}
+                  >
                     Front-Desk Lead
                   </span>
                 </div>
 
                 {/* Client Contact Details */}
-                <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] flex flex-col gap-2.5">
-                  <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+                <div
+                  className={`p-3.5 rounded-xl border flex flex-col gap-2.5 ${
+                    isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50 border-slate-200"
+                  }`}
+                >
+                  <span className={`text-[10px] font-semibold uppercase tracking-wider ${isDark ? "text-neutral-400" : "text-slate-500"}`}>
                     Contact Information
                   </span>
                   <div className="flex items-center justify-between">
-                    <span className="text-neutral-400">Phone</span>
-                    <span className="font-mono text-white">{activeAppointment.clientPhone}</span>
+                    <span className={isDark ? "text-neutral-400" : "text-slate-500"}>Phone</span>
+                    <span className={`font-mono ${isDark ? "text-white" : "text-[#0B0F17]"}`}>{activeAppointment.clientPhone}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-neutral-400">Email</span>
-                    <span className="text-white">{activeAppointment.clientEmail}</span>
+                    <span className={isDark ? "text-neutral-400" : "text-slate-500"}>Email</span>
+                    <span className={isDark ? "text-white" : "text-[#0B0F17]"}>{activeAppointment.clientEmail}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-neutral-400">Duration</span>
-                    <span className="text-white">{activeAppointment.durationMinutes} Minutes</span>
+                    <span className={isDark ? "text-neutral-400" : "text-slate-500"}>Duration</span>
+                    <span className={isDark ? "text-white" : "text-[#0B0F17]"}>{activeAppointment.durationMinutes} Minutes</span>
                   </div>
                 </div>
 
                 {/* Consultation Notes */}
-                <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                  <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block mb-1">
+                <div
+                  className={`p-3.5 rounded-xl border ${
+                    isDark ? "bg-white/[0.03] border-white/[0.08]" : "bg-slate-50 border-slate-200"
+                  }`}
+                >
+                  <span className={`text-[10px] font-semibold uppercase tracking-wider block mb-1 ${isDark ? "text-neutral-400" : "text-slate-500"}`}>
                     Consultation Brief & Objectives
                   </span>
-                  <p className="text-[12px] text-neutral-300 leading-relaxed">
+                  <p className={`text-[12px] leading-relaxed ${isDark ? "text-neutral-300" : "text-slate-700"}`}>
                     {activeAppointment.notes}
                   </p>
                 </div>
 
                 {/* Status Toggle Switcher */}
                 <div>
-                  <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block mb-2">
+                  <span className={`text-[10px] font-semibold uppercase tracking-wider block mb-2 ${isDark ? "text-neutral-400" : "text-slate-500"}`}>
                     Update Appointment State
                   </span>
                   <div className="grid grid-cols-3 gap-2">
@@ -2360,8 +2431,12 @@ export default function WorkspaceAppointmentsView() {
                         }}
                         className={`py-2 px-2 rounded-xl text-[10.5px] font-medium border text-center transition-all cursor-pointer ${
                           activeAppointment.status === st
-                            ? "bg-white text-black border-white font-semibold"
-                            : "bg-white/[0.02] border-white/10 text-neutral-400 hover:text-white"
+                            ? isDark
+                              ? "bg-white text-black border-white font-semibold"
+                              : "bg-[#0B0F17] text-white border-[#0B0F17] font-semibold"
+                            : isDark
+                            ? "bg-white/[0.02] border-white/10 text-neutral-400 hover:text-white"
+                            : "bg-white border-slate-200 text-slate-600 hover:text-slate-900"
                         }`}
                       >
                         {st}
@@ -2372,7 +2447,11 @@ export default function WorkspaceAppointmentsView() {
               </div>
 
               {/* Drawer Footer Actions */}
-              <div className="p-3.5 border-t border-white/[0.08] flex items-center justify-between gap-2">
+              <div
+                className={`p-3.5 border-t flex items-center justify-between gap-2 ${
+                  isDark ? "border-white/[0.08]" : "border-slate-200"
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -2380,7 +2459,9 @@ export default function WorkspaceAppointmentsView() {
                     setSelectedAppointmentId(null);
                     showToast("Appointment slot released.");
                   }}
-                  className="px-3 py-2 rounded-xl text-[11.5px] font-medium text-rose-400 hover:bg-rose-500/10 cursor-pointer transition-colors"
+                  className={`px-3 py-2 rounded-xl text-[11.5px] font-medium cursor-pointer transition-colors ${
+                    isDark ? "text-rose-400 hover:bg-rose-500/10" : "text-rose-600 hover:bg-rose-50"
+                  }`}
                 >
                   Delete Slot
                 </button>
@@ -2391,7 +2472,11 @@ export default function WorkspaceAppointmentsView() {
                     setSelectedAppointmentId(null);
                     showToast("Changes synced with calendar engine.");
                   }}
-                  className="px-5 py-2 rounded-xl text-[12px] font-medium bg-white text-black hover:bg-neutral-100 cursor-pointer transition-colors shadow-sm"
+                  className={`px-5 py-2 rounded-xl text-[12px] font-medium cursor-pointer transition-colors shadow-sm ${
+                    isDark
+                      ? "bg-white text-black hover:bg-neutral-100"
+                      : "bg-[#0B0F17] text-white hover:bg-slate-800"
+                  }`}
                 >
                   Done
                 </button>
@@ -2416,6 +2501,9 @@ export default function WorkspaceAppointmentsView() {
             />
 
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Book New Appointment"
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -2429,22 +2517,25 @@ export default function WorkspaceAppointmentsView() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-[17px] font-semibold">Book New Appointment</h3>
-                  <p className="text-[11.5px] text-neutral-400 mt-0.5">
+                  <p className={`text-[11.5px] mt-0.5 ${isDark ? "text-neutral-400" : "text-slate-500"}`}>
                     Schedule client consultation with auto-conflict detection.
                   </p>
                 </div>
                 <button
                   type="button"
+                  aria-label="Close booking dialog"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="p-1 rounded-lg text-neutral-400 hover:text-white cursor-pointer"
+                  className={`p-1 rounded-lg cursor-pointer transition-colors ${
+                    isDark ? "text-neutral-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
+                  }`}
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
 
               <form onSubmit={handleCreateAppointment} className="flex flex-col gap-3.5">
                 <div>
-                  <label className="text-[11px] font-medium text-neutral-400 block mb-1">
+                  <label className={`text-[11px] font-medium block mb-1 ${isDark ? "text-neutral-400" : "text-slate-600"}`}>
                     Client Full Name
                   </label>
                   <input
@@ -2454,13 +2545,17 @@ export default function WorkspaceAppointmentsView() {
                     onChange={(e) => setFormClientName(e.target.value)}
                     placeholder="e.g. Rohit Deshmukh"
                     autoFocus
-                    className="w-full h-10 px-3.5 rounded-xl border bg-white/[0.04] border-white/10 text-white text-[12.5px] outline-none focus:border-sky-400 transition-all"
+                    className={`w-full h-10 px-3.5 rounded-xl border text-[12.5px] outline-none focus:border-sky-400 transition-all ${
+                      isDark
+                        ? "bg-white/[0.04] border-white/10 text-white"
+                        : "bg-slate-50 border-slate-200 text-[#0B0F17]"
+                    }`}
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-medium text-neutral-400 block mb-1">
+                    <label className={`text-[11px] font-medium block mb-1 ${isDark ? "text-neutral-400" : "text-slate-600"}`}>
                       Phone Number
                     </label>
                     <input
@@ -2468,11 +2563,15 @@ export default function WorkspaceAppointmentsView() {
                       value={formClientPhone}
                       onChange={(e) => setFormClientPhone(e.target.value)}
                       placeholder="+91 98765 00000"
-                      className="w-full h-10 px-3.5 rounded-xl border bg-white/[0.04] border-white/10 text-white text-[12.5px] outline-none focus:border-sky-400 transition-all"
+                      className={`w-full h-10 px-3.5 rounded-xl border text-[12.5px] outline-none focus:border-sky-400 transition-all ${
+                        isDark
+                          ? "bg-white/[0.04] border-white/10 text-white"
+                          : "bg-slate-50 border-slate-200 text-[#0B0F17]"
+                      }`}
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-medium text-neutral-400 block mb-1">
+                    <label className={`text-[11px] font-medium block mb-1 ${isDark ? "text-neutral-400" : "text-slate-600"}`}>
                       Email Address
                     </label>
                     <input
@@ -2480,20 +2579,28 @@ export default function WorkspaceAppointmentsView() {
                       value={formClientEmail}
                       onChange={(e) => setFormClientEmail(e.target.value)}
                       placeholder="client@example.com"
-                      className="w-full h-10 px-3.5 rounded-xl border bg-white/[0.04] border-white/10 text-white text-[12.5px] outline-none focus:border-sky-400 transition-all"
+                      className={`w-full h-10 px-3.5 rounded-xl border text-[12.5px] outline-none focus:border-sky-400 transition-all ${
+                        isDark
+                          ? "bg-white/[0.04] border-white/10 text-white"
+                          : "bg-slate-50 border-slate-200 text-[#0B0F17]"
+                      }`}
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-medium text-neutral-400 block mb-1">
+                    <label className={`text-[11px] font-medium block mb-1 ${isDark ? "text-neutral-400" : "text-slate-600"}`}>
                       Counsellor / Staff
                     </label>
                     <select
                       value={formStaffId}
-                      onChange={(e) => setFormStaffId(e.target.value as any)}
-                      className="w-full h-10 px-3 rounded-xl border bg-[#0c101a] border-white/10 text-white text-[12px] outline-none focus:border-sky-400"
+                      onChange={(e) => setFormStaffId(e.target.value as StaffMember["id"])}
+                      className={`w-full h-10 px-3 rounded-xl border text-[12px] outline-none focus:border-sky-400 ${
+                        isDark
+                          ? "bg-[#0c101a] border-white/10 text-white"
+                          : "bg-slate-50 border-slate-200 text-[#0B0F17]"
+                      }`}
                     >
                       {STAFF_MEMBERS.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -2504,13 +2611,17 @@ export default function WorkspaceAppointmentsView() {
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-medium text-neutral-400 block mb-1">
+                    <label className={`text-[11px] font-medium block mb-1 ${isDark ? "text-neutral-400" : "text-slate-600"}`}>
                       Appointment Category
                     </label>
                     <select
                       value={formCategory}
-                      onChange={(e) => setFormCategory(e.target.value as any)}
-                      className="w-full h-10 px-3 rounded-xl border bg-[#0c101a] border-white/10 text-white text-[12px] outline-none focus:border-sky-400"
+                      onChange={(e) => setFormCategory(e.target.value as AppointmentCategory)}
+                      className={`w-full h-10 px-3 rounded-xl border text-[12px] outline-none focus:border-sky-400 ${
+                        isDark
+                          ? "bg-[#0c101a] border-white/10 text-white"
+                          : "bg-slate-50 border-slate-200 text-[#0B0F17]"
+                      }`}
                     >
                       <option value="Course Enquiry">Course Enquiry</option>
                       <option value="Counselling">Career Counselling</option>
@@ -2523,13 +2634,17 @@ export default function WorkspaceAppointmentsView() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-medium text-neutral-400 block mb-1">
+                    <label className={`text-[11px] font-medium block mb-1 ${isDark ? "text-neutral-400" : "text-slate-600"}`}>
                       Start Time (24h)
                     </label>
                     <select
                       value={formTimeSlot}
                       onChange={(e) => setFormTimeSlot(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border bg-[#0c101a] border-white/10 text-white text-[12px] outline-none focus:border-sky-400 font-mono"
+                      className={`w-full h-10 px-3 rounded-xl border text-[12px] outline-none focus:border-sky-400 font-mono ${
+                        isDark
+                          ? "bg-[#0c101a] border-white/10 text-white"
+                          : "bg-slate-50 border-slate-200 text-[#0B0F17]"
+                      }`}
                     >
                       <option value="09:00">09:00 AM</option>
                       <option value="09:30">09:30 AM</option>
@@ -2553,7 +2668,7 @@ export default function WorkspaceAppointmentsView() {
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-medium text-neutral-400 block mb-1">
+                    <label className={`text-[11px] font-medium block mb-1 ${isDark ? "text-neutral-400" : "text-slate-600"}`}>
                       Duration
                     </label>
                     <div className="grid grid-cols-2 gap-2">
@@ -2562,8 +2677,12 @@ export default function WorkspaceAppointmentsView() {
                         onClick={() => setFormDuration(30)}
                         className={`h-10 rounded-xl border text-[11.5px] font-medium transition-all cursor-pointer ${
                           formDuration === 30
-                            ? "bg-white text-black border-white font-semibold"
-                            : "bg-white/5 border-white/10 text-neutral-300"
+                            ? isDark
+                              ? "bg-white text-black border-white font-semibold"
+                              : "bg-[#0B0F17] text-white border-[#0B0F17] font-semibold"
+                            : isDark
+                            ? "bg-white/5 border-white/10 text-neutral-300"
+                            : "bg-slate-50 border-slate-200 text-slate-700"
                         }`}
                       >
                         30 Mins
@@ -2573,8 +2692,12 @@ export default function WorkspaceAppointmentsView() {
                         onClick={() => setFormDuration(60)}
                         className={`h-10 rounded-xl border text-[11.5px] font-medium transition-all cursor-pointer ${
                           formDuration === 60
-                            ? "bg-white text-black border-white font-semibold"
-                            : "bg-white/5 border-white/10 text-neutral-300"
+                            ? isDark
+                              ? "bg-white text-black border-white font-semibold"
+                              : "bg-[#0B0F17] text-white border-[#0B0F17] font-semibold"
+                            : isDark
+                            ? "bg-white/5 border-white/10 text-neutral-300"
+                            : "bg-slate-50 border-slate-200 text-slate-700"
                         }`}
                       >
                         60 Mins
@@ -2591,14 +2714,14 @@ export default function WorkspaceAppointmentsView() {
                     onChange={(e) => setFormIsVideo(e.target.checked)}
                     className="w-4 h-4 rounded accent-sky-500 cursor-pointer"
                   />
-                  <label htmlFor="isVideo" className="text-[12px] text-neutral-300 cursor-pointer flex items-center gap-1.5">
-                    <Video className="w-3.5 h-3.5 text-sky-400" />
+                  <label htmlFor="isVideo" className={`text-[12px] cursor-pointer flex items-center gap-1.5 ${isDark ? "text-neutral-300" : "text-slate-700"}`}>
+                    <Video className="w-3.5 h-3.5 text-sky-500" aria-hidden="true" />
                     <span>Generate Virtual Video Meeting Link (Google Meet)</span>
                   </label>
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-medium text-neutral-400 block mb-1">
+                  <label className={`text-[11px] font-medium block mb-1 ${isDark ? "text-neutral-400" : "text-slate-600"}`}>
                     Consultation Brief & Remarks
                   </label>
                   <textarea
@@ -2606,7 +2729,11 @@ export default function WorkspaceAppointmentsView() {
                     value={formNotes}
                     onChange={(e) => setFormNotes(e.target.value)}
                     placeholder="Candidate background, course preferences, payment terms..."
-                    className="w-full p-2.5 rounded-xl border bg-white/[0.04] border-white/10 text-white text-[12px] outline-none focus:border-sky-400 transition-all resize-none"
+                    className={`w-full p-2.5 rounded-xl border text-[12px] outline-none focus:border-sky-400 transition-all resize-none ${
+                      isDark
+                        ? "bg-white/[0.04] border-white/10 text-white"
+                        : "bg-slate-50 border-slate-200 text-[#0B0F17]"
+                    }`}
                   />
                 </div>
 
@@ -2614,13 +2741,19 @@ export default function WorkspaceAppointmentsView() {
                   <button
                     type="button"
                     onClick={() => setIsAddModalOpen(false)}
-                    className="px-4 py-2 rounded-xl text-[12px] font-medium text-neutral-400 hover:text-white cursor-pointer"
+                    className={`px-4 py-2 rounded-xl text-[12px] font-medium cursor-pointer transition-colors ${
+                      isDark ? "text-neutral-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
+                    }`}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl text-[12px] font-medium bg-white text-black hover:bg-neutral-100 cursor-pointer transition-all shadow-md font-semibold"
+                    className={`px-5 py-2 rounded-xl text-[12px] cursor-pointer transition-all shadow-md font-semibold ${
+                      isDark
+                        ? "bg-white text-black hover:bg-neutral-100"
+                        : "bg-[#0B0F17] text-white hover:bg-slate-800"
+                    }`}
                   >
                     Confirm Appointment
                   </button>
@@ -2637,12 +2770,14 @@ export default function WorkspaceAppointmentsView() {
       <AnimatePresence>
         {toastMessage && (
           <motion.div
+            role="status"
+            aria-live="polite"
             initial={{ opacity: 0, y: 16, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.95 }}
             className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0B0F17] text-white border border-white/15 shadow-2xl text-[12px] select-none"
           >
-            <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
             <span>{toastMessage}</span>
           </motion.div>
         )}

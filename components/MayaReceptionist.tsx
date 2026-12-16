@@ -144,7 +144,7 @@ export default function MayaReceptionist() {
             className="lg:col-span-7 flex justify-center lg:justify-end w-full"
           >
             <div
-              className={`relative w-full max-w-[620px] aspect-[16/10.5] rounded-2xl sm:rounded-3xl border overflow-hidden flex items-center justify-center p-4 sm:p-6 transition-all duration-300 ${
+              className={`relative w-full max-w-[620px] min-h-[290px] sm:min-h-0 sm:aspect-[16/10.5] rounded-2xl sm:rounded-3xl border overflow-hidden flex items-center justify-center p-4 sm:p-6 transition-all duration-300 ${
                 isDark
                   ? "bg-[#050608] border-white/[0.08] shadow-[0_30px_90px_-20px_rgba(0,0,0,0.95),0_0_1px_1px_rgba(255,255,255,0.06)]"
                   : "bg-[#080A10] border-slate-300/80 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.04)]"

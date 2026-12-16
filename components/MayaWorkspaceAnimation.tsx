@@ -8,7 +8,6 @@ import {
   Users,
   Calendar,
   TrendingUp,
-  BarChart2,
   CheckCircle2,
   ArrowUp,
   Activity,
@@ -27,7 +26,6 @@ type AnimationPhase =
   | "typing"
   | "clicking-send"
   | "thinking"
-  | "building"
   | "dashboard";
 
 const PROMPT_TEXT = "How did our business perform today?";
@@ -129,6 +127,7 @@ function AppleCountUp({
   decimals = 0,
   suffix = "",
   suffixClassName = "",
+  reduceMotion = false,
 }: {
   value: number;
   duration?: number;
@@ -136,12 +135,18 @@ function AppleCountUp({
   decimals?: number;
   suffix?: string;
   suffixClassName?: string;
+  reduceMotion?: boolean;
 }) {
-  const [displayVal, setDisplayVal] = useState(0);
+  const [displayVal, setDisplayVal] = useState(reduceMotion ? value : 0);
 
   useEffect(() => {
+    if (reduceMotion) {
+      setDisplayVal(value);
+      return;
+    }
+
     let startTimestamp: number | null = null;
-    let reqId: number;
+    let reqId: number | undefined;
     const delayMs = delay * 1000;
     const durationMs = duration * 1000;
 
@@ -167,9 +172,9 @@ function AppleCountUp({
 
     return () => {
       clearTimeout(timer);
-      if (reqId) cancelAnimationFrame(reqId);
+      if (reqId !== undefined) cancelAnimationFrame(reqId);
     };
-  }, [value, duration, delay]);
+  }, [value, duration, delay, reduceMotion]);
 
   return (
     <span>
@@ -182,14 +187,16 @@ function AppleCountUp({
 }
 
 // Apple-grade staggered fluid card entrance animation
-const cardMotion = (idx: number) => ({
-  initial: { opacity: 0, y: 14, scale: 0.97 },
+const cardMotion = (idx: number, reduceMotion = false) => ({
+  initial: reduceMotion ? false : { opacity: 0, y: 14, scale: 0.97 },
   animate: { opacity: 1, y: 0, scale: 1 },
-  transition: {
-    duration: 0.55,
-    ease: [0.16, 1, 0.3, 1] as const,
-    delay: idx * 0.07,
-  },
+  transition: reduceMotion
+    ? { duration: 0 }
+    : {
+        duration: 0.55,
+        ease: [0.16, 1, 0.3, 1] as const,
+        delay: idx * 0.07,
+      },
 });
 
 // Biomechanical Cubic Bézier point evaluation for natural human motor trajectories
@@ -219,6 +226,7 @@ export default function MayaWorkspaceAnimation({
   const hasStartedRef = useRef(false);
   const isInViewRef = useRef(false);
   const shouldReduceMotion = useReducedMotion();
+  const uid = React.useId().replace(/:/g, "_");
 
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -227,12 +235,12 @@ export default function MayaWorkspaceAnimation({
   const sendBtnRef = useRef<HTMLButtonElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const rippleRef = useRef<HTMLDivElement>(null);
-  const chartPathRef = useRef<SVGPathElement>(null);
-  const chartAreaRef = useRef<SVGPathElement>(null);
   const iconHeadingRef = useRef<HTMLDivElement>(null);
   const chatWindowRef = useRef<HTMLDivElement>(null);
 
-  const [phase, setPhase] = useState<AnimationPhase>("cursor-enter");
+  const [phase, setPhase] = useState<AnimationPhase>(() =>
+    shouldReduceMotion ? "dashboard" : "cursor-enter"
+  );
   const [typedText, setTypedText] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const [isSendActive, setIsSendActive] = useState(false);
@@ -240,6 +248,7 @@ export default function MayaWorkspaceAnimation({
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const delayedCallRef = useRef<gsap.core.Tween | null>(null);
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const restartRafRef = useRef<number | null>(null);
   const observerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const runAnimationRef = useRef<() => void>(() => { });
 
@@ -291,6 +300,10 @@ export default function MayaWorkspaceAnimation({
       delayedCallRef.current.kill();
       delayedCallRef.current = null;
     }
+    if (restartRafRef.current !== null) {
+      cancelAnimationFrame(restartRafRef.current);
+      restartRafRef.current = null;
+    }
     if (restartTimerRef.current) {
       clearTimeout(restartTimerRef.current);
       restartTimerRef.current = null;
@@ -317,7 +330,8 @@ export default function MayaWorkspaceAnimation({
     setIsSendActive(false);
 
     // Allow React state to commit and DOM elements to mount before starting timeline
-    requestAnimationFrame(() => {
+    restartRafRef.current = requestAnimationFrame(() => {
+      restartRafRef.current = null;
       restartTimerRef.current = setTimeout(() => {
         runAnimationRef.current();
       }, 60);
@@ -837,6 +851,7 @@ export default function MayaWorkspaceAnimation({
         {/* =============================================================== */}
         {/* PHASES 0, 1, 2: Interactive Prompt Bar View (Original Position) */}
         {/* =============================================================== */}
+        <AnimatePresence initial={false}>
         {(phase === "cursor-enter" ||
           phase === "typing" ||
           phase === "clicking-send") && (
@@ -845,7 +860,7 @@ export default function MayaWorkspaceAnimation({
               initial={{ opacity: 1 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.3 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.3 }}
               className="flex-1 flex flex-col items-center justify-center my-auto"
             >
               {/* Center Brand Mark Icon & Heading */}
@@ -933,13 +948,13 @@ export default function MayaWorkspaceAnimation({
                 {/* Primary Capsule Container with Clean Specular Edge */}
                 <div
                   ref={promptBarRef}
-                  className={`relative rounded-full px-5 py-2.5 sm:py-3 flex items-center justify-between border backdrop-blur-xl transition-all duration-500 ease-out ${isFocused
+                  className={`relative rounded-full px-5 py-2.5 sm:py-3 flex items-center justify-between border backdrop-blur-xl transition-colors duration-500 ease-out ${isFocused
                     ? isDark
                       ? "bg-[#0E121B] border-white/25 ring-1 ring-white/10 shadow-[0_4px_28px_rgba(0,0,0,0.5),0_0_20px_rgba(255,255,255,0.03)]"
                       : "bg-white border-slate-400 ring-1 ring-slate-200 shadow-[0_4px_24px_rgba(15,23,42,0.08)]"
                     : isDark
-                      ? "bg-[#0E121B]/95 border-white/[0.09] hover:border-white/25 hover:shadow-[0_8px_32px_rgba(0,0,0,0.45),0_0_18px_rgba(255,255,255,0.04)] shadow-[0_4px_24px_rgba(0,0,0,0.35)]"
-                      : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-slate-300 hover:shadow-[0_8px_24px_rgba(15,23,42,0.06),0_0_16px_rgba(15,23,42,0.02)] shadow-[0_4px_16px_rgba(15,23,42,0.04)]"
+                      ? "bg-[#0E121B]/95 border-white/[0.09] shadow-[0_4px_24px_rgba(0,0,0,0.35)]"
+                      : "bg-[#F8FAFC] border-[#E2E8F0] shadow-[0_4px_16px_rgba(15,23,42,0.04)]"
                     }`}
                 >
                   {/* Input Text / Caret */}
@@ -978,10 +993,10 @@ export default function MayaWorkspaceAnimation({
                     type="button"
                     tabIndex={-1}
                     aria-hidden="true"
-                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 pointer-events-none will-change-transform shrink-0 ${isSendActive
+                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors duration-200 pointer-events-none will-change-transform shrink-0 ${isSendActive
                       ? isDark
-                        ? "bg-white text-black shadow-sm scale-105"
-                        : "bg-[#0F172A] text-white shadow-sm scale-105"
+                        ? "bg-white text-black shadow-sm"
+                        : "bg-[#0F172A] text-white shadow-sm"
                       : isDark
                         ? "bg-white/[0.06] text-white/55 border border-white/[0.08]"
                         : "bg-slate-100 text-[#64748B] border border-slate-200"
@@ -1000,10 +1015,10 @@ export default function MayaWorkspaceAnimation({
         {phase === "thinking" && (
           <motion.div
             key="thinking-phase"
-            initial={{ opacity: 0, scale: 0.98 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.99 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.99 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.3, ease: [0.16, 1, 0.3, 1] }}
             className="absolute inset-0 z-10 flex flex-col items-center justify-center w-full h-full"
           >
             <GeometricThinkingAnimation
@@ -1013,145 +1028,22 @@ export default function MayaWorkspaceAnimation({
           </motion.div>
         )}
 
-
-        {/* =============================================================== */}
-        {/* PHASE 4: "Maya is building" (Minimalist Skeleton Assembly)      */}
-        {/* =============================================================== */}
-        {phase === "building" && (
-          <motion.div
-            key="building-phase"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="flex-1 flex flex-col gap-2.5 justify-between"
-          >
-            {/* Assembly Header Pill */}
-            <div className="flex items-center justify-between gap-2 pb-0.5">
-              <div className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-ping" />
-                <span
-                  className={`text-[12px] font-medium tracking-[-0.01em] ${isDark ? "text-white" : "text-[#0F172A]"
-                    }`}
-                >
-                  Maya is building dashboards...
-                </span>
-              </div>
-              <span className="hidden @[470px]/workspace:inline text-[9.5px] font-mono text-[#8e95a5] uppercase tracking-wider">
-                Compiling 4 visual cards + spline stream
-              </span>
-            </div>
-
-            {/* Skeleton Grid: 4 Metric Wireframes */}
-            <div className="grid grid-cols-2 @[470px]/workspace:grid-cols-4 gap-2">
-              {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className={`rounded-xl p-2.5 border border-dashed flex flex-col justify-between h-16 @[470px]/workspace:h-[74px] transition-all animate-pulse ${isDark
-                    ? "border-white/[0.07] bg-white/[0.015]"
-                    : "border-slate-200 bg-slate-50/50"
-                    }`}
-                >
-                  <div
-                    className={`h-2.5 w-14 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
-                      }`}
-                  />
-                  <div
-                    className={`h-5 w-10 rounded my-1 ${isDark ? "bg-white/[0.09]" : "bg-slate-300"
-                      }`}
-                  />
-                  <div
-                    className={`h-2 w-9 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
-                      }`}
-                  />
-                </div>
-              ))}
-            </div>
-
-            {/* Skeleton Chart & Insight Assembly Wireframe */}
-            <div className="grid grid-cols-1 @[470px]/workspace:grid-cols-3 gap-2.5 flex-1">
-              {/* Wide Chart Wireframe */}
-              <div
-                className={`@[470px]/workspace:col-span-2 rounded-xl p-3.5 border border-dashed flex flex-col justify-between min-h-[124px] animate-pulse ${isDark
-                  ? "border-white/[0.07] bg-white/[0.015]"
-                  : "border-slate-200 bg-slate-50/50"
-                  }`}
-              >
-                <div className="flex justify-between">
-                  <div
-                    className={`h-3 w-32 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
-                      }`}
-                  />
-                  <div
-                    className={`h-3 w-14 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
-                      }`}
-                  />
-                </div>
-                {/* Simulated Waveform Wireframe */}
-                <div className="flex items-end gap-1.5 h-14 pt-2">
-                  {[20, 45, 30, 65, 80, 50, 95, 70, 85, 60, 90, 75].map(
-                    (h, idx) => (
-                      <div
-                        key={idx}
-                        style={{ height: `${h}%` }}
-                        className={`flex-1 rounded-t transition-all ${isDark ? "bg-white/[0.05]" : "bg-slate-200"
-                          }`}
-                      />
-                    )
-                  )}
-                </div>
-              </div>
-
-              {/* AI Insight Pill Wireframe */}
-              <div
-                className={`rounded-xl p-3.5 border border-dashed flex flex-col justify-between min-h-[124px] animate-pulse ${isDark
-                  ? "border-white/[0.07] bg-white/[0.015]"
-                  : "border-slate-200 bg-slate-50/50"
-                  }`}
-              >
-                <div
-                  className={`h-3 w-24 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
-                    }`}
-                />
-                <div className="flex flex-col gap-2 my-2">
-                  <div
-                    className={`h-2.5 w-full rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
-                      }`}
-                  />
-                  <div
-                    className={`h-2.5 w-4/5 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
-                      }`}
-                  />
-                  <div
-                    className={`h-2.5 w-3/5 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
-                      }`}
-                  />
-                </div>
-                <div
-                  className={`h-5 w-20 rounded ${isDark ? "bg-white/[0.09]" : "bg-slate-300"
-                    }`}
-                />
-              </div>
-            </div>
-          </motion.div>
-        )}
-
         {/* =============================================================== */}
         {/* PHASE 5: Live Produced Dashboards (Disciplined Luxury)         */}
         {/* =============================================================== */}
         {phase === "dashboard" && (
           <motion.div
             key="dashboard-phase"
-            initial={{ opacity: 0 }}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.4 }}
             className="flex-1 flex flex-col gap-2.5 justify-between"
           >
             {/* 4 KPI Metric Cards with Staggered Entrance & Apple Rolling Numbers */}
             <div className="grid grid-cols-2 @[470px]/workspace:grid-cols-4 gap-2.5">
               {/* Metric 1: Calls handled */}
               <motion.div
-                {...cardMotion(0)}
+                {...cardMotion(0, Boolean(shouldReduceMotion))}
                 className={`rounded-xl p-2.5 @[520px]/workspace:p-3 @[600px]/workspace:p-3.5 flex flex-col justify-between border transition-all ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
@@ -1171,19 +1063,23 @@ export default function MayaWorkspaceAnimation({
                 </div>
                 <div className="my-1.5 flex items-baseline justify-between">
                   <motion.span
-                    initial={{ opacity: 0, y: 5 }}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
+                    transition={
+                      shouldReduceMotion
+                        ? { duration: 0 }
+                        : { duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.15 }
+                    }
                     className={`text-[22px] @[520px]/workspace:text-[25px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-[#0F172A]"
                       }`}
                   >
-                    <AppleCountUp value={24} delay={0.25} duration={2.4} />
+                    <AppleCountUp value={24} delay={0.25} duration={2.4} reduceMotion={Boolean(shouldReduceMotion)} />
                   </motion.span>
                 </div>
                 <motion.div
-                  initial={{ opacity: 0, x: -4 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.45, delay: 1.15 }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.45, delay: 1.15 }}
                   className={`inline-flex items-center gap-0.5 text-[10px] @[560px]/workspace:text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
@@ -1194,7 +1090,7 @@ export default function MayaWorkspaceAnimation({
 
               {/* Metric 2: New Leads */}
               <motion.div
-                {...cardMotion(1)}
+                {...cardMotion(1, Boolean(shouldReduceMotion))}
                 className={`rounded-xl p-2.5 @[520px]/workspace:p-3 @[600px]/workspace:p-3.5 flex flex-col justify-between border transition-all ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
@@ -1214,19 +1110,23 @@ export default function MayaWorkspaceAnimation({
                 </div>
                 <div className="my-1.5 flex items-baseline justify-between">
                   <motion.span
-                    initial={{ opacity: 0, y: 5 }}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.22 }}
+                    transition={
+                      shouldReduceMotion
+                        ? { duration: 0 }
+                        : { duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.22 }
+                    }
                     className={`text-[22px] @[520px]/workspace:text-[25px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-[#0F172A]"
                       }`}
                   >
-                    <AppleCountUp value={12} delay={0.35} duration={2.3} />
+                    <AppleCountUp value={12} delay={0.35} duration={2.3} reduceMotion={Boolean(shouldReduceMotion)} />
                   </motion.span>
                 </div>
                 <motion.div
-                  initial={{ opacity: 0, x: -4 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.45, delay: 1.25 }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.45, delay: 1.25 }}
                   className={`inline-flex items-center gap-0.5 text-[10px] @[560px]/workspace:text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
@@ -1237,7 +1137,7 @@ export default function MayaWorkspaceAnimation({
 
               {/* Metric 3: Appointments */}
               <motion.div
-                {...cardMotion(2)}
+                {...cardMotion(2, Boolean(shouldReduceMotion))}
                 className={`rounded-xl p-2.5 @[520px]/workspace:p-3 @[600px]/workspace:p-3.5 flex flex-col justify-between border transition-all ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
@@ -1257,19 +1157,23 @@ export default function MayaWorkspaceAnimation({
                 </div>
                 <div className="my-1.5 flex items-baseline justify-between">
                   <motion.span
-                    initial={{ opacity: 0, y: 5 }}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.29 }}
+                    transition={
+                      shouldReduceMotion
+                        ? { duration: 0 }
+                        : { duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.29 }
+                    }
                     className={`text-[22px] @[520px]/workspace:text-[25px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-[#0F172A]"
                       }`}
                   >
-                    <AppleCountUp value={8} delay={0.45} duration={2.2} />
+                    <AppleCountUp value={8} delay={0.45} duration={2.2} reduceMotion={Boolean(shouldReduceMotion)} />
                   </motion.span>
                 </div>
                 <motion.div
-                  initial={{ opacity: 0, x: -4 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.45, delay: 1.35 }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.45, delay: 1.35 }}
                   className={`inline-flex items-center gap-0.5 text-[10px] @[560px]/workspace:text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
@@ -1280,7 +1184,7 @@ export default function MayaWorkspaceAnimation({
 
               {/* Metric 4: Conversion rate */}
               <motion.div
-                {...cardMotion(3)}
+                {...cardMotion(3, Boolean(shouldReduceMotion))}
                 className={`rounded-xl p-2.5 @[520px]/workspace:p-3 @[600px]/workspace:p-3.5 flex flex-col justify-between border transition-all ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
@@ -1300,9 +1204,13 @@ export default function MayaWorkspaceAnimation({
                 </div>
                 <div className="my-1.5 flex items-baseline justify-between">
                   <motion.span
-                    initial={{ opacity: 0, y: 5 }}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.36 }}
+                    transition={
+                      shouldReduceMotion
+                        ? { duration: 0 }
+                        : { duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.36 }
+                    }
                     className={`text-[22px] @[520px]/workspace:text-[25px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-black"
                       }`}
                   >
@@ -1312,13 +1220,14 @@ export default function MayaWorkspaceAnimation({
                       suffix="%"
                       delay={0.55}
                       duration={2.4}
+                      reduceMotion={Boolean(shouldReduceMotion)}
                     />
                   </motion.span>
                 </div>
                 <motion.div
-                  initial={{ opacity: 0, x: -4 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.45, delay: 1.45 }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.45, delay: 1.45 }}
                   className={`inline-flex items-center gap-0.5 text-[10px] @[560px]/workspace:text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
@@ -1332,7 +1241,7 @@ export default function MayaWorkspaceAnimation({
             <div className="grid grid-cols-1 @[470px]/workspace:grid-cols-12 gap-3 flex-1">
               {/* Left / Activity over the day Spline Chart (7 Cols) */}
               <motion.div
-                {...cardMotion(4)}
+                {...cardMotion(4, Boolean(shouldReduceMotion))}
                 className={`@[470px]/workspace:col-span-7 rounded-xl p-3.5 flex flex-col justify-between border transition-colors ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
@@ -1367,7 +1276,7 @@ export default function MayaWorkspaceAnimation({
                   >
                     <defs>
                       <linearGradient
-                        id="chartMonochromeGradient"
+                        id={`chartMonochromeGradient-${uid}`}
                         x1="0"
                         y1="0"
                         x2="0"
@@ -1407,10 +1316,10 @@ export default function MayaWorkspaceAnimation({
                     {/* Gradient Area Fill: Gentle Dissolve */}
                     <motion.path
                       d="M 0 100 Q 60 70, 110 82 T 220 30 T 310 55 T 400 15 L 400 120 L 0 120 Z"
-                      fill="url(#chartMonochromeGradient)"
-                      initial={{ opacity: 0 }}
+                      fill={`url(#chartMonochromeGradient-${uid})`}
+                      initial={shouldReduceMotion ? false : { opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      transition={{ duration: 1.4, ease: "easeOut", delay: 0.8 }}
+                      transition={shouldReduceMotion ? { duration: 0 } : { duration: 1.4, ease: "easeOut", delay: 0.8 }}
                     />
 
                     {/* Vertical Dashed Peak Guideline */}
@@ -1422,9 +1331,9 @@ export default function MayaWorkspaceAnimation({
                       stroke={isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)"}
                       strokeDasharray="2 3"
                       strokeWidth="1"
-                      initial={{ opacity: 0 }}
+                      initial={shouldReduceMotion ? false : { opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      transition={{ duration: 0.45, delay: 1.50 }}
+                      transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.45, delay: 1.50 }}
                     />
 
                     {/* Main Spline Line: Fluid Progressive Draw-in */}
@@ -1434,12 +1343,16 @@ export default function MayaWorkspaceAnimation({
                       stroke={isDark ? "#FFFFFF" : "#0F172A"}
                       strokeWidth="1.75"
                       strokeLinecap="round"
-                      initial={{ pathLength: 0, opacity: 0 }}
+                      initial={shouldReduceMotion ? false : { pathLength: 0, opacity: 0 }}
                       animate={{ pathLength: 1, opacity: 1 }}
-                      transition={{
-                        pathLength: { duration: 2.8, ease: [0.16, 1, 0.3, 1], delay: 0.25 },
-                        opacity: { duration: 0.3, delay: 0.25 },
-                      }}
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : {
+                              pathLength: { duration: 2.8, ease: [0.16, 1, 0.3, 1], delay: 0.25 },
+                              opacity: { duration: 0.3, delay: 0.25 },
+                            }
+                      }
                     />
 
                     {/* Peak Point Concentric Halo */}
@@ -1451,14 +1364,18 @@ export default function MayaWorkspaceAnimation({
                       stroke={isDark ? "#FFFFFF" : "#0F172A"}
                       strokeWidth="1"
                       strokeOpacity="0.22"
-                      initial={{ scale: 0, opacity: 0 }}
+                      initial={shouldReduceMotion ? false : { scale: 0, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 350,
-                        damping: 20,
-                        delay: 1.48,
-                      }}
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : {
+                              type: "spring",
+                              stiffness: 350,
+                              damping: 20,
+                              delay: 1.48,
+                            }
+                      }
                     />
 
                     {/* Peak Point Core Dot */}
@@ -1467,22 +1384,26 @@ export default function MayaWorkspaceAnimation({
                       cy="30"
                       r="3"
                       fill={isDark ? "#FFFFFF" : "#0F172A"}
-                      initial={{ scale: 0, opacity: 0 }}
+                      initial={shouldReduceMotion ? false : { scale: 0, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 420,
-                        damping: 22,
-                        delay: 1.48,
-                      }}
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : {
+                              type: "spring",
+                              stiffness: 420,
+                              damping: 22,
+                              delay: 1.48,
+                            }
+                      }
                     />
                   </svg>
 
                   {/* Minimal Frosted Peak Annotation Pill */}
                   <motion.div
-                    initial={{ opacity: 0, y: 3 }}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 3 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1], delay: 1.55 }}
+                    transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.45, ease: [0.16, 1, 0.3, 1], delay: 1.55 }}
                     className="absolute top-1.5 left-[55%] -translate-x-1/2 pointer-events-none"
                   >
                     <div
@@ -1519,7 +1440,7 @@ export default function MayaWorkspaceAnimation({
 
               {/* Right / Executive summary Card (5 Cols) */}
               <motion.div
-                {...cardMotion(5)}
+                {...cardMotion(5, Boolean(shouldReduceMotion))}
                 className={`@[470px]/workspace:col-span-5 rounded-xl p-3.5 flex flex-col justify-between border transition-colors ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
@@ -1542,9 +1463,9 @@ export default function MayaWorkspaceAnimation({
                   </div>
 
                   <motion.p
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.52 }}
+                    transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.52 }}
                     className={`text-[10.5px] @[560px]/workspace:text-[11.5px] leading-relaxed mt-2.5 font-normal tracking-[-0.005em] ${isDark ? "text-[#9ca3af]" : "text-[#334155]"
                       }`}
                   >
@@ -1554,9 +1475,9 @@ export default function MayaWorkspaceAnimation({
 
                 {/* Static Executive Status Indicators (Professional & Clean Metadata matching UI) */}
                 <motion.div
-                  initial={{ opacity: 0, y: 6 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1], delay: 0.62 }}
+                  transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.45, ease: [0.16, 1, 0.3, 1], delay: 0.62 }}
                   className="flex items-center gap-2 pt-3 select-none"
                 >
                   <div
@@ -1566,7 +1487,7 @@ export default function MayaWorkspaceAnimation({
                         : "bg-white border-[#E2E8F0] text-[#64748B]"
                     }`}
                   >
-                    <ArrowUpRight className="w-3 h-3 opacity-60 shrink-0" />
+                    <ArrowUpRight className="w-3 h-3 opacity-60 shrink-0" aria-hidden="true" />
                     <span>Export summary</span>
                   </div>
                   <div
@@ -1576,7 +1497,7 @@ export default function MayaWorkspaceAnimation({
                         : "bg-white border-[#E2E8F0] text-[#64748B]"
                     }`}
                   >
-                    <CheckCircle2 className="w-3 h-3 opacity-60 shrink-0" />
+                    <CheckCircle2 className="w-3 h-3 opacity-60 shrink-0" aria-hidden="true" />
                     <span>Sync CRM</span>
                   </div>
                 </motion.div>
@@ -1584,6 +1505,7 @@ export default function MayaWorkspaceAnimation({
             </div>
           </motion.div>
         )}
+        </AnimatePresence>
 
         {/* =============================================================== */}
         {/* Animated Virtual Cursor                                         */}
@@ -1591,8 +1513,8 @@ export default function MayaWorkspaceAnimation({
         {/* Animated Virtual Cursor - strictly visible only on chat interface */}
         <div
           ref={cursorRef}
-          className={`absolute top-0 left-0 pointer-events-none z-50 will-change-transform transition-opacity duration-200 ${
-            phase === "cursor-enter" || phase === "typing" || phase === "clicking-send"
+          className={`absolute top-0 left-0 pointer-events-none z-50 will-change-transform ${
+            !shouldReduceMotion && (phase === "cursor-enter" || phase === "typing" || phase === "clicking-send")
               ? "opacity-100"
               : "opacity-0 invisible"
           }`}

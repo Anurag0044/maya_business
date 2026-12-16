@@ -197,8 +197,10 @@ export default function OnboardingSteps() {
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("annual");
 
   const sectionRef = useRef<HTMLElement>(null);
+  const previewStageRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const isProgrammaticScrollRef = useRef(false);
+  const manualMobileLockRef = useRef(false);
   const scrollResetTimerRef = useRef<number | null>(null);
   const rafIdRef = useRef<number | null>(null);
 
@@ -213,11 +215,18 @@ export default function OnboardingSteps() {
     let progress = 0;
 
     if (vw >= 1024) {
+      manualMobileLockRef.current = false;
       const totalScroll = Math.max(1, rect.height - vh);
       progress = Math.min(1, Math.max(0, -rect.top / totalScroll));
     } else {
-      const startY = vh * 0.62;
-      const endY = vh * 0.9;
+      // Clear manual tap lock once user leaves the section so returning scroll-sync feels natural
+      if (rect.bottom < -40 || rect.top > vh + 40) {
+        manualMobileLockRef.current = false;
+      }
+      if (manualMobileLockRef.current) return;
+
+      const startY = vh * 0.58;
+      const endY = vh * 0.34;
       const totalTravel = Math.max(1, rect.height + startY - endY);
       progress = Math.min(1, Math.max(0, (startY - rect.top) / totalTravel));
     }
@@ -292,6 +301,12 @@ export default function OnboardingSteps() {
         window.scrollTo({
           top: targetY,
           behavior: shouldReduceMotion ? "auto" : "smooth",
+        });
+      } else {
+        manualMobileLockRef.current = true;
+        previewStageRef.current?.scrollIntoView({
+          behavior: shouldReduceMotion ? "auto" : "smooth",
+          block: "nearest",
         });
       }
     },
@@ -375,9 +390,7 @@ export default function OnboardingSteps() {
             </div>
 
             <div
-              role="tablist"
               aria-label="Onboarding steps"
-              aria-orientation="vertical"
               className={`border-t ${
                 isDark ? "border-white/[0.08]" : "border-[#E2E8F0]"
               }`}
@@ -415,28 +428,31 @@ export default function OnboardingSteps() {
                           tabRefs.current[idx] = el;
                         }}
                         type="button"
-                        role="tab"
                         id={tabId}
-                        aria-selected={isActive}
+                        aria-expanded={isActive}
+                        aria-current={isActive ? "step" : undefined}
                         aria-controls={panelId}
-                        tabIndex={isActive ? 0 : -1}
                         onClick={() => selectStep(idx, true)}
                         onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                        className="w-full text-left cursor-pointer outline-none rounded-md focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:ring-slate-400"
+                        className={`w-full text-left cursor-pointer outline-none rounded-md focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:ring-slate-400 ${
+                          isDark
+                            ? "focus-visible:ring-offset-[#060709]"
+                            : "focus-visible:ring-offset-white"
+                        }`}
                       >
-                        <h3
+                        <h2
                           className={`text-[clamp(1.38rem,2.1vw,2rem)] font-light tracking-[-0.025em] leading-[1.12] transition-colors duration-300 ${
                             isActive
                               ? isDark
                                 ? "text-white"
                                 : "text-[#0B0F17]"
                               : isDark
-                                ? "text-[#586072] hover:text-[#9ca3af]"
+                                ? "text-[#7C8494] hover:text-[#9ca3af]"
                                 : "text-[#64748B] hover:text-[#334155]"
                           }`}
                         >
                           {step.title}
-                        </h3>
+                        </h2>
 
                         <p
                           className={`mt-2 text-[13px] sm:text-[13.5px] lg:text-[14px] leading-[1.6] font-normal max-w-[360px] transition-colors duration-300 ${
@@ -445,8 +461,8 @@ export default function OnboardingSteps() {
                                 ? "text-[#9ca3af]"
                                 : "text-[#475569]"
                               : isDark
-                                ? "text-[#4B5563]"
-                                : "text-[#94A3B8]"
+                                ? "text-[#7C8494]"
+                                : "text-[#64748B]"
                           }`}
                         >
                           {step.description}
@@ -493,6 +509,7 @@ export default function OnboardingSteps() {
           {/* RIGHT COLUMN: SOFT ARCHITECTURAL STAGE + FLOATING STEP PREVIEW    */}
           {/* ================================================================= */}
           <motion.div
+            ref={previewStageRef}
             initial={
               shouldReduceMotion ? false : { opacity: 0, y: 24, scale: 0.985 }
             }
@@ -535,7 +552,7 @@ export default function OnboardingSteps() {
 
               {/* Active Step Preview Card */}
               <div
-                role="tabpanel"
+                role="region"
                 id={`${baseId}-panel-${activeStep.id}`}
                 aria-labelledby={`${baseId}-tab-${activeStep.id}`}
                 className="relative z-10 w-full max-w-[390px] select-none"
@@ -587,8 +604,8 @@ export default function OnboardingSteps() {
                           aria-hidden="true"
                           className={`w-full rounded-full px-4.5 py-2.5 text-[12.5px] border ${
                             isDark
-                              ? "bg-[#0A0D14] border-white/[0.10] text-[#6B7280]"
-                              : "bg-white border-[#E2E8F0] text-[#94A3B8]"
+                              ? "bg-[#0A0D14] border-white/[0.10] text-[#8E95A5]"
+                              : "bg-white border-[#E2E8F0] text-[#64748B]"
                           }`}
                         >
                           Enter your work email
@@ -856,7 +873,7 @@ export default function OnboardingSteps() {
                           </span>
                           <span
                             className={`text-[10.5px] font-mono tabular-nums ${
-                              isDark ? "text-[#6B7280]" : "text-[#94A3B8]"
+                              isDark ? "text-[#8E95A5]" : "text-[#64748B]"
                             }`}
                           >
                             24/7 Active

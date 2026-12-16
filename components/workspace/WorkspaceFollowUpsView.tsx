@@ -21,12 +21,8 @@ import {
   X,
   ArrowRight,
   Edit3,
-  RotateCcw,
-  SlidersHorizontal,
-  LayoutGrid,
   Check,
   User,
-  Sparkles,
 } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 
@@ -558,15 +554,31 @@ export default function WorkspaceFollowUpsView() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2800);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2800);
   };
 
   // Currently Selected Item
   const activeFollowUp = useMemo(() => {
     return followups.find((f) => f.id === selectedFollowUpId) || followups[0];
   }, [followups, selectedFollowUpId]);
+
+  const [noteDraft, setNoteDraft] = useState(activeFollowUp.notes);
+  useEffect(() => {
+    setNoteDraft(activeFollowUp.notes);
+  }, [activeFollowUp.id, activeFollowUp.notes]);
 
   // Tab Counts for Segmented Control
   const tabCounts = useMemo(() => {
@@ -1012,7 +1024,7 @@ export default function WorkspaceFollowUpsView() {
                   <button
                     key={tab.key}
                     type="button"
-                    onClick={() => setActiveStatusTab(tab.key as any)}
+                    onClick={() => setActiveStatusTab(tab.key as "All" | "Pending" | "Today" | "Overdue" | "Completed")}
                     className={`relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-medium transition-colors duration-200 cursor-pointer select-none ${
                       isActive
                         ? isDark
@@ -1034,7 +1046,7 @@ export default function WorkspaceFollowUpsView() {
                     )}
                     <span className="relative z-10">{tab.label}</span>
                     <span
-                      className={`relative z-10 px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
+                      className={`relative z-10 px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums leading-none ${
                         isActive
                           ? isDark
                             ? "bg-black/10 text-black font-bold"
@@ -1366,11 +1378,11 @@ export default function WorkspaceFollowUpsView() {
           {isInspectorOpen && (
             <motion.div
               key="followup-details-inspector"
-              initial={{ opacity: 0, x: 20, width: 0 }}
-              animate={{ opacity: 1, x: 0, width: 360 }}
-              exit={{ opacity: 0, x: 20, width: 0 }}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className={`w-[360px] shrink-0 h-full flex flex-col justify-between overflow-hidden rounded-2xl border transition-all select-none ${
+              className={`fixed inset-y-0 right-0 z-40 lg:static lg:z-auto w-[min(360px,100vw)] lg:w-[360px] shrink-0 h-full flex flex-col justify-between overflow-hidden rounded-2xl border transition-all select-none shadow-2xl lg:shadow-none ${
                 isDark
                   ? "bg-gradient-to-b from-[#111724]/98 via-[#0c101a]/98 to-[#080b12]/98 border-white/[0.09] shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
                   : "bg-white border-slate-200/90 shadow-sm"
@@ -1685,8 +1697,10 @@ export default function WorkspaceFollowUpsView() {
                 {inspectorTab === "Notes" && (
                   <div className="space-y-3">
                     <textarea
+                      key={activeFollowUp.id}
                       rows={4}
-                      defaultValue={activeFollowUp.notes}
+                      value={noteDraft}
+                      onChange={(e) => setNoteDraft(e.target.value)}
                       placeholder="Add internal notes for this follow-up..."
                       className={`w-full p-3 rounded-2xl border text-[12px] outline-none transition-all ${
                         isDark
@@ -1698,7 +1712,14 @@ export default function WorkspaceFollowUpsView() {
                       type="button"
                       whileHover={{ scale: 1.01 }}
                       whileTap={{ scale: 0.98 }}
-                      onClick={() => showToast("Note updated successfully.")}
+                      onClick={() => {
+                        setFollowups((prev) =>
+                          prev.map((f) =>
+                            f.id === activeFollowUp.id ? { ...f, notes: noteDraft } : f
+                          )
+                        );
+                        showToast("Note updated successfully.");
+                      }}
                       className={`w-full py-2 rounded-full text-[12px] font-medium transition-all cursor-pointer ${
                         isDark ? "bg-white text-black font-semibold" : "bg-slate-900 text-white font-semibold"
                       }`}
@@ -1720,6 +1741,9 @@ export default function WorkspaceFollowUpsView() {
         {isCreateModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Schedule New Follow-up"
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -1729,10 +1753,13 @@ export default function WorkspaceFollowUpsView() {
             >
               <button
                 type="button"
+                aria-label="Close schedule follow-up modal"
                 onClick={() => setIsCreateModalOpen(false)}
-                className="absolute top-4.5 right-4.5 text-neutral-400 hover:text-white cursor-pointer"
+                className={`absolute top-4.5 right-4.5 cursor-pointer transition-colors ${
+                  isDark ? "text-neutral-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
+                }`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
 
               <div className="flex items-center gap-3 mb-4">

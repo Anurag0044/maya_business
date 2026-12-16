@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import BottomNav from "@/components/BottomNav";
@@ -11,11 +11,13 @@ import MayaAgentShowcase from "@/components/MayaAgentShowcase";
 import MayaReceptionist from "@/components/MayaReceptionist";
 import ClosingShowcase from "@/components/ClosingShowcase";
 import OnboardingSteps from "@/components/OnboardingSteps";
+import WorkspaceShowcase from "@/components/WorkspaceShowcase";
 import Footer from "@/components/Footer";
 import { usePageLoad } from "@/context/PageLoadContext";
 
 export default function Home() {
   const { isPageReady } = usePageLoad();
+  const shouldReduceMotion = useReducedMotion();
 
   return (
     <>
@@ -26,9 +28,9 @@ export default function Home() {
       <Navbar />
 
       <motion.main
-        initial={{ opacity: 0.88, scale: 0.995 }}
-        animate={isPageReady ? { opacity: 1, scale: 1 } : { opacity: 0.88, scale: 0.995 }}
-        transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+        initial={shouldReduceMotion ? false : { opacity: 0.88 }}
+        animate={{ opacity: isPageReady || shouldReduceMotion ? 1 : 0.88 }}
+        transition={{ duration: shouldReduceMotion ? 0 : 0.75, ease: [0.16, 1, 0.3, 1] }}
         className="relative min-h-screen w-full flex flex-col bg-[#060709] text-white overflow-x-clip selection:bg-neutral-500/20"
       >
         {/* ========================================================================= */}
@@ -71,9 +73,14 @@ export default function Home() {
         <ClosingShowcase />
 
         {/* ========================================================================= */}
-        {/* 5. GETTING STARTED STEPS & MINIMAL ARCHITECTURAL FOOTER                   */}
+        {/* 5. GETTING STARTED STEPS                                                  */}
         {/* ========================================================================= */}
         <OnboardingSteps />
+
+        {/* ========================================================================= */}
+        {/* 6. WORKSPACE REPLICA SHOWCASE & MINIMAL ARCHITECTURAL FOOTER              */}
+        {/* ========================================================================= */}
+        <WorkspaceShowcase />
         <Footer />
       </motion.main>
     </>

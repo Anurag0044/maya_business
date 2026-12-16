@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
-import { Search, Bell } from "lucide-react";
+import { Search, Bell, Menu, X } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import ThemeToggle from "@/components/ThemeToggle";
 import MayaBrand from "@/components/MayaBrand";
@@ -10,11 +9,15 @@ import MayaBrand from "@/components/MayaBrand";
 interface WorkspaceHeaderProps {
   isAgentChatOpen?: boolean;
   onToggleAgentChat?: () => void;
+  isMobileSidebarOpen?: boolean;
+  onToggleMobileSidebar?: () => void;
 }
 
 export default function WorkspaceHeader({
   isAgentChatOpen = false,
   onToggleAgentChat,
+  isMobileSidebarOpen = false,
+  onToggleMobileSidebar,
 }: WorkspaceHeaderProps) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -23,14 +26,29 @@ export default function WorkspaceHeader({
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full h-13 sm:h-13.5 px-5 sm:px-6 flex items-center justify-between border-b shrink-0 transition-all duration-300 ${
+      className={`sticky top-0 z-40 w-full h-13 sm:h-13.5 px-4 sm:px-6 flex items-center justify-between border-b shrink-0 transition-all duration-300 ${
         isDark
           ? "bg-[#060709]/85 border-white/[0.08] backdrop-blur-xl text-white shadow-[0_8px_32px_rgba(0,0,0,0.45)]"
           : "bg-white/90 border-[#E2E8F0] backdrop-blur-xl text-[#0F172A] shadow-xs"
       }`}
     >
-      {/* Left: Authentic MayaBrand Lockup */}
-      <div className="flex items-center gap-6 shrink-0">
+      {/* Left: Mobile Sidebar Toggle + Authentic MayaBrand Lockup */}
+      <div className="flex items-center gap-3 sm:gap-6 shrink-0">
+        {onToggleMobileSidebar && (
+          <button
+            type="button"
+            onClick={onToggleMobileSidebar}
+            aria-expanded={isMobileSidebarOpen}
+            aria-label={isMobileSidebarOpen ? "Close workspace navigation" : "Open workspace navigation"}
+            className={`md:hidden w-8.5 h-8.5 rounded-lg border flex items-center justify-center transition-colors cursor-pointer outline-none focus-visible:ring-2 ${
+              isDark
+                ? "bg-white/[0.04] border-white/[0.08] text-white/85 hover:text-white hover:bg-white/[0.08] focus-visible:ring-white/80"
+                : "bg-slate-100/90 border-[#E2E8F0] text-[#0F172A] hover:bg-slate-200/80 focus-visible:ring-[#0F172A]"
+            }`}
+          >
+            {isMobileSidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+        )}
         <MayaBrand href="/" animated={false} />
       </div>
 
@@ -48,18 +66,20 @@ export default function WorkspaceHeader({
           }`}
         >
           <Search
+            aria-hidden="true"
             className={`w-3.5 h-3.5 shrink-0 transition-colors ${
               searchFocused
                 ? isDark
                   ? "text-white"
                   : "text-[#0B0F17]"
                 : isDark
-                ? "text-[#556070]"
-                : "text-slate-400"
+                ? "text-[#7C8494]"
+                : "text-slate-500"
             }`}
           />
           <input
             type="text"
+            aria-label="Search leads, appointments, calls"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
             onFocus={() => setSearchFocused(true)}
@@ -67,14 +87,20 @@ export default function WorkspaceHeader({
             placeholder="Search leads, appointments, calls..."
             className={`w-full ml-2.5 bg-transparent text-[12.5px] outline-none font-normal placeholder:transition-opacity ${
               isDark
-                ? "text-white placeholder:text-[#556070]"
-                : "text-[#0F172A] placeholder:text-[#94A3B8]"
+                ? "text-white placeholder:text-[#7C8494]"
+                : "text-[#0F172A] placeholder:text-[#64748B]"
             }`}
           />
           {searchValue && (
             <button
+              type="button"
               onClick={() => setSearchValue("")}
-              className="text-xs text-[#6b7280] hover:text-white px-1"
+              aria-label="Clear workspace search"
+              className={`text-xs px-1 rounded outline-none focus-visible:ring-1 cursor-pointer transition-colors ${
+                isDark
+                  ? "text-[#8e95a5] hover:text-white focus-visible:ring-white/70"
+                  : "text-[#64748B] hover:text-[#0F172A] focus-visible:ring-[#0F172A]"
+              }`}
             >
               ×
             </button>
@@ -98,8 +124,13 @@ export default function WorkspaceHeader({
           aria-label="Notifications"
           title="Notifications"
         >
-          <Bell className="w-4 h-4" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 ring-2 ring-[#060709] dark:ring-[#060709]" />
+          <Bell className="w-4 h-4" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 ring-2 ${
+              isDark ? "ring-[#060709]" : "ring-white"
+            }`}
+          />
         </button>
 
         {/* Agent Chat Side Toggle Bar Button - Minimal, premium squircle matching Cursor / VS Code layout toggle */}

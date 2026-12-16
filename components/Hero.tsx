@@ -89,7 +89,10 @@ export default function Hero() {
           className="group inline-flex items-center gap-2 px-5 py-2 sm:px-5.5 sm:py-2 rounded-full bg-white text-black font-medium text-[12.5px] hover:bg-neutral-100 active:scale-[0.98] transition-all duration-300 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-white/80"
         >
           <span>Get started</span>
-          <span className="text-[12.5px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
+          <span
+            aria-hidden="true"
+            className="text-[12.5px] leading-none transition-transform duration-200 group-hover:translate-x-0.5"
+          >
             →
           </span>
         </Link>

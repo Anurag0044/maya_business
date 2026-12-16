@@ -160,7 +160,10 @@ export default function Navbar() {
             className="group relative inline-flex items-center gap-1 sm:gap-1.5 px-3 py-1.5 sm:px-5 sm:py-2 rounded-full bg-white text-black font-medium text-[11.5px] sm:text-[12.5px] hover:bg-neutral-100 active:scale-[0.98] transition-all duration-300 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-white/80 whitespace-nowrap shrink-0"
           >
             <span>Sign in</span>
-            <span className="text-[12px] sm:text-[13px] leading-none transition-transform duration-300 ease-out group-hover:translate-x-0.5">
+            <span
+              aria-hidden="true"
+              className="text-[12px] sm:text-[13px] leading-none transition-transform duration-300 ease-out group-hover:translate-x-0.5"
+            >
               →
             </span>
           </Link>

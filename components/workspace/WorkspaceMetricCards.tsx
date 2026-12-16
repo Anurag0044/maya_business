@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { motion } from "framer-motion";
 import {
   Users,
@@ -125,6 +125,7 @@ function AnimatedCounter({
 export default function WorkspaceMetricCards() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
+  const uid = useId().replace(/:/g, "");
   const [kpis, setKpis] = useState<BackendDashboardKPIs | null>(null);
 
   useEffect(() => {
@@ -192,9 +193,10 @@ export default function WorkspaceMetricCards() {
               </span>
 
               <Icon
+                aria-hidden="true"
                 className={`w-3.5 h-3.5 shrink-0 stroke-[1.4] transition-colors duration-200 ${isDark
-                    ? "text-[#717682] group-hover:text-white"
-                    : "text-slate-400 group-hover:text-slate-700"
+                    ? "text-[#8E95A5] group-hover:text-white"
+                    : "text-slate-500 group-hover:text-slate-700"
                   }`}
               />
             </div>
@@ -214,9 +216,10 @@ export default function WorkspaceMetricCards() {
                   viewBox="0 0 120 32"
                   className="w-full h-full overflow-visible"
                   fill="none"
+                  aria-hidden="true"
                 >
                   <defs>
-                    <linearGradient id={`spark-grad-${card.id}`} x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id={`spark-grad-${uid}-${card.id}`} x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={strokeColor} stopOpacity={isDark ? "0.18" : "0.12"} />
                       <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
                     </linearGradient>
@@ -225,7 +228,7 @@ export default function WorkspaceMetricCards() {
                   {/* Gentle Shaded Area */}
                   <motion.path
                     d={`${card.sparklineD} L 120 32 L 0 32 Z`}
-                    fill={`url(#spark-grad-${card.id})`}
+                    fill={`url(#spark-grad-${uid}-${card.id})`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.6, delay: 0.15 + idx * 0.05 }}
@@ -255,19 +258,20 @@ export default function WorkspaceMetricCards() {
                 className={`font-medium shrink-0 ${card.isPositive
                     ? isDark
                       ? "text-[#fbbf24]"
-                      : "text-[#d97706]"
+                      : "text-[#b45309]"
                     : isDark
                       ? "text-rose-400"
                       : "text-rose-600"
                   }`}
               >
-                {card.isPositive ? "↑" : "↓"} {card.isPositive ? "+" : "-"}{card.changePct}%
+                <span aria-hidden="true">{card.isPositive ? "↑" : "↓"}</span>{" "}
+                {card.isPositive ? "+" : "-"}{card.changePct}%
               </span>
 
-              <span className={`shrink-0 ${isDark ? "text-white/20" : "text-slate-300"}`}>·</span>
+              <span aria-hidden="true" className={`shrink-0 ${isDark ? "text-white/20" : "text-slate-300"}`}>·</span>
 
               <span
-                className={`truncate ${isDark ? "text-[#717682]" : "text-slate-500"
+                className={`truncate ${isDark ? "text-[#8E95A5]" : "text-slate-500"
                   }`}
               >
                 {card.timeframe}

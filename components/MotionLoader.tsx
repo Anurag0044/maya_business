@@ -43,7 +43,18 @@ export default function MotionLoader({
     onCompleteRef.current?.();
   }, [setPageReady]);
 
+  // Guarantee page readiness is restored if MotionLoader unmounts before completing
   useEffect(() => {
+    return () => {
+      if (!finishedRef.current) {
+        setPageReady(true);
+      }
+    };
+  }, [setPageReady]);
+
+  useEffect(() => {
+    if (finishedRef.current) return;
+
     if (shouldReduceMotion) {
       handleFinish();
       return;
@@ -53,6 +64,7 @@ export default function MotionLoader({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+        if (e.key === " ") e.preventDefault();
         handleFinish();
       }
     };
@@ -82,18 +94,35 @@ export default function MotionLoader({
           initial={{ opacity: 1 }}
           exit={{
             opacity: 0,
-            transition: { duration: 0.46, ease: EASE_IN_OUT_SMOOTH },
+            transition: shouldReduceMotion
+              ? { duration: 0 }
+              : { duration: 0.46, ease: EASE_IN_OUT_SMOOTH },
           }}
           onClick={handleFinish}
           className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#060709] select-none cursor-pointer overflow-hidden"
         >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleFinish();
+            }}
+            className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-[110] focus:px-3.5 focus:py-1.5 focus:rounded-full focus:bg-white focus:text-[#0B0F17] focus:text-xs focus:font-medium focus:outline-none focus:ring-2 focus:ring-white/80"
+          >
+            Skip loading animation
+          </button>
+
           {/* Whisper-soft radial depth vignette (Linear / Apple focal halo) */}
           <motion.div
             aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.92 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.04 }}
-            transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+            exit={
+              shouldReduceMotion
+                ? { opacity: 0, transition: { duration: 0 } }
+                : { opacity: 0, scale: 1.04 }
+            }
+            transition={{ duration: shouldReduceMotion ? 0 : 0.7, ease: EASE_OUT_EXPO }}
             className="pointer-events-none absolute inset-0"
             style={{
               background:
@@ -103,15 +132,19 @@ export default function MotionLoader({
 
           {/* Centered Architectural Lockup */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.985 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.985 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{
-              opacity: 0,
-              y: -6,
-              scale: 0.985,
-              transition: { duration: 0.36, ease: EASE_IN_OUT_SMOOTH },
-            }}
-            transition={{ duration: 0.48, ease: EASE_OUT_EXPO }}
+            exit={
+              shouldReduceMotion
+                ? { opacity: 0, transition: { duration: 0 } }
+                : {
+                    opacity: 0,
+                    y: -6,
+                    scale: 0.985,
+                    transition: { duration: 0.36, ease: EASE_IN_OUT_SMOOTH },
+                  }
+            }
+            transition={{ duration: shouldReduceMotion ? 0 : 0.48, ease: EASE_OUT_EXPO }}
             className="relative z-10 flex flex-col items-center justify-center gap-4 sm:gap-4.5"
           >
             {/* 1. Brushed Titanium Arcs Joining Seamlessly (Own Full-Canvas SVGs so Zero Clipping or Tear) */}

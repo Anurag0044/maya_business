@@ -27,8 +27,6 @@ import {
   Tag,
   ShieldCheck,
   Check,
-  Clock,
-  Sparkles,
 } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 
@@ -540,9 +538,20 @@ export default function WorkspaceContactsView() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2800);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2800);
   };
 
   const copyToClipboard = (text: string, label: string) => {
@@ -598,12 +607,24 @@ export default function WorkspaceContactsView() {
     });
   }, [contacts, activeTypeTab, statusFilter, sourceFilter, tagFilter, lastInteractionFilter, searchQuery]);
 
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(filteredContacts.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedContacts = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredContacts.slice(start, start + pageSize);
+  }, [filteredContacts, safePage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTypeTab, statusFilter, sourceFilter, tagFilter, lastInteractionFilter, searchQuery]);
+
   // Selection Checkbox Logic
   const toggleSelectAll = () => {
-    if (selectedIds.size === filteredContacts.length) {
+    if (selectedIds.size === paginatedContacts.length && paginatedContacts.length > 0) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(filteredContacts.map((c) => c.id)));
+      setSelectedIds(new Set(paginatedContacts.map((c) => c.id)));
     }
   };
 
@@ -998,7 +1019,7 @@ export default function WorkspaceContactsView() {
                   <button
                     key={tab.key}
                     type="button"
-                    onClick={() => setActiveTypeTab(tab.key as any)}
+                    onClick={() => setActiveTypeTab(tab.key as "All" | "Students" | "Prospects" | "Clients")}
                     className={`relative inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11.5px] font-medium transition-colors duration-200 cursor-pointer select-none ${
                       isActive
                         ? isDark
@@ -1182,9 +1203,10 @@ export default function WorkspaceContactsView() {
                     <th className="py-2.5 pl-4 pr-2 w-9">
                       <input
                         type="checkbox"
+                        aria-label="Select all visible contacts"
                         checked={
-                          filteredContacts.length > 0 &&
-                          selectedIds.size === filteredContacts.length
+                          paginatedContacts.length > 0 &&
+                          paginatedContacts.every((c) => selectedIds.has(c.id))
                         }
                         onChange={toggleSelectAll}
                         className="rounded border-slate-300 accent-neutral-800 cursor-pointer"
@@ -1201,7 +1223,7 @@ export default function WorkspaceContactsView() {
                 </thead>
 
                 <tbody className={`divide-y ${isDark ? "divide-white/[0.04]" : "divide-slate-100"}`}>
-                  {filteredContacts.map((contact) => {
+                  {paginatedContacts.map((contact) => {
                     const isSelected = selectedContactId === contact.id;
                     const isChecked = selectedIds.has(contact.id);
 
@@ -1358,7 +1380,7 @@ export default function WorkspaceContactsView() {
           ) : (
             /* 2. GRID VIEW: Luxury Contact Cards */
             <div className="flex-1 overflow-auto no-scrollbar p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 min-h-0">
-              {filteredContacts.map((contact) => {
+              {paginatedContacts.map((contact) => {
                 const isSelected = selectedContactId === contact.id;
 
                 return (
@@ -1481,24 +1503,34 @@ export default function WorkspaceContactsView() {
             }`}
           >
             <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Showing 1–10 of 248 contacts</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+              <span>
+                Showing{" "}
+                {filteredContacts.length === 0
+                  ? "0"
+                  : `${(safePage - 1) * pageSize + 1}–${Math.min(
+                      safePage * pageSize,
+                      filteredContacts.length
+                    )}`}{" "}
+                of {filteredContacts.length} contacts
+              </span>
             </div>
 
             <div className="flex items-center gap-1 font-mono text-[11px]">
               {/* Prev button */}
               <motion.button
                 type="button"
+                aria-label="Previous contacts page"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => {
-                  if (currentPage > 1) {
+                  if (safePage > 1) {
                     setCurrentPage((p) => p - 1);
-                    showToast(`Navigated to page ${currentPage - 1}`);
+                    showToast(`Navigated to page ${safePage - 1}`);
                   }
                 }}
-                disabled={currentPage === 1}
+                disabled={safePage <= 1}
                 className={`w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer transition-all ${
-                  currentPage === 1 ? "opacity-35 cursor-not-allowed" : ""
+                  safePage <= 1 ? "opacity-35 cursor-not-allowed" : ""
                 } ${
                   isDark
                     ? "border-white/10 hover:border-white/20 text-neutral-300 hover:text-white"
@@ -1506,16 +1538,16 @@ export default function WorkspaceContactsView() {
                 }`}
                 title="Previous"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
+                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
               </motion.button>
 
-              {/* Numbered buttons matching screenshot: 1, 2, 3, 4, 5, ..., 25 */}
-              {[1, 2, 3, 4, 5].map((pageNum) => {
-                const isActive = currentPage === pageNum;
+              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => {
+                const isActive = safePage === pageNum;
                 return (
                   <button
                     key={pageNum}
                     type="button"
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => {
                       setCurrentPage(pageNum);
                       showToast(`Navigated to page ${pageNum}`);
@@ -1535,40 +1567,20 @@ export default function WorkspaceContactsView() {
                 );
               })}
 
-              <span className="px-1 text-neutral-400 select-none">...</span>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrentPage(25);
-                  showToast("Navigated to page 25");
-                }}
-                className={`w-7 h-7 rounded-lg text-[11px] font-mono tabular-nums font-medium transition-all cursor-pointer ${
-                  currentPage === 25
-                    ? isDark
-                      ? "bg-white text-black font-semibold shadow-xs"
-                      : "bg-[#0B0F17] text-white font-semibold shadow-xs"
-                    : isDark
-                    ? "text-neutral-400 hover:text-white hover:bg-white/[0.06]"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                25
-              </button>
-
               {/* Next button */}
               <motion.button
                 type="button"
+                aria-label="Next contacts page"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => {
-                  if (currentPage < 25) {
+                  if (safePage < totalPages) {
                     setCurrentPage((p) => p + 1);
-                    showToast(`Navigated to page ${currentPage + 1}`);
+                    showToast(`Navigated to page ${safePage + 1}`);
                   }
                 }}
-                disabled={currentPage === 25}
+                disabled={safePage >= totalPages}
                 className={`w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer transition-all ${
-                  currentPage === 25 ? "opacity-35 cursor-not-allowed" : ""
+                  safePage >= totalPages ? "opacity-35 cursor-not-allowed" : ""
                 } ${
                   isDark
                     ? "border-white/10 hover:border-white/20 text-neutral-300 hover:text-white"
@@ -1576,7 +1588,7 @@ export default function WorkspaceContactsView() {
                 }`}
                 title="Next"
               >
-                <ChevronRight className="w-3.5 h-3.5" />
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
               </motion.button>
             </div>
           </div>
@@ -1589,11 +1601,11 @@ export default function WorkspaceContactsView() {
           {isInspectorOpen && (
             <motion.div
               key="contact-details-inspector"
-              initial={{ opacity: 0, x: 20, width: 0 }}
-              animate={{ opacity: 1, x: 0, width: 360 }}
-              exit={{ opacity: 0, x: 20, width: 0 }}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className={`w-[360px] shrink-0 h-full flex flex-col justify-between overflow-hidden rounded-2xl border transition-all select-none ${
+              className={`fixed inset-y-0 right-0 z-40 lg:static lg:z-auto w-[min(360px,100vw)] lg:w-[360px] shrink-0 h-full flex flex-col justify-between overflow-hidden rounded-2xl border transition-all select-none shadow-2xl lg:shadow-none ${
                 isDark
                   ? "bg-gradient-to-b from-[#111724]/98 via-[#0c101a]/98 to-[#080b12]/98 border-white/[0.09] shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
                   : "bg-white border-slate-200/90 shadow-sm"
@@ -1617,7 +1629,7 @@ export default function WorkspaceContactsView() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between">
                     <span
-                      className={`inline-flex items-center px-2 py-0.2 rounded-full text-[9px] font-mono font-medium border uppercase ${getStatusBadgeStyle(
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-mono font-medium border uppercase leading-none ${getStatusBadgeStyle(
                         selectedContact.status
                       )}`}
                     >
@@ -1758,21 +1770,24 @@ export default function WorkspaceContactsView() {
 
                       {/* Phone */}
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-neutral-400">
-                          <Phone className="w-3.5 h-3.5" />
+                        <div className={`flex items-center gap-2 ${isDark ? "text-neutral-400" : "text-slate-500"}`}>
+                          <Phone className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Phone</span>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-neutral-300 tabular-nums">
+                          <span className={`font-mono tabular-nums ${isDark ? "text-neutral-300" : "text-slate-700"}`}>
                             {selectedContact.phone}
                           </span>
                           <button
                             type="button"
+                            aria-label="Copy phone number"
                             onClick={() => copyToClipboard(selectedContact.phone, "Phone")}
-                            className="text-neutral-500 hover:text-neutral-300 cursor-pointer"
+                            className={`cursor-pointer transition-colors ${
+                              isDark ? "text-neutral-500 hover:text-neutral-300" : "text-slate-500 hover:text-slate-800"
+                            }`}
                             title="Copy phone"
                           >
-                            <Copy className="w-2.5 h-2.5" />
+                            <Copy className="w-2.5 h-2.5" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -1851,8 +1866,13 @@ export default function WorkspaceContactsView() {
                           ))}
                           <button
                             type="button"
+                            aria-label="Add contact tag"
                             onClick={() => showToast("Add tag trigger.")}
-                            className="w-5 h-5 rounded-md border border-dashed flex items-center justify-center text-neutral-400 hover:text-white cursor-pointer"
+                            className={`w-5 h-5 rounded-md border border-dashed flex items-center justify-center cursor-pointer transition-colors ${
+                              isDark
+                                ? "border-white/20 text-neutral-400 hover:text-white"
+                                : "border-slate-300 text-slate-500 hover:text-slate-900"
+                            }`}
                           >
                             +
                           </button>
@@ -2071,6 +2091,9 @@ export default function WorkspaceContactsView() {
         {isAddModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Add New Contact"
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -2080,10 +2103,13 @@ export default function WorkspaceContactsView() {
             >
               <button
                 type="button"
+                aria-label="Close add contact dialog"
                 onClick={() => setIsAddModalOpen(false)}
-                className="absolute top-4.5 right-4.5 text-neutral-400 hover:text-white cursor-pointer"
+                className={`absolute top-4.5 right-4.5 cursor-pointer transition-colors ${
+                  isDark ? "text-neutral-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
+                }`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
 
               <div className="flex items-center gap-3 mb-4">

@@ -96,7 +96,7 @@ export default function Metrics() {
   const isReady = isPageReady || Boolean(shouldReduceMotion);
 
   return (
-    <div className="flex items-center pt-1">
+    <div className="flex flex-wrap items-center gap-y-3 pt-1">
       {STATS.map((stat, idx) => {
         const baseDelay = 0.32 + idx * 0.12;
         const reelDuration = 1.15 + idx * 0.08;
@@ -166,7 +166,7 @@ export default function Metrics() {
                   ease: [0.16, 1, 0.3, 1],
                 }}
                 style={{ transformOrigin: "50% 50%" }}
-                className="h-7 sm:h-8 lg:h-8.5 w-[1px] bg-white/[0.12] mx-5 sm:mx-6 lg:mx-7"
+                className="h-7 sm:h-8 lg:h-8.5 w-[1px] bg-white/[0.12] mx-3.5 sm:mx-6 lg:mx-7"
                 aria-hidden="true"
               />
             )}
