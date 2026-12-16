@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTheme } from "@/context/ThemeContext";
@@ -86,12 +87,12 @@ export default function MayaAgentShowcase() {
         : "bg-[#FFFFFF] text-[#0F172A] selection:bg-neutral-200"
         }`}
     >
-      <div className="relative max-w-7xl mx-auto px-6 sm:px-10 lg:px-14">
+      <div className="relative max-w-[1360px] mx-auto px-6 sm:px-10 lg:px-12">
         {/* ================================================================= */}
         {/* 1. TOP HERO & FLOATING APP WINDOW (SPLIT 2-COLUMN)               */}
         {/* ================================================================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
-          {/* Left Column (Desktop): Floating Realistic Web App Window */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] gap-10 lg:gap-10 xl:gap-14 items-center">
+          {/* Left Column (Desktop): Scenic Backdrop Canvas + Floating App Window */}
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0, y: 24, scale: 0.98 }}
             whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -101,9 +102,39 @@ export default function MayaAgentShowcase() {
               delay: shouldReduceMotion ? 0 : 0.1,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className="lg:col-span-7 order-2 lg:order-1 w-full"
+            className="order-2 lg:order-1 w-full"
           >
-            <MayaWorkspaceAnimation isDark={isDark} />
+            <div
+              className={`maya-showcase-backdrop relative w-full rounded-2xl sm:rounded-3xl overflow-hidden border transition-all duration-300 ${isDark
+                ? "bg-[#050811] border-white/[0.10] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.92)]"
+                : "bg-[#080B14] border-slate-300/80 shadow-[0_28px_70px_-15px_rgba(15,23,42,0.22),0_2px_8px_rgba(15,23,42,0.05)]"
+                }`}
+            >
+              {/* Scenic Night Mountain Lake Background */}
+              <Image
+                src="/images/agent-showcase-bg.jpg"
+                alt=""
+                aria-hidden="true"
+                fill
+                sizes="(max-width: 1023px) 100vw, 760px"
+                className="object-cover object-[64%_50%] pointer-events-none select-none"
+              />
+
+              {/* Subtle Atmospheric Edge Framing & Vignette */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background:
+                    "linear-gradient(180deg, rgba(4, 7, 15, 0.12) 0%, transparent 20%, transparent 80%, rgba(4, 7, 15, 0.20) 100%), radial-gradient(ellipse 96% 96% at 50% 50%, transparent 68%, rgba(3, 5, 12, 0.28) 100%)",
+                }}
+              />
+
+              {/* Floating Realistic Web App Window */}
+              <div className="relative z-10 w-full">
+                <MayaWorkspaceAnimation isDark={isDark} />
+              </div>
+            </div>
           </motion.div>
 
           {/* Right Column (Desktop): Hero Typography & CTAs */}
@@ -112,7 +143,7 @@ export default function MayaAgentShowcase() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.7, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-5 order-1 lg:order-2 flex flex-col justify-center lg:pl-3 xl:pl-6"
+            className="order-1 lg:order-2 flex flex-col justify-center lg:pl-1 xl:pl-2"
           >
             {/* Eyebrow: Minimalist Architectural Light Sweep */}
             <div className="mb-2.5 sm:mb-3">

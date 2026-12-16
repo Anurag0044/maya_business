@@ -193,10 +193,10 @@ export default function GeometricThinkingAnimation({
         className="absolute inset-0 pointer-events-none overflow-hidden flex items-center justify-center transition-opacity duration-1000"
         style={{
           maskImage:
-            "radial-gradient(ellipse 85% 72% at 50% 50%, black 30%, transparent 88%)",
+            "radial-gradient(ellipse 96% 80% at 50% 50%, black 42%, transparent 94%)",
           WebkitMaskImage:
-            "radial-gradient(ellipse 85% 72% at 50% 50%, black 30%, transparent 88%)",
-          opacity: isDark ? 0.85 : 0.60,
+            "radial-gradient(ellipse 96% 80% at 50% 50%, black 42%, transparent 94%)",
+          opacity: isDark ? 0.88 : 0.60,
         }}
       >
         <SoftAurora

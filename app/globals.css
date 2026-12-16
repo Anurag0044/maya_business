@@ -243,4 +243,43 @@ html.theme-transitioning :where(*, *::before, *::after):not([data-theme-own-tran
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
+/* Scenic backdrop & floating window geometry for MAYA Agent showcase */
+.maya-showcase-backdrop {
+  padding: 50px 16px 34px;
+}
+
+.maya-showcase-window {
+  min-height: 410px;
+}
+
+@media (min-width: 640px) {
+  .maya-showcase-backdrop {
+    padding: 64px 44px 48px;
+  }
+
+  .maya-showcase-window {
+    min-height: 440px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .maya-showcase-backdrop {
+    padding: 64px 36px 48px;
+  }
+
+  .maya-showcase-window {
+    min-height: 445px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .maya-showcase-backdrop {
+    padding: 76px 60px 60px;
+  }
+
+  .maya-showcase-window {
+    min-height: 465px;
+  }
+}
+
 

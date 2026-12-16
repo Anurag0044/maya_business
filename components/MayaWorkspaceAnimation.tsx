@@ -793,18 +793,18 @@ export default function MayaWorkspaceAnimation({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full min-h-[480px] sm:min-h-[520px] rounded-2xl sm:rounded-3xl border overflow-hidden flex flex-col transition-colors duration-300 select-none ${isDark
-        ? "bg-[#0B0D13]/95 border-white/[0.08] shadow-[0_24px_70px_-15px_rgba(0,0,0,0.85)]"
-        : "bg-white border-[#E2E8F0] shadow-[0_24px_60px_-12px_rgba(15,23,42,0.08),0_2px_8px_rgba(15,23,42,0.03)]"
+      className={`maya-showcase-window @container/workspace relative w-full rounded-xl sm:rounded-2xl border overflow-hidden flex flex-col backdrop-blur-xl transition-colors duration-300 select-none ${isDark
+        ? "bg-[#090B12]/90 border-white/[0.12] shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88),0_12px_28px_-8px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)]"
+        : "bg-white/94 border-white/80 shadow-[0_32px_80px_-14px_rgba(2,6,23,0.65),0_12px_30px_-8px_rgba(2,6,23,0.40),inset_0_1px_0_rgba(255,255,255,0.95)]"
         }`}
     >
       {/* ----------------------------------------------------------------- */}
       {/* Top Window Header Bar: Minimal, Clean, Premium (No clutter)      */}
       {/* ----------------------------------------------------------------- */}
       <div
-        className={`px-4 sm:px-5 py-3 border-b flex items-center justify-between text-[11px] font-mono tracking-wider transition-colors z-20 ${isDark
-          ? "bg-[#0E121B]/90 border-white/[0.07] text-[#9ca3af]"
-          : "bg-[#F8FAFC] border-[#E2E8F0] text-[#475569]"
+        className={`px-4 sm:px-5 py-2.5 sm:py-3 border-b flex items-center justify-between text-[11px] font-mono tracking-wider transition-colors z-20 ${isDark
+          ? "bg-[#0D1018]/75 border-white/[0.07] text-[#9ca3af]"
+          : "bg-[#F8FAFC]/85 border-[#E2E8F0]/80 text-[#475569]"
           }`}
       >
         <div className="flex items-center gap-2">
@@ -822,7 +822,7 @@ export default function MayaWorkspaceAnimation({
       {/* ----------------------------------------------------------------- */}
       <div
         ref={stageRef}
-        className="relative flex-1 p-5 sm:p-6 flex flex-col justify-between overflow-hidden"
+        className="relative flex-1 p-4 sm:p-5 @[580px]/workspace:p-6 flex flex-col justify-between overflow-hidden"
       >
         {/* Architectural Subtle Diffuse Light */}
         <div
@@ -866,7 +866,7 @@ export default function MayaWorkspaceAnimation({
                 </div>
 
                 <h3
-                  className={`text-[17px] sm:text-[18px] font-light tracking-[-0.02em] leading-snug ${isDark ? "text-white" : "text-[#0F172A]"
+                  className={`text-[16px] @[500px]/workspace:text-[18px] font-light tracking-[-0.02em] leading-snug ${isDark ? "text-white" : "text-[#0F172A]"
                     }`}
                 >
                   What would you like MAYA to handle today?
@@ -876,7 +876,7 @@ export default function MayaWorkspaceAnimation({
               {/* Glowing Premium Floating Prompt Capsule */}
               <div
                 ref={chatWindowRef}
-                className="w-full max-w-md relative group will-change-transform"
+                className="w-full max-w-[380px] @[520px]/workspace:max-w-[440px] relative group will-change-transform"
                 style={{
                   transformOrigin: "center center",
                   transformStyle: "preserve-3d",
@@ -1004,7 +1004,7 @@ export default function MayaWorkspaceAnimation({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.99 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="flex-1 flex flex-col items-center justify-center my-auto w-full"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center w-full h-full"
           >
             <GeometricThinkingAnimation
               isDark={isDark}
@@ -1024,44 +1024,44 @@ export default function MayaWorkspaceAnimation({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="flex-1 flex flex-col gap-3 justify-between"
+            className="flex-1 flex flex-col gap-2.5 justify-between"
           >
             {/* Assembly Header Pill */}
-            <div className="flex items-center justify-between pb-1">
+            <div className="flex items-center justify-between gap-2 pb-0.5">
               <div className="flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-ping" />
                 <span
-                  className={`text-[12.5px] font-medium tracking-[-0.01em] ${isDark ? "text-white" : "text-[#0F172A]"
+                  className={`text-[12px] font-medium tracking-[-0.01em] ${isDark ? "text-white" : "text-[#0F172A]"
                     }`}
                 >
                   Maya is building dashboards...
                 </span>
               </div>
-              <span className="text-[10px] font-mono text-[#8e95a5] uppercase tracking-wider">
+              <span className="hidden @[470px]/workspace:inline text-[9.5px] font-mono text-[#8e95a5] uppercase tracking-wider">
                 Compiling 4 visual cards + spline stream
               </span>
             </div>
 
             {/* Skeleton Grid: 4 Metric Wireframes */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 @[470px]/workspace:grid-cols-4 gap-2">
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className={`rounded-xl p-3 border border-dashed flex flex-col justify-between h-20 transition-all animate-pulse ${isDark
+                  className={`rounded-xl p-2.5 border border-dashed flex flex-col justify-between h-16 @[470px]/workspace:h-[74px] transition-all animate-pulse ${isDark
                     ? "border-white/[0.07] bg-white/[0.015]"
                     : "border-slate-200 bg-slate-50/50"
                     }`}
                 >
                   <div
-                    className={`h-2.5 w-16 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
+                    className={`h-2.5 w-14 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
                       }`}
                   />
                   <div
-                    className={`h-6 w-12 rounded my-1 ${isDark ? "bg-white/[0.09]" : "bg-slate-300"
+                    className={`h-5 w-10 rounded my-1 ${isDark ? "bg-white/[0.09]" : "bg-slate-300"
                       }`}
                   />
                   <div
-                    className={`h-2 w-10 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
+                    className={`h-2 w-9 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
                       }`}
                   />
                 </div>
@@ -1069,26 +1069,26 @@ export default function MayaWorkspaceAnimation({
             </div>
 
             {/* Skeleton Chart & Insight Assembly Wireframe */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 flex-1">
+            <div className="grid grid-cols-1 @[470px]/workspace:grid-cols-3 gap-2.5 flex-1">
               {/* Wide Chart Wireframe */}
               <div
-                className={`md:col-span-2 rounded-xl p-4 border border-dashed flex flex-col justify-between min-h-[140px] animate-pulse ${isDark
+                className={`@[470px]/workspace:col-span-2 rounded-xl p-3.5 border border-dashed flex flex-col justify-between min-h-[124px] animate-pulse ${isDark
                   ? "border-white/[0.07] bg-white/[0.015]"
                   : "border-slate-200 bg-slate-50/50"
                   }`}
               >
                 <div className="flex justify-between">
                   <div
-                    className={`h-3 w-36 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
+                    className={`h-3 w-32 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
                       }`}
                   />
                   <div
-                    className={`h-3 w-16 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
+                    className={`h-3 w-14 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
                       }`}
                   />
                 </div>
                 {/* Simulated Waveform Wireframe */}
-                <div className="flex items-end gap-1.5 h-16 pt-3">
+                <div className="flex items-end gap-1.5 h-14 pt-2">
                   {[20, 45, 30, 65, 80, 50, 95, 70, 85, 60, 90, 75].map(
                     (h, idx) => (
                       <div
@@ -1104,13 +1104,13 @@ export default function MayaWorkspaceAnimation({
 
               {/* AI Insight Pill Wireframe */}
               <div
-                className={`rounded-xl p-4 border border-dashed flex flex-col justify-between min-h-[140px] animate-pulse ${isDark
+                className={`rounded-xl p-3.5 border border-dashed flex flex-col justify-between min-h-[124px] animate-pulse ${isDark
                   ? "border-white/[0.07] bg-white/[0.015]"
                   : "border-slate-200 bg-slate-50/50"
                   }`}
               >
                 <div
-                  className={`h-3 w-28 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
+                  className={`h-3 w-24 rounded ${isDark ? "bg-white/[0.06]" : "bg-slate-200"
                     }`}
                 />
                 <div className="flex flex-col gap-2 my-2">
@@ -1128,7 +1128,7 @@ export default function MayaWorkspaceAnimation({
                   />
                 </div>
                 <div
-                  className={`h-5 w-24 rounded ${isDark ? "bg-white/[0.09]" : "bg-slate-300"
+                  className={`h-5 w-20 rounded ${isDark ? "bg-white/[0.09]" : "bg-slate-300"
                     }`}
                 />
               </div>
@@ -1145,27 +1145,27 @@ export default function MayaWorkspaceAnimation({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4 }}
-            className="flex-1 flex flex-col gap-3.5 justify-between"
+            className="flex-1 flex flex-col gap-2.5 justify-between"
           >
             {/* 4 KPI Metric Cards with Staggered Entrance & Apple Rolling Numbers */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 @[470px]/workspace:grid-cols-4 gap-2.5">
               {/* Metric 1: Calls handled */}
               <motion.div
                 {...cardMotion(0)}
-                className={`rounded-xl p-3 flex flex-col justify-between border transition-all ${isDark
+                className={`rounded-xl p-2.5 @[520px]/workspace:p-3 @[600px]/workspace:p-3.5 flex flex-col justify-between border transition-all ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
                   }`}
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-center justify-between gap-1">
                   <span
-                    className={`text-[12px] font-normal tracking-[-0.01em] select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                    className={`text-[11px] @[560px]/workspace:text-[12px] font-normal tracking-[-0.01em] whitespace-nowrap select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                       }`}
                   >
                     Calls Handled
                   </span>
                   <Phone
-                    className={`w-3.5 h-3.5 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
+                    className={`w-3 h-3 @[560px]/workspace:w-3.5 @[560px]/workspace:h-3.5 shrink-0 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                       }`}
                   />
                 </div>
@@ -1174,7 +1174,7 @@ export default function MayaWorkspaceAnimation({
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
-                    className={`text-[24px] sm:text-[26px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-[#0F172A]"
+                    className={`text-[22px] @[520px]/workspace:text-[25px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-[#0F172A]"
                       }`}
                   >
                     <AppleCountUp value={24} delay={0.25} duration={2.4} />
@@ -1184,7 +1184,7 @@ export default function MayaWorkspaceAnimation({
                   initial={{ opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.45, delay: 1.15 }}
-                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
+                  className={`inline-flex items-center gap-0.5 text-[10px] @[560px]/workspace:text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
                   <TrendingUp className="w-2.5 h-2.5 stroke-[2.2]" />
@@ -1195,20 +1195,20 @@ export default function MayaWorkspaceAnimation({
               {/* Metric 2: New Leads */}
               <motion.div
                 {...cardMotion(1)}
-                className={`rounded-xl p-3 flex flex-col justify-between border transition-all ${isDark
+                className={`rounded-xl p-2.5 @[520px]/workspace:p-3 @[600px]/workspace:p-3.5 flex flex-col justify-between border transition-all ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
                   }`}
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-center justify-between gap-1">
                   <span
-                    className={`text-[12px] font-normal tracking-[-0.01em] select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                    className={`text-[11px] @[560px]/workspace:text-[12px] font-normal tracking-[-0.01em] whitespace-nowrap select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                       }`}
                   >
                     New Leads
                   </span>
                   <Users
-                    className={`w-3.5 h-3.5 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
+                    className={`w-3 h-3 @[560px]/workspace:w-3.5 @[560px]/workspace:h-3.5 shrink-0 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                       }`}
                   />
                 </div>
@@ -1217,7 +1217,7 @@ export default function MayaWorkspaceAnimation({
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.22 }}
-                    className={`text-[24px] sm:text-[26px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-[#0F172A]"
+                    className={`text-[22px] @[520px]/workspace:text-[25px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-[#0F172A]"
                       }`}
                   >
                     <AppleCountUp value={12} delay={0.35} duration={2.3} />
@@ -1227,7 +1227,7 @@ export default function MayaWorkspaceAnimation({
                   initial={{ opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.45, delay: 1.25 }}
-                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
+                  className={`inline-flex items-center gap-0.5 text-[10px] @[560px]/workspace:text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
                   <TrendingUp className="w-2.5 h-2.5 stroke-[2.2]" />
@@ -1238,20 +1238,20 @@ export default function MayaWorkspaceAnimation({
               {/* Metric 3: Appointments */}
               <motion.div
                 {...cardMotion(2)}
-                className={`rounded-xl p-3 flex flex-col justify-between border transition-all ${isDark
+                className={`rounded-xl p-2.5 @[520px]/workspace:p-3 @[600px]/workspace:p-3.5 flex flex-col justify-between border transition-all ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
                   }`}
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-center justify-between gap-1">
                   <span
-                    className={`text-[12px] font-normal tracking-[-0.01em] select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                    className={`text-[11px] @[560px]/workspace:text-[12px] font-normal tracking-[-0.01em] whitespace-nowrap select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                       }`}
                   >
                     Appointments
                   </span>
                   <Calendar
-                    className={`w-3.5 h-3.5 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
+                    className={`w-3 h-3 @[560px]/workspace:w-3.5 @[560px]/workspace:h-3.5 shrink-0 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                       }`}
                   />
                 </div>
@@ -1260,7 +1260,7 @@ export default function MayaWorkspaceAnimation({
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.29 }}
-                    className={`text-[24px] sm:text-[26px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-[#0F172A]"
+                    className={`text-[22px] @[520px]/workspace:text-[25px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-[#0F172A]"
                       }`}
                   >
                     <AppleCountUp value={8} delay={0.45} duration={2.2} />
@@ -1270,7 +1270,7 @@ export default function MayaWorkspaceAnimation({
                   initial={{ opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.45, delay: 1.35 }}
-                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
+                  className={`inline-flex items-center gap-0.5 text-[10px] @[560px]/workspace:text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
                   <TrendingUp className="w-2.5 h-2.5 stroke-[2.2]" />
@@ -1281,20 +1281,20 @@ export default function MayaWorkspaceAnimation({
               {/* Metric 4: Conversion rate */}
               <motion.div
                 {...cardMotion(3)}
-                className={`rounded-xl p-3 flex flex-col justify-between border transition-all ${isDark
+                className={`rounded-xl p-2.5 @[520px]/workspace:p-3 @[600px]/workspace:p-3.5 flex flex-col justify-between border transition-all ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
                   }`}
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-center justify-between gap-1">
                   <span
-                    className={`text-[12px] font-normal tracking-[-0.01em] select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                    className={`text-[11px] @[560px]/workspace:text-[12px] font-normal tracking-[-0.01em] whitespace-nowrap select-none ${isDark ? "text-[#8e95a5]" : "text-[#64748B]"
                       }`}
                   >
                     Conversion Rate
                   </span>
                   <MessageSquare
-                    className={`w-3.5 h-3.5 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
+                    className={`w-3 h-3 @[560px]/workspace:w-3.5 @[560px]/workspace:h-3.5 shrink-0 ${isDark ? "text-[#9ca3af]" : "text-[#64748B]"
                       }`}
                   />
                 </div>
@@ -1303,7 +1303,7 @@ export default function MayaWorkspaceAnimation({
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.36 }}
-                    className={`text-[24px] sm:text-[26px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-black"
+                    className={`text-[22px] @[520px]/workspace:text-[25px] font-light tracking-[-0.035em] tabular-nums inline-block ${isDark ? "text-white" : "text-black"
                       }`}
                   >
                     <AppleCountUp
@@ -1319,7 +1319,7 @@ export default function MayaWorkspaceAnimation({
                   initial={{ opacity: 0, x: -4 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.45, delay: 1.45 }}
-                  className={`inline-flex items-center gap-0.5 text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
+                  className={`inline-flex items-center gap-0.5 text-[10px] @[560px]/workspace:text-[10.5px] font-medium tabular-nums tracking-tight ${isDark ? "text-[#fbbf24]" : "text-[#b45309]"
                     }`}
                 >
                   <TrendingUp className="w-2.5 h-2.5 stroke-[2.2]" />
@@ -1329,11 +1329,11 @@ export default function MayaWorkspaceAnimation({
             </div>
 
             {/* Visual Analytics Chart & Maya Executive Synthesis with Apple Staggered Reveal */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 flex-1">
+            <div className="grid grid-cols-1 @[470px]/workspace:grid-cols-12 gap-3 flex-1">
               {/* Left / Activity over the day Spline Chart (7 Cols) */}
               <motion.div
                 {...cardMotion(4)}
-                className={`md:col-span-7 rounded-xl p-3.5 flex flex-col justify-between border transition-colors ${isDark
+                className={`@[470px]/workspace:col-span-7 rounded-xl p-3.5 flex flex-col justify-between border transition-colors ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
                   }`}
@@ -1359,7 +1359,7 @@ export default function MayaWorkspaceAnimation({
                 </div>
 
                 {/* SVG Area & Stroke Drawing: Fluid Apple-Style Path Draw */}
-                <div className="relative w-full h-28 my-1 flex items-end">
+                <div className="relative w-full h-24 @[580px]/workspace:h-28 my-1 flex items-end">
                   <svg
                     viewBox="0 0 400 120"
                     className="w-full h-full overflow-visible"
@@ -1520,7 +1520,7 @@ export default function MayaWorkspaceAnimation({
               {/* Right / Executive summary Card (5 Cols) */}
               <motion.div
                 {...cardMotion(5)}
-                className={`md:col-span-5 rounded-xl p-3.5 flex flex-col justify-between border transition-colors ${isDark
+                className={`@[470px]/workspace:col-span-5 rounded-xl p-3.5 flex flex-col justify-between border transition-colors ${isDark
                   ? "bg-[#121622]/85 border-white/[0.06]"
                   : "bg-[#F8FAFC] border-[#E2E8F0]/80"
                   }`}
@@ -1545,7 +1545,7 @@ export default function MayaWorkspaceAnimation({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.52 }}
-                    className={`text-[11.5px] leading-relaxed mt-2.5 font-normal tracking-[-0.005em] ${isDark ? "text-[#9ca3af]" : "text-[#334155]"
+                    className={`text-[10.5px] @[560px]/workspace:text-[11.5px] leading-relaxed mt-2.5 font-normal tracking-[-0.005em] ${isDark ? "text-[#9ca3af]" : "text-[#334155]"
                       }`}
                   >
                     &ldquo;Today our business handled 24 customer calls with an 18.4% conversion rate, qualifying 12 high-intent leads and scheduling 8 appointments directly into your calendar.&rdquo;
@@ -1560,23 +1560,23 @@ export default function MayaWorkspaceAnimation({
                   className="flex items-center gap-2 pt-3 select-none"
                 >
                   <div
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[10.5px] font-medium tracking-tight border ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[10px] @[560px]/workspace:text-[10.5px] font-medium tracking-tight whitespace-nowrap border ${
                       isDark
                         ? "bg-white/[0.03] border-white/[0.07] text-[#9ca3af]"
                         : "bg-white border-[#E2E8F0] text-[#64748B]"
                     }`}
                   >
-                    <ArrowUpRight className="w-3 h-3 opacity-60" />
+                    <ArrowUpRight className="w-3 h-3 opacity-60 shrink-0" />
                     <span>Export summary</span>
                   </div>
                   <div
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[10.5px] font-medium tracking-tight border ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[10px] @[560px]/workspace:text-[10.5px] font-medium tracking-tight whitespace-nowrap border ${
                       isDark
                         ? "bg-white/[0.03] border-white/[0.07] text-[#9ca3af]"
                         : "bg-white border-[#E2E8F0] text-[#64748B]"
                     }`}
                   >
-                    <CheckCircle2 className="w-3 h-3 opacity-60" />
+                    <CheckCircle2 className="w-3 h-3 opacity-60 shrink-0" />
                     <span>Sync CRM</span>
                   </div>
                 </motion.div>
