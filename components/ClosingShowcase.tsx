@@ -5,7 +5,6 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTheme } from "@/context/ThemeContext";
 import GhostFibers from "./GhostFibers";
-import MayaWordmark from "./MayaWordmark";
 
 export default function ClosingShowcase() {
   const { theme } = useTheme();
@@ -131,27 +130,6 @@ export default function ClosingShowcase() {
           </motion.div>
         </div>
       </div>
-
-      {/* Minimalist Architectural Footer */}
-      <footer
-        className={`relative z-10 border-t transition-colors duration-300 ${
-          isDark
-            ? "border-white/[0.07] bg-[#060709]"
-            : "border-slate-200/80 bg-[#FFFFFF]"
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px]">
-          <MayaWordmark
-            className={`h-3 w-auto ${
-              isDark ? "text-white/85" : "text-[#0B0F17]"
-            }`}
-          />
-
-          <span className="text-[11.5px] text-[#64748B]">
-            © {new Date().getFullYear()} MAYA Business
-          </span>
-        </div>
-      </footer>
     </section>
   );
 }

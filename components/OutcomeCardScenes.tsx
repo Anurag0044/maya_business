@@ -716,11 +716,15 @@ export function ProvidesInsightsScene({ isActive, isDark = true }: SceneProps) {
             <linearGradient id={barFillId} x1="0%" y1="0%" x2="0%" y2="100%">
               <stop
                 offset="0%"
-                stopColor={isDark ? "rgba(15, 23, 42, 0.09)" : "rgba(255, 255, 255, 0.09)"}
+                stopColor={isDark ? "rgba(15, 23, 42, 0.09)" : "rgba(248, 250, 252, 0.34)"}
+              />
+              <stop
+                offset="55%"
+                stopColor={isDark ? "rgba(15, 23, 42, 0.045)" : "rgba(226, 232, 240, 0.16)"}
               />
               <stop
                 offset="100%"
-                stopColor={isDark ? "rgba(15, 23, 42, 0.02)" : "rgba(255, 255, 255, 0.015)"}
+                stopColor={isDark ? "rgba(15, 23, 42, 0.02)" : "rgba(226, 232, 240, 0.06)"}
               />
             </linearGradient>
 
@@ -772,7 +776,7 @@ export function ProvidesInsightsScene({ isActive, isDark = true }: SceneProps) {
           </defs>
 
           {/* Subtle static baseline wireframe so Card 05 stays grounded mid-loop */}
-          <g opacity={isDark ? (isActive ? 0.2 : 0.34) : isActive ? 0.14 : 0.24}>
+          <g opacity={isDark ? (isActive ? 0.2 : 0.34) : isActive ? 0.32 : 0.48}>
             {INSIGHT_BARS.map((bar, idx) => (
               <rect
                 key={`base-${idx}`}
@@ -781,15 +785,15 @@ export function ProvidesInsightsScene({ isActive, isDark = true }: SceneProps) {
                 width={15}
                 height={bar.height}
                 rx={2.5}
-                fill={isDark ? "rgba(15, 23, 42, 0.03)" : "rgba(255, 255, 255, 0.03)"}
-                stroke={isDark ? "rgba(15, 23, 42, 0.25)" : "rgba(226, 232, 240, 0.35)"}
+                fill={isDark ? "rgba(15, 23, 42, 0.03)" : "rgba(248, 250, 252, 0.08)"}
+                stroke={isDark ? "rgba(15, 23, 42, 0.25)" : "rgba(226, 232, 240, 0.55)"}
                 strokeWidth="0.75"
                 vectorEffect="non-scaling-stroke"
               />
             ))}
             <path
               d="M 36 94 C 82 88, 132 62, 177 20"
-              stroke={isDark ? "rgba(15, 23, 42, 0.32)" : "rgba(226, 232, 240, 0.45)"}
+              stroke={isDark ? "rgba(15, 23, 42, 0.32)" : "rgba(226, 232, 240, 0.55)"}
               strokeWidth="0.9"
               vectorEffect="non-scaling-stroke"
             />
@@ -807,7 +811,7 @@ export function ProvidesInsightsScene({ isActive, isDark = true }: SceneProps) {
                 height={bar.height}
                 rx={2.5}
                 fill={`url(#${barFillId})`}
-                stroke={isDark ? "rgba(15, 23, 42, 0.28)" : "rgba(226, 232, 240, 0.32)"}
+                stroke={isDark ? "rgba(15, 23, 42, 0.28)" : "rgba(241, 245, 249, 0.62)"}
                 strokeWidth="0.85"
                 vectorEffect="non-scaling-stroke"
                 style={{ transformOrigin: `${bar.x + 7.5}px ${baseLineY}px` }}

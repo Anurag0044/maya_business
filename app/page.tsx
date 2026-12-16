@@ -10,6 +10,8 @@ import MotionLoader from "@/components/MotionLoader";
 import MayaAgentShowcase from "@/components/MayaAgentShowcase";
 import MayaReceptionist from "@/components/MayaReceptionist";
 import ClosingShowcase from "@/components/ClosingShowcase";
+import OnboardingSteps from "@/components/OnboardingSteps";
+import Footer from "@/components/Footer";
 import { usePageLoad } from "@/context/PageLoadContext";
 
 export default function Home() {
@@ -27,7 +29,7 @@ export default function Home() {
         initial={{ opacity: 0.88, scale: 0.995 }}
         animate={isPageReady ? { opacity: 1, scale: 1 } : { opacity: 0.88, scale: 0.995 }}
         transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-        className="relative min-h-screen w-full flex flex-col bg-[#060709] text-white overflow-x-hidden selection:bg-neutral-500/20"
+        className="relative min-h-screen w-full flex flex-col bg-[#060709] text-white overflow-x-clip selection:bg-neutral-500/20"
       >
         {/* ========================================================================= */}
         {/* 1. HERO STAGE VIEWPORT (Full-Screen Immersive Canvas)                      */}
@@ -64,9 +66,15 @@ export default function Home() {
         <MayaAgentShowcase />
 
         {/* ========================================================================= */}
-        {/* 4. CLOSING GHOSTFIBERS SHOWCASE & MINIMAL ARCHITECTURAL FOOTER            */}
+        {/* 4. CLOSING GHOSTFIBERS SHOWCASE                                           */}
         {/* ========================================================================= */}
         <ClosingShowcase />
+
+        {/* ========================================================================= */}
+        {/* 5. GETTING STARTED STEPS & MINIMAL ARCHITECTURAL FOOTER                   */}
+        {/* ========================================================================= */}
+        <OnboardingSteps />
+        <Footer />
       </motion.main>
     </>
   );
