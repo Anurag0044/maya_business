@@ -13,6 +13,7 @@
   body {
     background-color: #060709;
     color: #ffffff;
+    color-scheme: dark;
     font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     overflow-x: clip;
     min-height: 100vh;
@@ -25,6 +26,7 @@
   html.light body {
     background-color: #ffffff;
     color: #0f172a;
+    color-scheme: light;
   }
 }
 
@@ -67,7 +69,21 @@ html[data-theme="light"] input:-webkit-autofill:active,
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
-/* Custom scrollbar for lightweight sleek aesthetic */
+/* Edge-to-edge viewport without a visible right-side scrollbar gutter */
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Custom scrollbar for inner scrollable containers */
 ::-webkit-scrollbar {
   width: 6px;
 }
@@ -85,15 +101,18 @@ html[data-theme="light"] input:-webkit-autofill:active,
   background: #374151;
 }
 
-html[data-theme="light"] ::-webkit-scrollbar-track {
+html[data-theme="light"] ::-webkit-scrollbar-track,
+.light ::-webkit-scrollbar-track {
   background: #f1f5f9;
 }
 
-html[data-theme="light"] ::-webkit-scrollbar-thumb {
+html[data-theme="light"] ::-webkit-scrollbar-thumb,
+.light ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
 }
 
-html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover,
+.light ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
@@ -175,45 +194,37 @@ html[data-theme="light"] .animate-luxury-shimmer,
 
 /* Architectural separator between Hero viewport and MayaReceptionist section */
 .hero-separator-hairline {
-  background: linear-gradient(
-    to right var(--in-oklab),
-    transparent 0%,
-    rgba(255, 255, 255, 0.08) 18%,
-    rgba(255, 255, 255, 0.14) 50%,
-    rgba(255, 255, 255, 0.08) 82%,
-    transparent 100%
-  );
+  background: linear-gradient(to right var(--in-oklab),
+      transparent 0%,
+      rgba(255, 255, 255, 0.08) 18%,
+      rgba(255, 255, 255, 0.14) 50%,
+      rgba(255, 255, 255, 0.08) 82%,
+      transparent 100%);
 }
 
 .hero-separator-wash {
-  background: linear-gradient(
-    to bottom var(--in-oklab),
-    rgba(148, 163, 184, 0.045) 0%,
-    rgba(15, 23, 42, 0.015) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(to bottom var(--in-oklab),
+      rgba(148, 163, 184, 0.045) 0%,
+      rgba(15, 23, 42, 0.015) 50%,
+      transparent 100%);
 }
 
 html[data-theme="light"] .hero-separator-hairline,
 .light .hero-separator-hairline {
-  background: linear-gradient(
-    to right var(--in-oklab),
-    rgba(15, 23, 42, 0.04) 0%,
-    rgba(15, 23, 42, 0.1) 18%,
-    rgba(15, 23, 42, 0.14) 50%,
-    rgba(15, 23, 42, 0.1) 82%,
-    rgba(15, 23, 42, 0.04) 100%
-  );
+  background: linear-gradient(to right var(--in-oklab),
+      rgba(15, 23, 42, 0.04) 0%,
+      rgba(15, 23, 42, 0.1) 18%,
+      rgba(15, 23, 42, 0.14) 50%,
+      rgba(15, 23, 42, 0.1) 82%,
+      rgba(15, 23, 42, 0.04) 100%);
 }
 
 html[data-theme="light"] .hero-separator-wash,
 .light .hero-separator-wash {
-  background: linear-gradient(
-    to bottom var(--in-oklab),
-    rgba(241, 245, 249, 0.85) 0%,
-    rgba(248, 250, 252, 0.4) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(to bottom var(--in-oklab),
+      rgba(241, 245, 249, 0.85) 0%,
+      rgba(248, 250, 252, 0.4) 50%,
+      transparent 100%);
 }
 
 /* Specular metallic shiny text sweep for dark hero surfaces (stays bright in both Day & Night themes) */
@@ -221,6 +232,7 @@ html[data-theme="light"] .hero-separator-wash,
   0% {
     background-position: 140% 0;
   }
+
   100% {
     background-position: -40% 0;
   }
@@ -232,16 +244,14 @@ html[data-theme="light"] .hero-separator-wash,
 
 @supports (-webkit-background-clip: text) or (background-clip: text) {
   .animate-shiny-text {
-    background-image: linear-gradient(
-      120deg,
-      #9ca3af 0%,
-      #9ca3af 38%,
-      #e2e8f0 45%,
-      #ffffff 50%,
-      #e2e8f0 55%,
-      #9ca3af 62%,
-      #9ca3af 100%
-    );
+    background-image: linear-gradient(120deg,
+        #9ca3af 0%,
+        #9ca3af 38%,
+        #e2e8f0 45%,
+        #ffffff 50%,
+        #e2e8f0 55%,
+        #9ca3af 62%,
+        #9ca3af 100%);
     background-size: 220% 100%;
     animation: shinyTextSweep 4s linear infinite;
     -webkit-background-clip: text;
@@ -253,6 +263,7 @@ html[data-theme="light"] .hero-separator-wash,
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .animate-shiny-text,
   .animate-luxury-shimmer {
     animation: none;
@@ -307,5 +318,3 @@ html[data-theme="light"] .hero-separator-wash,
     min-height: 465px;
   }
 }
-
-
