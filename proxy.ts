@@ -1,25 +1,21 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const token = request.cookies.get('maya_access_token');
+  const token = request.cookies.get("maya_access_token")?.value;
 
-  // DEV/TEMPLATE MODE: Auto-provision session cookie so workspace loads without a real backend.
-  // TODO: Remove this block before production — replace with a redirect to /login.
-  if (!token && pathname.startsWith('/workspace')) {
-    const response = NextResponse.next({
-      request: {
-        headers: request.headers,
-      },
-    });
-    response.cookies.set('maya_access_token', 'dev_template_session', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    });
+  const isAuthenticated = Boolean(
+    token && token !== "dev_template_session" && token !== "mock_token_for_template"
+  );
+
+  if (pathname.startsWith("/workspace") && !isAuthenticated) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("next", pathname);
+    const response = NextResponse.redirect(loginUrl);
+    if (token) {
+      response.cookies.delete("maya_access_token");
+    }
     return response;
   }
 
@@ -27,5 +23,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/workspace', '/workspace/:path*', '/login'],
+  matcher: ["/workspace", "/workspace/:path*", "/login"],
 };

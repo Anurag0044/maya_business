@@ -1,30 +1,29 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { signOut } from "firebase/auth";
 import { BackendUser } from "@/components/workspace/types";
-import { apiClient, isApiConfigured } from "@/lib/api";
+import {
+  ApiError,
+  fetchCurrentUser,
+  isApiConfigured,
+  logoutBackend,
+} from "@/lib/api";
 import { clearSession } from "@/app/actions/auth";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
 
 interface AuthContextType {
   user: BackendUser | null;
   isLoading: boolean;
-  login: (access_token?: string, refresh_token?: string) => Promise<void>;
-  logout: () => void;
+  login: () => Promise<void>;
+  logout: () => Promise<void>;
 }
-
-const DEFAULT_MOCK_USER: BackendUser = {
-  id: "exec-user-1",
-  name: "Sujal",
-  email: "executive@mayabusiness.ai",
-  role: "admin",
-  business_id: "maya-biz-main",
-};
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   isLoading: true,
   login: async () => {},
-  logout: () => {},
+  logout: async () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -33,61 +32,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<BackendUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const login = async (access_token?: string, refresh_token?: string) => {
-    if (!isApiConfigured) {
-      setUser(DEFAULT_MOCK_USER);
-      return;
-    }
-
+  const login = async () => {
+    if (!isApiConfigured) return;
     try {
-      const response = await apiClient.get("/auth/me");
-      setUser(response?.data || response || DEFAULT_MOCK_USER);
+      const current = await fetchCurrentUser();
+      setUser(current);
     } catch {
-      // Gracefully fall back to executive session without throwing errors
-      setUser(DEFAULT_MOCK_USER);
+      // Caller handles navigation/session state
     }
   };
 
   const logout = async () => {
     try {
-      await clearSession();
+      if (isFirebaseConfigured) {
+        await signOut(getFirebaseAuth());
+      }
     } catch {
-      // Fallback
+      // Ignore Firebase client sign-out error
     }
+    await Promise.allSettled([logoutBackend(), clearSession()]);
     setUser(null);
+    if (typeof window !== "undefined") {
+      window.location.href = "/login";
+    }
   };
 
   useEffect(() => {
     let isMounted = true;
 
     const verifySession = async () => {
-      const hasExplicitApi = Boolean(process.env.NEXT_PUBLIC_API_URL?.trim());
       const pathname =
         typeof window !== "undefined" ? window.location.pathname : "/";
-      const isPublicLanding = pathname === "/";
+      const isProtectedRoute = pathname.startsWith("/workspace");
 
-      if (!isApiConfigured || (!hasExplicitApi && isPublicLanding)) {
-        if (isMounted) {
-          setUser(DEFAULT_MOCK_USER);
-          setIsLoading(false);
-        }
+      if (!isApiConfigured || !isProtectedRoute) {
+        if (isMounted) setIsLoading(false);
         return;
       }
 
       try {
-        const response = await apiClient.get("/auth/me");
-        if (!isMounted) return;
-        if (response?.data) {
-          setUser(response.data);
-        } else if (response?.id) {
-          setUser(response);
-        } else {
-          setUser(DEFAULT_MOCK_USER);
+        const current = await fetchCurrentUser();
+        if (isMounted && current?.id) {
+          setUser(current);
         }
-      } catch {
-        // Backend offline or local template mode: smoothly provide executive user without noisy console errors
-        if (isMounted) {
-          setUser(DEFAULT_MOCK_USER);
+      } catch (err) {
+        if (!isMounted) return;
+        if (err instanceof ApiError && err.status === 401) {
+          await clearSession();
+          window.location.href = `/login?next=${encodeURIComponent(pathname)}`;
+          return;
         }
       } finally {
         if (isMounted) {

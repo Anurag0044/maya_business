@@ -13,9 +13,40 @@ import {
   Check,
   User,
   Phone,
+  Building2,
+  AlertCircle,
 } from "lucide-react";
+import {
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+  type AuthProvider,
+} from "firebase/auth";
 import MayaBrand from "@/components/MayaBrand";
 import { createSession } from "@/app/actions/auth";
+import { ApiError, exchangeFirebaseToken, isApiConfigured } from "@/lib/api";
+import {
+  createAppleProvider,
+  createGoogleProvider,
+  createMicrosoftProvider,
+  getFirebaseAuth,
+  isFirebaseConfigured,
+} from "@/lib/firebase";
+
+type AuthMode = "signin" | "signup" | "onboarding";
+
+const BUSINESS_TYPES = [
+  { value: "GENERAL", label: "General Business" },
+  { value: "HEALTHCARE", label: "Clinic & Healthcare" },
+  { value: "WELLNESS", label: "Salon & Wellness" },
+  { value: "REAL_ESTATE", label: "Real Estate" },
+  { value: "CONSULTING", label: "Consulting & Legal" },
+  { value: "EDUCATION", label: "Education" },
+  { value: "HOSPITALITY", label: "Hospitality" },
+];
 
 function GoogleIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
@@ -59,28 +90,307 @@ function AppleIcon({ className = "w-4 h-4" }: { className?: string }) {
   );
 }
 
+function formatAuthError(err: unknown): string | null {
+  if (err instanceof ApiError) {
+    if (/firebase/i.test(err.message)) {
+      return err.status === 401
+        ? "Your session expired. Please sign in again."
+        : "Unable to complete sign-in right now. Please try again.";
+    }
+    return err.message;
+  }
+
+  if (typeof err === "object" && err !== null && "code" in err) {
+    const code = String((err as { code: unknown }).code);
+    switch (code) {
+      case "auth/popup-closed-by-user":
+      case "auth/cancelled-popup-request":
+        return null;
+      case "auth/invalid-credential":
+      case "auth/user-not-found":
+      case "auth/wrong-password":
+        return "Invalid email or password.";
+      case "auth/invalid-email":
+        return "Please enter a valid email address.";
+      case "auth/email-already-in-use":
+        return "An account with this email already exists. Try signing in instead.";
+      case "auth/weak-password":
+        return "Password should be at least 8 characters.";
+      case "auth/too-many-requests":
+        return "Too many attempts. Please wait a moment and try again.";
+      case "auth/popup-blocked":
+        return "Pop-up window was blocked by your browser. Allow pop-ups and try again.";
+      case "auth/network-request-failed":
+        return "Unable to reach the sign-in service. Check your connection and try again.";
+      case "auth/unauthorized-domain":
+        return "Sign-in is unavailable from this domain right now.";
+      case "auth/user-disabled":
+        return "This account has been disabled.";
+      case "auth/account-exists-with-different-credential":
+        return "This email is linked with a different sign-in provider.";
+      case "auth/operation-not-allowed":
+        return "This sign-in option is unavailable right now. Please sign in with email and password.";
+      case "auth/internal-error":
+        return "Unable to complete sign-in right now. Please try again.";
+      default:
+        break;
+    }
+  }
+
+  if (err instanceof Error && err.message) {
+    if (/firebase/i.test(err.message)) {
+      return "Unable to complete sign-in right now. Please try again.";
+    }
+    return err.message;
+  }
+  return "Authentication failed. Please try again.";
+}
+
+function getSafeRedirectPath(): string {
+  if (typeof window === "undefined") return "/workspace";
+  const next = new URLSearchParams(window.location.search).get("next") || "";
+  if (next.startsWith("/") && !next.startsWith("//")) {
+    return next;
+  }
+  return "/workspace";
+}
+
 export default function LoginPage() {
-  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
-  const [name, setName] = useState("Executive Member");
-  const [email, setEmail] = useState("executive@mayabusiness.ai");
-  const [phone, setPhone] = useState("+1 (555) 234-5678");
-  const [password, setPassword] = useState("••••••••");
+  const [authMode, setAuthMode] = useState<AuthMode>("signin");
+  const [name, setName] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [businessType, setBusinessType] = useState("GENERAL");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [pendingIdToken, setPendingIdToken] = useState<string | null>(null);
 
-  const handleSubmit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    setIsSubmitting(true);
-    
-    try {
-      await createSession("mock_token_for_template");
-    } catch {
-      // Offline or fallback handling
+  const switchMode = (nextMode: AuthMode) => {
+    setErrorMessage(null);
+    setInfoMessage(null);
+    setAuthMode(nextMode);
+  };
+
+  const completeSessionAndRedirect = async (accessToken: string) => {
+    const maxAge = keepSignedIn ? 60 * 60 * 24 * 7 : undefined;
+    await createSession(accessToken, maxAge);
+    window.location.href = getSafeRedirectPath();
+  };
+
+  const assertClientsReady = () => {
+    if (!isFirebaseConfigured || !isApiConfigured) {
+      throw new Error(
+        "Sign-in service is temporarily unavailable. Please try again shortly."
+      );
     }
-    
-    // Jump straight to workspace
-    window.location.href = "/workspace";
+  };
+
+  const handleSignInSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setInfoMessage(null);
+
+    if (!email.trim() || !password) {
+      setErrorMessage("Enter your email and password.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      assertClientsReady();
+      const auth = getFirebaseAuth();
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const idToken = await cred.user.getIdToken();
+      const res = await exchangeFirebaseToken({ id_token: idToken });
+
+      if (res.needs_onboarding || !res.access_token) {
+        setPendingIdToken(idToken);
+        if (!name && cred.user.displayName) setName(cred.user.displayName);
+        if (!phone && cred.user.phoneNumber) setPhone(cred.user.phoneNumber);
+        setAuthMode("onboarding");
+        setIsSubmitting(false);
+        return;
+      }
+
+      await completeSessionAndRedirect(res.access_token);
+    } catch (err) {
+      const msg = formatAuthError(err);
+      if (msg) setErrorMessage(msg);
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSignUpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setInfoMessage(null);
+
+    if (name.trim().length < 2) {
+      setErrorMessage("Full name must be at least 2 characters.");
+      return;
+    }
+    if (businessName.trim().length < 2) {
+      setErrorMessage("Business name must be at least 2 characters.");
+      return;
+    }
+    if (!email.trim()) {
+      setErrorMessage("Enter a valid work email address.");
+      return;
+    }
+    if (password.length < 8) {
+      setErrorMessage("Password must be at least 8 characters.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      assertClientsReady();
+      const auth = getFirebaseAuth();
+
+      let idToken = pendingIdToken;
+      if (!idToken) {
+        const cred = await createUserWithEmailAndPassword(
+          auth,
+          email.trim(),
+          password
+        );
+        await updateProfile(cred.user, { displayName: name.trim() });
+        idToken = await cred.user.getIdToken(true);
+        setPendingIdToken(idToken);
+      }
+
+      const res = await exchangeFirebaseToken({
+        id_token: idToken,
+        business_name: businessName.trim(),
+        business_type: businessType,
+        name: name.trim(),
+        phone: phone.trim() || undefined,
+      });
+
+      if (!res.access_token) {
+        throw new Error("Unable to issue workspace session.");
+      }
+
+      await completeSessionAndRedirect(res.access_token);
+    } catch (err) {
+      const msg = formatAuthError(err);
+      if (msg) setErrorMessage(msg);
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleOnboardingSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setInfoMessage(null);
+
+    if (businessName.trim().length < 2) {
+      setErrorMessage("Enter your business name (at least 2 characters).");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      assertClientsReady();
+      const auth = getFirebaseAuth();
+      const freshToken =
+        (auth.currentUser && (await auth.currentUser.getIdToken())) ||
+        pendingIdToken;
+
+      if (!freshToken) {
+        setAuthMode("signin");
+        throw new Error("Your sign-in session expired. Please sign in again.");
+      }
+
+      const res = await exchangeFirebaseToken({
+        id_token: freshToken,
+        business_name: businessName.trim(),
+        business_type: businessType,
+        name: name.trim() || undefined,
+        phone: phone.trim() || undefined,
+      });
+
+      if (!res.access_token) {
+        throw new Error("Unable to create workspace session.");
+      }
+
+      await completeSessionAndRedirect(res.access_token);
+    } catch (err) {
+      const msg = formatAuthError(err);
+      if (msg) setErrorMessage(msg);
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSocialSignIn = async (providerFactory: () => AuthProvider) => {
+    setErrorMessage(null);
+    setInfoMessage(null);
+    setIsSubmitting(true);
+
+    try {
+      assertClientsReady();
+      const auth = getFirebaseAuth();
+      const cred = await signInWithPopup(auth, providerFactory());
+      const idToken = await cred.user.getIdToken();
+      const res = await exchangeFirebaseToken({ id_token: idToken });
+
+      if (res.needs_onboarding || !res.access_token) {
+        setPendingIdToken(idToken);
+        if (!name && cred.user.displayName) setName(cred.user.displayName);
+        if (!phone && cred.user.phoneNumber) setPhone(cred.user.phoneNumber);
+        setAuthMode("onboarding");
+        setIsSubmitting(false);
+        return;
+      }
+
+      await completeSessionAndRedirect(res.access_token);
+    } catch (err) {
+      const msg = formatAuthError(err);
+      if (msg) setErrorMessage(msg);
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setErrorMessage(null);
+    setInfoMessage(null);
+
+    if (!email.trim()) {
+      setErrorMessage("Enter your email address first to reset your password.");
+      return;
+    }
+
+    try {
+      if (!isFirebaseConfigured) {
+        throw new Error(
+          "Password reset is temporarily unavailable. Please try again shortly."
+        );
+      }
+      const auth = getFirebaseAuth();
+      await sendPasswordResetEmail(auth, email.trim());
+      setInfoMessage("Password reset email sent. Check your inbox.");
+    } catch (err) {
+      const msg = formatAuthError(err);
+      if (msg) setErrorMessage(msg);
+    }
+  };
+
+  const handleCancelOnboarding = async () => {
+    setPendingIdToken(null);
+    setErrorMessage(null);
+    try {
+      if (isFirebaseConfigured) {
+        await signOut(getFirebaseAuth());
+      }
+    } catch {
+      // Ignore sign-out errors when resetting local onboarding state
+    }
+    setAuthMode("signin");
   };
 
   return (
@@ -97,11 +407,9 @@ export default function LoginPage() {
           className="object-cover object-center"
           sizes="100vw"
         />
-        {/* Cinematic Vignette */}
         <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-transparent to-black/65 pointer-events-none" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#060709]/85 via-transparent to-black/35 pointer-events-none" />
 
-        {/* Ambient subtle highlight behind card in signature monochrome */}
         <div
           className="absolute -top-32 -right-24 w-[520px] h-[520px] rounded-full pointer-events-none opacity-20 blur-[100px]"
           style={{
@@ -114,7 +422,6 @@ export default function LoginPage() {
       {/* 2. TOP HEADER NAVIGATION                                                 */}
       {/* ========================================================================= */}
       <header className="relative z-20 w-full px-6 sm:px-10 lg:px-14 py-4 sm:py-5 flex items-center justify-between">
-        {/* Brand identity linking home cleanly without nested anchor */}
         <MayaBrand href="/" animated={false} />
       </header>
 
@@ -122,21 +429,19 @@ export default function LoginPage() {
       {/* 3. MAIN HERO CONTENT & FLOATING GLASS CARD                               */}
       {/* ========================================================================= */}
       <div className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 flex-1 flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12 py-2 sm:py-3">
-        {/* Left Column: Authentic Editorial Headline (Matching Hero Typography Discipline) */}
+        {/* Left Column: Authentic Editorial Headline */}
         <div className="flex-1 flex flex-col justify-center max-w-lg lg:-translate-y-16 xl:-translate-y-20">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
           >
-            {/* Eyebrow: Specular Shiny Text Sweep */}
             <div className="mb-3 sm:mb-3.5">
               <span className="text-[11.5px] sm:text-[12.5px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-shiny-text select-none">
                 Operate Business with MΛYΛ
               </span>
             </div>
 
-            {/* Main Headline */}
             <h1 className="text-[clamp(2.15rem,3.4vw,3.65rem)] font-light tracking-[-0.03em] leading-[1.05] text-white space-y-0.5">
               <div>Operate</div>
               <div>Smarter.</div>
@@ -145,9 +450,8 @@ export default function LoginPage() {
           </motion.div>
         </div>
 
-        {/* Right Column: Sleek, Compact Luxury Glass Card matching main UI discipline */}
+        {/* Right Column: Sleek, Compact Luxury Glass Card */}
         <div className="w-full max-w-[365px] sm:max-w-[375px] relative shrink-0">
-          {/* Soft ambient aura behind card */}
           <div
             className="absolute -inset-2 rounded-[32px] pointer-events-none opacity-20 blur-[28px]"
             style={{
@@ -156,10 +460,29 @@ export default function LoginPage() {
             }}
           />
 
-          {/* Frosted Obsidian Glass Card Surface */}
           <div className="relative rounded-[26px] sm:rounded-[28px] p-6 sm:p-7 bg-[#090C12]/95 backdrop-blur-2xl border border-white/[0.08] shadow-[0_25px_65px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col">
+            {errorMessage && (
+              <div
+                role="alert"
+                className="mb-4 px-3.5 py-2.5 rounded-[14px] bg-rose-500/10 border border-rose-400/25 text-[12px] text-rose-200 flex items-start gap-2 select-text"
+              >
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-rose-300" aria-hidden="true" />
+                <span className="leading-snug">{errorMessage}</span>
+              </div>
+            )}
+
+            {infoMessage && (
+              <div
+                role="status"
+                className="mb-4 px-3.5 py-2.5 rounded-[14px] bg-emerald-500/10 border border-emerald-400/25 text-[12px] text-emerald-200 flex items-start gap-2 select-text"
+              >
+                <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-300" aria-hidden="true" />
+                <span className="leading-snug">{infoMessage}</span>
+              </div>
+            )}
+
             <AnimatePresence mode="wait" initial={false}>
-              {authMode === "signin" ? (
+              {authMode === "signin" && (
                 <motion.div
                   key="signin"
                   initial={{ opacity: 0, y: 8 }}
@@ -167,25 +490,20 @@ export default function LoginPage() {
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}
                 >
-                  {/* Card Header Typography with generous luxury spacing */}
                   <div className="mb-5 sm:mb-6">
-                    {/* Eyebrow */}
                     <div className="mb-3.5 sm:mb-4">
                       <span className="text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.24em] inline-block animate-luxury-shimmer select-none">
                         WELCOME
                       </span>
                     </div>
 
-                    {/* Headline */}
                     <h2 className="text-[23px] sm:text-[25px] font-light tracking-[-0.025em] leading-[1.24] sm:leading-[1.26] space-y-1">
                       <div className="text-white">Sign in to</div>
                       <div className="text-[#8e98ab]">MΛYΛ Business.</div>
                     </h2>
                   </div>
 
-                  {/* Form */}
-                  <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-2.5 sm:gap-3">
-                    {/* Email Input Field */}
+                  <form onSubmit={handleSignInSubmit} noValidate className="flex flex-col gap-2.5 sm:gap-3">
                     <div className="relative group">
                       <Mail aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
@@ -199,7 +517,6 @@ export default function LoginPage() {
                       />
                     </div>
 
-                    {/* Password Input Field */}
                     <div className="relative group">
                       <Lock aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
@@ -225,7 +542,6 @@ export default function LoginPage() {
                       </button>
                     </div>
 
-                    {/* Keep me signed in & Forgot password row */}
                     <div className="flex items-center justify-between text-[11.5px] px-0.5 pt-0.5">
                       <label className="group flex items-center gap-2 text-[#8e95a5] hover:text-white transition-colors cursor-pointer select-none">
                         <input
@@ -246,15 +562,15 @@ export default function LoginPage() {
                         </div>
                         <span>Keep me signed in</span>
                       </label>
-                      <a
-                        href="#forgot"
-                        className="text-[#8e95a5] hover:text-white transition-colors"
+                      <button
+                        type="button"
+                        onClick={handleForgotPassword}
+                        className="text-[#8e95a5] hover:text-white transition-colors cursor-pointer"
                       >
                         Forgot password?
-                      </a>
+                      </button>
                     </div>
 
-                    {/* Primary Action Button (Sign in →) matching main UI discipline */}
                     <button
                       type="submit"
                       disabled={isSubmitting}
@@ -264,7 +580,6 @@ export default function LoginPage() {
                       <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </button>
 
-                    {/* Divider: or continue with */}
                     <div className="relative flex items-center justify-center my-2.5">
                       <div className="w-full border-t border-white/[0.07]" />
                       <span className="absolute px-2.5 bg-[#090C12] text-[11px] lowercase text-[#6b7280] font-sans select-none">
@@ -272,44 +587,42 @@ export default function LoginPage() {
                       </span>
                     </div>
 
-                    {/* Social Login Buttons: Google, Microsoft, Apple */}
                     <div className="grid grid-cols-3 gap-2.5">
-                      {/* Google */}
                       <button
                         type="button"
-                        onClick={() => handleSubmit()}
-                        className="h-10 rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group cursor-pointer"
+                        disabled={isSubmitting}
+                        onClick={() => handleSocialSignIn(createGoogleProvider)}
+                        className="h-10 rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group cursor-pointer disabled:opacity-50"
                         aria-label="Continue with Google"
                       >
                         <GoogleIcon className="w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
                       </button>
 
-                      {/* Microsoft */}
                       <button
                         type="button"
-                        onClick={() => handleSubmit()}
-                        className="h-10 rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group cursor-pointer"
+                        disabled={isSubmitting}
+                        onClick={() => handleSocialSignIn(createMicrosoftProvider)}
+                        className="h-10 rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group cursor-pointer disabled:opacity-50"
                         aria-label="Continue with Microsoft"
                       >
                         <MicrosoftIcon className="w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
                       </button>
 
-                      {/* Apple */}
                       <button
                         type="button"
-                        onClick={() => handleSubmit()}
-                        className="h-10 rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group text-white/90 hover:text-white cursor-pointer"
+                        disabled={isSubmitting}
+                        onClick={() => handleSocialSignIn(createAppleProvider)}
+                        className="h-10 rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group text-white/90 hover:text-white cursor-pointer disabled:opacity-50"
                         aria-label="Continue with Apple"
                       >
                         <AppleIcon className="w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
                       </button>
                     </div>
 
-                    {/* Create Account Action */}
                     <div className="mt-3.5 pt-3 border-t border-white/[0.07]">
                       <button
                         type="button"
-                        onClick={() => setAuthMode("signup")}
+                        onClick={() => switchMode("signup")}
                         className="group relative w-full h-11 px-4 rounded-[14px] bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.08] hover:border-white/20 active:scale-[0.99] transition-all duration-200 flex items-center justify-between cursor-pointer select-none"
                       >
                         <span className="text-[12.5px] font-medium text-white">
@@ -320,7 +633,9 @@ export default function LoginPage() {
                     </div>
                   </form>
                 </motion.div>
-              ) : (
+              )}
+
+              {authMode === "signup" && (
                 <motion.div
                   key="signup"
                   initial={{ opacity: 0, y: 8 }}
@@ -328,7 +643,6 @@ export default function LoginPage() {
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}
                 >
-                  {/* Create Account Header */}
                   <div className="mb-4 sm:mb-5">
                     <div className="mb-2.5 sm:mb-3 flex items-center justify-between">
                       <span className="text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.24em] inline-block animate-luxury-shimmer select-none">
@@ -336,7 +650,7 @@ export default function LoginPage() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => setAuthMode("signin")}
+                        onClick={() => switchMode("signin")}
                         className="inline-flex items-center gap-1.5 text-[11px] text-[#8e95a5] hover:text-white transition-colors cursor-pointer select-none"
                       >
                         <ArrowLeft className="w-3 h-3" />
@@ -350,9 +664,7 @@ export default function LoginPage() {
                     </h2>
                   </div>
 
-                  {/* Create Account Form */}
-                  <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
-                    {/* Full Name */}
+                  <form onSubmit={handleSignUpSubmit} noValidate className="flex flex-col gap-2.5">
                     <div className="relative group">
                       <User aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
@@ -367,7 +679,20 @@ export default function LoginPage() {
                       />
                     </div>
 
-                    {/* Email */}
+                    <div className="relative group">
+                      <Building2 aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <input
+                        type="text"
+                        aria-label="Business name"
+                        value={businessName}
+                        onChange={(e) => setBusinessName(e.target.value)}
+                        placeholder="Business name"
+                        required
+                        autoComplete="organization"
+                        className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                      />
+                    </div>
+
                     <div className="relative group">
                       <Mail aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
@@ -376,12 +701,12 @@ export default function LoginPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="Work email address"
+                        required
                         autoComplete="email"
                         className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
                       />
                     </div>
 
-                    {/* Phone Number */}
                     <div className="relative group">
                       <Phone aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
@@ -389,13 +714,12 @@ export default function LoginPage() {
                         aria-label="Phone number"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        placeholder="Phone number"
+                        placeholder="Phone number (optional)"
                         autoComplete="tel"
                         className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
                       />
                     </div>
 
-                    {/* Password */}
                     <div className="relative group">
                       <Lock aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
                       <input
@@ -403,7 +727,8 @@ export default function LoginPage() {
                         aria-label="Create password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Create password"
+                        placeholder="Create password (8+ chars)"
+                        required
                         autoComplete="new-password"
                         className="w-full h-10 sm:h-10.5 pl-10 pr-10 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
                       />
@@ -421,7 +746,6 @@ export default function LoginPage() {
                       </button>
                     </div>
 
-                    {/* Terms Note */}
                     <p className="text-[10px] text-[#6b7280] px-0.5 leading-relaxed">
                       By registering, you agree to our{" "}
                       <a
@@ -439,7 +763,6 @@ export default function LoginPage() {
                       </a>.
                     </p>
 
-                    {/* Submit Button */}
                     <button
                       type="submit"
                       disabled={isSubmitting}
@@ -449,17 +772,101 @@ export default function LoginPage() {
                       <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </button>
 
-                    {/* Switch back to Sign in */}
                     <div className="pt-1.5 text-center text-[11px] text-[#8e95a5]">
                       <span>Already have an account? </span>
                       <button
                         type="button"
-                        onClick={() => setAuthMode("signin")}
+                        onClick={() => switchMode("signin")}
                         className="text-white hover:underline underline-offset-2 transition-colors font-medium cursor-pointer"
                       >
                         Sign in
                       </button>
                     </div>
+                  </form>
+                </motion.div>
+              )}
+
+              {authMode === "onboarding" && (
+                <motion.div
+                  key="onboarding"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                >
+                  <div className="mb-4 sm:mb-5">
+                    <div className="mb-2.5 sm:mb-3 flex items-center justify-between">
+                      <span className="text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.24em] inline-block animate-luxury-shimmer select-none">
+                        FINAL STEP
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCancelOnboarding}
+                        className="inline-flex items-center gap-1.5 text-[11px] text-[#8e95a5] hover:text-white transition-colors cursor-pointer select-none"
+                      >
+                        <ArrowLeft className="w-3 h-3" />
+                        <span>Back</span>
+                      </button>
+                    </div>
+
+                    <h2 className="text-[23px] sm:text-[25px] font-light tracking-[-0.025em] leading-[1.24] sm:leading-[1.26] space-y-1">
+                      <span className="block text-white">Name your</span>
+                      <span className="block text-[#8e98ab]">MΛYΛ Workspace.</span>
+                    </h2>
+                  </div>
+
+                  <form onSubmit={handleOnboardingSubmit} noValidate className="flex flex-col gap-2.5">
+                    <div className="relative group">
+                      <Building2 aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <input
+                        type="text"
+                        aria-label="Business name"
+                        value={businessName}
+                        onChange={(e) => setBusinessName(e.target.value)}
+                        placeholder="Business name"
+                        required
+                        autoComplete="organization"
+                        className="w-full h-11 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                      />
+                    </div>
+
+                    <label className="block">
+                      <span className="sr-only">Industry</span>
+                      <select
+                        aria-label="Industry"
+                        value={businessType}
+                        onChange={(e) => setBusinessType(e.target.value)}
+                        className="w-full h-11 px-3.5 rounded-[14px] bg-[#0b0e16]/90 border border-white/[0.08] text-[13px] text-white focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200 cursor-pointer"
+                      >
+                        {BUSINESS_TYPES.map((item) => (
+                          <option key={item.value} value={item.value} className="bg-[#090C12] text-white">
+                            {item.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <div className="relative group">
+                      <User aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <input
+                        type="text"
+                        aria-label="Your name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Your name"
+                        autoComplete="name"
+                        className="w-full h-11 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="group relative w-full h-11 rounded-full mt-1.5 bg-white text-black font-medium text-[13px] tracking-tight flex items-center justify-center gap-2 hover:bg-neutral-100 active:scale-[0.99] transition-all duration-200 shadow-[0_2px_14px_rgba(255,255,255,0.08)] outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer disabled:opacity-60 select-none"
+                    >
+                      <span>{isSubmitting ? "Creating workspace..." : "Enter Workspace"}</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </button>
                   </form>
                 </motion.div>
               )}
@@ -472,7 +879,6 @@ export default function LoginPage() {
       {/* 4. EDITORIAL FOOTER NAVIGATION & CAPTION                                  */}
       {/* ========================================================================= */}
       <footer className="relative z-20 w-full px-6 sm:px-10 lg:px-14 py-4 sm:py-5 flex items-center justify-between text-[9.5px] sm:text-[10px] font-mono tracking-[0.24em] uppercase select-none">
-        {/* Bottom-Left Architectural Caption with Crisp Editorial Visibility */}
         <div className="flex flex-col gap-0.5 leading-relaxed text-neutral-300/90 font-medium">
           <span>BUILT FOR</span>
           <span>A BIGGER TOMORROW.</span>

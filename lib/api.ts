@@ -6,6 +6,46 @@ export const NEXT_PUBLIC_API_URL =
 
 export const isApiConfigured = Boolean(NEXT_PUBLIC_API_URL);
 
+export interface AuthUser {
+  id: string;
+  business_id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: string;
+  is_active: boolean;
+  auth_provider?: string;
+  email_verified?: boolean;
+}
+
+export interface FirebaseAuthPayload {
+  id_token: string;
+  business_name?: string;
+  business_type?: string;
+  name?: string;
+  phone?: string;
+}
+
+export interface FirebaseAuthResponse {
+  needs_onboarding: boolean;
+  access_token: string | null;
+  refresh_token: string | null;
+  token_type: string;
+  user: AuthUser | null;
+}
+
+export class ApiError extends Error {
+  status: number;
+  errorCode?: string;
+
+  constructor(message: string, status: number, errorCode?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.errorCode = errorCode;
+  }
+}
+
 class ApiClient {
   private baseUrl: string;
 
@@ -13,13 +53,22 @@ class ApiClient {
     this.baseUrl = baseUrl;
   }
 
-  private async fetchWithAuth(endpoint: string, options: RequestInit = {}): Promise<any> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private async fetchWithAuth<T = any>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<T> {
     if (!this.baseUrl) {
-      throw new Error("API base URL is not configured");
+      throw new ApiError("API base URL is not configured", 503, "API_NOT_CONFIGURED");
     }
-    // Token is now handled via HttpOnly cookie; browser attaches it automatically
+
     const headers = new Headers(options.headers || {});
-    if (options.method && ["POST", "PUT", "PATCH"].includes(options.method.toUpperCase())) {
+    if (
+      options.body &&
+      options.method &&
+      ["POST", "PUT", "PATCH"].includes(options.method.toUpperCase()) &&
+      !headers.has("Content-Type")
+    ) {
       headers.set("Content-Type", "application/json");
     }
 
@@ -31,31 +80,64 @@ class ApiClient {
         credentials: "include",
       });
     } catch (networkError) {
-      throw new Error(
-        `API network error on ${endpoint}: ${
+      throw new ApiError(
+        `Unable to reach MAYA API (${
           networkError instanceof Error ? networkError.message : String(networkError)
-        }`
+        })`,
+        0,
+        "NETWORK_ERROR"
       );
     }
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `API Error: ${response.status}`);
+      const message =
+        (typeof errorData?.message === "string" && errorData.message) ||
+        (typeof errorData?.detail === "string" && errorData.detail) ||
+        `API Error: ${response.status}`;
+      const errorCode =
+        typeof errorData?.error_code === "string" ? errorData.error_code : undefined;
+      throw new ApiError(message, response.status, errorCode);
     }
 
-    return response.json();
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    return response.json() as Promise<T>;
   }
 
-  async get(endpoint: string) {
-    return this.fetchWithAuth(endpoint, { method: "GET" });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async get<T = any>(endpoint: string): Promise<T> {
+    return this.fetchWithAuth<T>(endpoint, { method: "GET" });
   }
 
-  async post(endpoint: string, data: unknown) {
-    return this.fetchWithAuth(endpoint, {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async post<T = any>(endpoint: string, data?: unknown): Promise<T> {
+    return this.fetchWithAuth<T>(endpoint, {
       method: "POST",
-      body: JSON.stringify(data),
+      body: data !== undefined ? JSON.stringify(data) : undefined,
     });
   }
 }
 
 export const apiClient = new ApiClient(NEXT_PUBLIC_API_URL);
+
+export async function exchangeFirebaseToken(
+  payload: FirebaseAuthPayload
+): Promise<FirebaseAuthResponse> {
+  return apiClient.post<FirebaseAuthResponse>("/auth/firebase", payload);
+}
+
+export async function fetchCurrentUser(): Promise<AuthUser> {
+  return apiClient.get<AuthUser>("/auth/me");
+}
+
+export async function logoutBackend(): Promise<void> {
+  if (!isApiConfigured) return;
+  try {
+    await apiClient.post<void>("/auth/logout");
+  } catch {
+    // Best-effort backend cookie clearing; local session cleanup still runs.
+  }
+}

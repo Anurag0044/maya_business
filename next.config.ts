@@ -14,7 +14,7 @@ const apiOrigin = getApiOrigin();
 const isDev = process.env.NODE_ENV === "development";
 const connectSrc = [
   "'self'",
-  isDev ? "http://localhost:8000" : "",
+  isDev ? "http://localhost:8000 http://127.0.0.1:8000" : "",
   "https:",
   "wss:",
   apiOrigin,
@@ -44,7 +44,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src ${connectSrc}; media-src 'self' https: data: blob:; frame-ancestors 'none';`,
+            value: `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src ${connectSrc}; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://*.google.com https://appleid.apple.com https://login.microsoftonline.com; media-src 'self' https: data: blob:; frame-ancestors 'none';`,
           },
           {
             key: "Strict-Transport-Security",

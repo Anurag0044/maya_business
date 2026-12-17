@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Search, Bell, Menu, X } from "lucide-react";
+import { Search, Bell, Menu, X, LogOut } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
+import { useAuth } from "@/context/AuthContext";
 import ThemeToggle from "@/components/ThemeToggle";
 import MayaBrand from "@/components/MayaBrand";
 
@@ -20,9 +21,26 @@ export default function WorkspaceHeader({
   onToggleMobileSidebar,
 }: WorkspaceHeaderProps) {
   const { theme } = useTheme();
+  const { user, logout } = useAuth();
   const isDark = theme === "dark";
   const [searchFocused, setSearchFocused] = useState(false);
   const [searchValue, setSearchValue] = useState("");
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const displayName = user?.name?.trim() || "Member";
+  const displayInitial = displayName.charAt(0).toUpperCase();
+  const displayRole =
+    user?.role === "OWNER"
+      ? "Workspace Owner"
+      : user?.role === "STAFF"
+        ? "Team Member"
+        : "Front Desk Manager";
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    await logout();
+  };
 
   return (
     <header
@@ -168,7 +186,7 @@ export default function WorkspaceHeader({
           </svg>
         </button>
 
-        {/* User Profile Avatar & Name */}
+        {/* User Profile Avatar, Name & Sign Out */}
         <div
           className={`flex items-center gap-2.5 pl-3 select-none border-l ${
             isDark ? "border-white/[0.08]" : "border-[#E2E8F0]"
@@ -181,7 +199,7 @@ export default function WorkspaceHeader({
                 : "bg-[#0B0F17] text-white border-[#0B0F17]"
             }`}
           >
-            S
+            {displayInitial}
           </div>
           <div className="hidden sm:flex flex-col text-left">
             <span
@@ -189,16 +207,31 @@ export default function WorkspaceHeader({
                 isDark ? "text-white" : "text-[#0B0F17]"
               }`}
             >
-              Sujal
+              {displayName}
             </span>
             <span
               className={`text-[10px] leading-tight font-normal ${
                 isDark ? "text-[#8e95a5]" : "text-[#64748B]"
               }`}
             >
-              Front Desk Manager
+              {displayRole}
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={isSigningOut}
+            aria-label="Sign out"
+            title="Sign out"
+            className={`ml-0.5 w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 outline-none focus-visible:ring-2 ${
+              isDark
+                ? "text-[#8a929f] hover:text-white hover:bg-white/[0.06] focus-visible:ring-white/70"
+                : "text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100 focus-visible:ring-[#0F172A]"
+            }`}
+          >
+            <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </header>
