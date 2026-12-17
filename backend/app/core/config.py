@@ -56,6 +56,34 @@ class Settings(BaseSettings):
     whatsapp_http_timeout_seconds: float = 20.0
     whatsapp_http_connect_timeout_seconds: float = 10.0
 
+    # --- Firebase Authentication ---
+    firebase_project_id: str | None = None
+    firebase_credentials_path: str | None = None
+    firebase_credentials_json: str | None = None
+    firebase_check_revoked: bool = True
+    firebase_storage_bucket: str | None = None
+    # Supported values: "postgres" | "firebase_auth" | "firebase_storage" | "firestore"
+    auth_storage_backend: str = "postgres"
+
+    # Comma-separated frontend origins allowed for cookie-backed CORS
+    cors_allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [
+            origin.strip()
+            for origin in self.cors_allowed_origins.split(",")
+            if origin.strip()
+        ]
+
+    @property
+    def resolved_firebase_credentials_path(self) -> Path | None:
+        raw = (self.firebase_credentials_path or "").strip()
+        if not raw:
+            return None
+        path = Path(raw)
+        return path if path.is_absolute() else (_BACKEND_DIR / path).resolve()
+
     model_config = SettingsConfigDict(
         # Absolute path — works from any CWD (IDE, Docker, test runner, CLI).
         env_file=str(_BACKEND_DIR / ".env"),

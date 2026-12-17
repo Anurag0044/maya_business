@@ -47,3 +47,7 @@ build/
 *.sqlite3
 .zip
 *.zip
+
+# Firebase / GCP service account credentials
+*firebase-adminsdk*.json
+service-account*.json

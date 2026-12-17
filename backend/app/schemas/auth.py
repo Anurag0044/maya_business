@@ -21,6 +21,14 @@ class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=1)
 
 
+class FirebaseAuthRequest(BaseModel):
+    id_token: str = Field(min_length=1)
+    business_name: str | None = Field(default=None, min_length=2, max_length=255)
+    business_type: str = Field(default="GENERAL", max_length=100)
+    name: str | None = Field(default=None, min_length=2, max_length=255)
+    phone: str | None = Field(default=None, max_length=50)
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -31,6 +39,8 @@ class UserResponse(BaseModel):
     phone: str | None
     role: str
     is_active: bool
+    auth_provider: str = "password"
+    email_verified: bool = False
 
 
 class AuthResponse(BaseModel):
@@ -38,3 +48,11 @@ class AuthResponse(BaseModel):
     refresh_token: str
     token_type: str = "bearer"
     user: UserResponse
+
+
+class FirebaseAuthResponse(BaseModel):
+    needs_onboarding: bool = False
+    access_token: str | None = None
+    refresh_token: str | None = None
+    token_type: str = "bearer"
+    user: UserResponse | None = None

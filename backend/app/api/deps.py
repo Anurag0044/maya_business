@@ -1,13 +1,15 @@
 from collections.abc import AsyncGenerator
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.exceptions import AppException
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models.user import User
+from app.services.auth.firebase_store import FirebaseAccountStore, StoredAuthUser
 
 
 security_scheme = HTTPBearer(auto_error=False)
@@ -18,18 +20,33 @@ async def get_database() -> AsyncGenerator[AsyncSession, None]:
         yield session
 
 
+async def get_auth_database() -> AsyncGenerator[AsyncSession | None, None]:
+    if settings.auth_storage_backend != "postgres":
+        yield None
+        return
+    async for session in get_db():
+        yield session
+
+
 async def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(security_scheme),
-    db: AsyncSession = Depends(get_database),
-) -> User:
-    if credentials is None:
+    db: AsyncSession | None = Depends(get_auth_database),
+) -> User | StoredAuthUser:
+    raw_token: str | None = credentials.credentials if credentials else None
+    if not raw_token:
+        cookie_token = request.cookies.get("maya_access_token")
+        if cookie_token and cookie_token != "dev_template_session":
+            raw_token = cookie_token
+
+    if not raw_token:
         raise AppException(
             "Authentication required",
             error_code="AUTHENTICATION_REQUIRED",
             status_code=401,
         )
 
-    payload = decode_access_token(credentials.credentials)
+    payload = decode_access_token(raw_token)
 
     from uuid import UUID
 
@@ -42,7 +59,13 @@ async def get_current_user(
             status_code=401,
         ) from exc
 
-    user = await db.get(User, user_id)
+    if settings.auth_storage_backend != "postgres" or db is None:
+        fb_uid = payload.get("firebase_uid")
+        user = await FirebaseAccountStore().get_user_by_id(
+            user_id, firebase_uid=str(fb_uid) if fb_uid else None
+        )
+    else:
+        user = await db.get(User, user_id)
 
     if not user or not user.is_active:
         raise AppException(
