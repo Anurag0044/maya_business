@@ -146,6 +146,16 @@ function formatAuthError(err: unknown): string | null {
   return "Authentication failed. Please try again.";
 }
 
+const FIELD_BASE_CLASS =
+  "w-full h-10 [@media(pointer:coarse)]:min-h-[44px] rounded-[13px] bg-[#0b0e16]/80 border border-white/[0.08] text-[16px] sm:text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200";
+
+const ICON_FIELD_CLASS = `${FIELD_BASE_CLASS} pl-9.5 pr-3.5`;
+const PASSWORD_FIELD_CLASS = `${FIELD_BASE_CLASS} pl-9.5 pr-10`;
+const FIELD_ICON_CLASS =
+  "absolute left-3 top-1/2 -translate-y-1/2 w-[14px] h-[14px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none";
+const CARD_EYEBROW_CLASS =
+  "text-[12px] sm:text-[13px] font-semibold uppercase tracking-[0.26em] inline-block animate-luxury-shimmer select-none";
+
 function getSafeRedirectPath(): string {
   if (typeof window === "undefined") return "/workspace";
   const next = new URLSearchParams(window.location.search).get("next") || "";
@@ -394,24 +404,24 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="relative min-h-screen w-full flex flex-col justify-between overflow-x-clip overflow-y-auto font-sans select-none bg-[#060709] text-white">
+    <main className="relative min-h-dvh w-full flex flex-col justify-between font-sans bg-[#060709] text-white">
       {/* ========================================================================= */}
       {/* 1. PRISTINE ARCHITECTURAL EXECUTIVE BACKGROUND                            */}
       {/* ========================================================================= */}
-      <div className="fixed inset-0 z-0 pointer-events-none">
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
         <Image
-          src="/login-bg.jpg"
-          alt="MAYA Executive High-Rise Penthouse"
+          src="/login-facade.jpg"
+          alt="MAYA Architectural Glass Facade"
           fill
           priority
           className="object-cover object-center"
           sizes="100vw"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-transparent to-black/65 pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#060709]/85 via-transparent to-black/35 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#060709]/55 via-transparent to-[#060709]/35 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#060709]/55 via-[#060709]/15 to-[#060709]/75 lg:from-black/25 lg:via-transparent lg:to-[#060709]/75 pointer-events-none" />
 
         <div
-          className="absolute -top-32 -right-24 w-[520px] h-[520px] rounded-full pointer-events-none opacity-20 blur-[100px]"
+          className="absolute -top-32 -right-24 w-[520px] h-[520px] rounded-full pointer-events-none opacity-15 blur-[100px]"
           style={{
             background: "radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%)",
           }}
@@ -421,50 +431,55 @@ export default function LoginPage() {
       {/* ========================================================================= */}
       {/* 2. TOP HEADER NAVIGATION                                                 */}
       {/* ========================================================================= */}
-      <header className="relative z-20 w-full px-6 sm:px-10 lg:px-14 py-4 sm:py-5 flex items-center justify-between">
+      <header className="relative z-20 w-full px-5 sm:px-10 lg:px-14 py-2.5 sm:py-3.5 flex items-center justify-between shrink-0 select-none">
         <MayaBrand href="/" animated={false} />
       </header>
 
       {/* ========================================================================= */}
       {/* 3. MAIN HERO CONTENT & FLOATING GLASS CARD                               */}
       {/* ========================================================================= */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 flex-1 flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12 py-2 sm:py-3">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-10 lg:px-14 flex-1 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-3 sm:gap-5 lg:gap-12 py-1 sm:py-2 min-h-0">
         {/* Left Column: Authentic Editorial Headline */}
-        <div className="flex-1 flex flex-col justify-center max-w-lg lg:-translate-y-16 xl:-translate-y-20">
+        <div className="w-full lg:w-auto lg:flex-1 flex flex-col justify-center items-center lg:items-start text-center lg:text-left max-w-lg lg:-translate-y-4">
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="mb-3 sm:mb-3.5">
-              <span className="text-[11.5px] sm:text-[12.5px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-shiny-text select-none">
+            <div className="mb-1.5 sm:mb-2.5">
+              <span className="text-[10.5px] sm:text-[12px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-shiny-text select-none">
                 Operate Business with MΛYΛ
               </span>
             </div>
 
-            <h1 className="text-[clamp(2.15rem,3.4vw,3.65rem)] font-light tracking-[-0.03em] leading-[1.05] text-white space-y-0.5">
+            <h1 className="hidden lg:block text-[clamp(2.2rem,3.4vw,3.55rem)] font-light tracking-[-0.03em] leading-[1.04] text-white space-y-0.5 text-balance">
               <div>Operate</div>
               <div>Smarter.</div>
               <div className="text-[#8e98ab]">Go Further.</div>
+            </h1>
+
+            <h1 className="lg:hidden text-[clamp(1.45rem,4.4vw,2rem)] font-light tracking-[-0.025em] leading-[1.12] text-white text-balance">
+              <span>Operate Smarter. </span>
+              <span className="text-[#b4bfd2]">Go Further.</span>
             </h1>
           </motion.div>
         </div>
 
         {/* Right Column: Sleek, Compact Luxury Glass Card */}
-        <div className="w-full max-w-[365px] sm:max-w-[375px] relative shrink-0">
+        <div className="w-full max-w-[385px] sm:max-w-[395px] relative shrink-0">
           <div
-            className="absolute -inset-2 rounded-[32px] pointer-events-none opacity-20 blur-[28px]"
+            className="absolute -inset-2 rounded-[30px] pointer-events-none opacity-20 blur-[28px]"
             style={{
               background:
                 "radial-gradient(circle at 65% 65%, rgba(255, 255, 255, 0.08) 0%, transparent 70%)",
             }}
           />
 
-          <div className="relative rounded-[26px] sm:rounded-[28px] p-6 sm:p-7 bg-[#090C12]/95 backdrop-blur-2xl border border-white/[0.08] shadow-[0_25px_65px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col">
+          <div className="relative rounded-[24px] p-5 sm:p-6 bg-[#090C12]/95 backdrop-blur-2xl border border-white/[0.08] shadow-[0_25px_65px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col">
             {errorMessage && (
               <div
                 role="alert"
-                className="mb-4 px-3.5 py-2.5 rounded-[14px] bg-rose-500/10 border border-rose-400/25 text-[12px] text-rose-200 flex items-start gap-2 select-text"
+                className="mb-3 px-3 py-2 rounded-[12px] bg-rose-500/10 border border-rose-400/25 text-[11.5px] text-rose-200 flex items-start gap-2 select-text"
               >
                 <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-rose-300" aria-hidden="true" />
                 <span className="leading-snug">{errorMessage}</span>
@@ -474,7 +489,7 @@ export default function LoginPage() {
             {infoMessage && (
               <div
                 role="status"
-                className="mb-4 px-3.5 py-2.5 rounded-[14px] bg-emerald-500/10 border border-emerald-400/25 text-[12px] text-emerald-200 flex items-start gap-2 select-text"
+                className="mb-3 px-3 py-2 rounded-[12px] bg-emerald-500/10 border border-emerald-400/25 text-[11.5px] text-emerald-200 flex items-start gap-2 select-text"
               >
                 <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-300" aria-hidden="true" />
                 <span className="leading-snug">{infoMessage}</span>
@@ -490,48 +505,72 @@ export default function LoginPage() {
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}
                 >
-                  <div className="mb-5 sm:mb-6">
-                    <div className="mb-3.5 sm:mb-4">
-                      <span className="text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.24em] inline-block animate-luxury-shimmer select-none">
+                  <div className="mb-3.5 sm:mb-4">
+                    <div className="mb-1.5">
+                      <span className={CARD_EYEBROW_CLASS}>
                         WELCOME
                       </span>
                     </div>
 
-                    <h2 className="text-[23px] sm:text-[25px] font-light tracking-[-0.025em] leading-[1.24] sm:leading-[1.26] space-y-1">
-                      <div className="text-white">Sign in to</div>
-                      <div className="text-[#8e98ab]">MΛYΛ Business.</div>
+                    <h2
+                      id="signin-heading"
+                      className="text-[21px] sm:text-[23px] font-light tracking-[-0.025em] leading-[1.2] text-balance"
+                    >
+                      <span className="block text-white">Sign in to</span>
+                      <span className="block text-[#8e98ab]">MΛYΛ Business.</span>
                     </h2>
                   </div>
 
-                  <form onSubmit={handleSignInSubmit} noValidate className="flex flex-col gap-2.5 sm:gap-3">
+                  <form
+                    onSubmit={handleSignInSubmit}
+                    aria-labelledby="signin-heading"
+                    noValidate
+                    className="flex flex-col gap-2"
+                  >
                     <div className="relative group">
-                      <Mail aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <label htmlFor="signin-email" className="sr-only">
+                        Email address
+                      </label>
+                      <Mail aria-hidden="true" className={FIELD_ICON_CLASS} />
                       <input
+                        id="signin-email"
+                        name="email"
                         type="email"
-                        aria-label="Email address"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="Email address"
-                        autoComplete="email"
-                        className="w-full h-11 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        autoComplete="username"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        enterKeyHint="next"
+                        required
+                        className={ICON_FIELD_CLASS}
                       />
                     </div>
 
                     <div className="relative group">
-                      <Lock aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <label htmlFor="signin-password" className="sr-only">
+                        Password
+                      </label>
+                      <Lock aria-hidden="true" className={FIELD_ICON_CLASS} />
                       <input
+                        id="signin-password"
+                        name="password"
                         type={showPassword ? "text" : "password"}
-                        aria-label="Password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Password"
                         autoComplete="current-password"
-                        className="w-full h-11 pl-10 pr-10 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        enterKeyHint="done"
+                        required
+                        className={PASSWORD_FIELD_CLASS}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8e95a5] hover:text-white transition-colors p-1 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded"
+                        aria-pressed={showPassword}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8e95a5] hover:text-white transition-colors p-1.5 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded"
                         aria-label={showPassword ? "Hide password" : "Show password"}
                       >
                         {showPassword ? (
@@ -542,8 +581,8 @@ export default function LoginPage() {
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11.5px] px-0.5 pt-0.5">
-                      <label className="group flex items-center gap-2 text-[#8e95a5] hover:text-white transition-colors cursor-pointer select-none">
+                    <div className="flex items-center justify-between text-[11.5px] px-0.5 py-0.5">
+                      <label className="group inline-flex items-center gap-2 text-[#8e95a5] hover:text-white transition-colors cursor-pointer select-none min-h-[24px]">
                         <input
                           type="checkbox"
                           checked={keepSignedIn}
@@ -565,7 +604,7 @@ export default function LoginPage() {
                       <button
                         type="button"
                         onClick={handleForgotPassword}
-                        className="text-[#8e95a5] hover:text-white transition-colors cursor-pointer"
+                        className="text-[#8e95a5] hover:text-white transition-colors cursor-pointer min-h-[24px] outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded px-1 -mr-1"
                       >
                         Forgot password?
                       </button>
@@ -574,25 +613,25 @@ export default function LoginPage() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="group relative w-full h-11 rounded-full mt-1.5 bg-white text-black font-medium text-[13px] tracking-tight flex items-center justify-center gap-2 hover:bg-neutral-100 active:scale-[0.99] transition-all duration-200 shadow-[0_2px_14px_rgba(255,255,255,0.08)] outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer disabled:opacity-60 select-none"
+                      className="group relative w-full h-10 [@media(pointer:coarse)]:min-h-[44px] rounded-full mt-0.5 bg-white text-black font-medium text-[13px] tracking-tight flex items-center justify-center gap-2 hover:bg-neutral-100 active:scale-[0.99] transition-all duration-200 shadow-[0_2px_14px_rgba(255,255,255,0.08)] outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer disabled:opacity-60 select-none"
                     >
                       <span>{isSubmitting ? "Signing in..." : "Sign in"}</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                     </button>
 
-                    <div className="relative flex items-center justify-center my-2.5">
+                    <div className="relative flex items-center justify-center my-1.5">
                       <div className="w-full border-t border-white/[0.07]" />
-                      <span className="absolute px-2.5 bg-[#090C12] text-[11px] lowercase text-[#6b7280] font-sans select-none">
+                      <span className="absolute px-2.5 bg-[#090C12] text-[10.5px] lowercase text-[#6b7280] font-sans select-none">
                         or continue with
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-3 gap-2">
                       <button
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => handleSocialSignIn(createGoogleProvider)}
-                        className="h-10 rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group cursor-pointer disabled:opacity-50"
+                        className="h-9.5 [@media(pointer:coarse)]:min-h-[44px] rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group cursor-pointer disabled:opacity-50 outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                         aria-label="Continue with Google"
                       >
                         <GoogleIcon className="w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
@@ -602,7 +641,7 @@ export default function LoginPage() {
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => handleSocialSignIn(createMicrosoftProvider)}
-                        className="h-10 rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group cursor-pointer disabled:opacity-50"
+                        className="h-9.5 [@media(pointer:coarse)]:min-h-[44px] rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group cursor-pointer disabled:opacity-50 outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                         aria-label="Continue with Microsoft"
                       >
                         <MicrosoftIcon className="w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
@@ -612,23 +651,23 @@ export default function LoginPage() {
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => handleSocialSignIn(createAppleProvider)}
-                        className="h-10 rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group text-white/90 hover:text-white cursor-pointer disabled:opacity-50"
+                        className="h-9.5 [@media(pointer:coarse)]:min-h-[44px] rounded-[12px] bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20 active:scale-[0.98] transition-all flex items-center justify-center group text-white/90 hover:text-white cursor-pointer disabled:opacity-50 outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                         aria-label="Continue with Apple"
                       >
                         <AppleIcon className="w-4 h-4 transition-transform duration-200 group-hover:scale-105" />
                       </button>
                     </div>
 
-                    <div className="mt-3.5 pt-3 border-t border-white/[0.07]">
+                    <div className="mt-2 pt-2.5 border-t border-white/[0.07]">
                       <button
                         type="button"
                         onClick={() => switchMode("signup")}
-                        className="group relative w-full h-11 px-4 rounded-[14px] bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.08] hover:border-white/20 active:scale-[0.99] transition-all duration-200 flex items-center justify-between cursor-pointer select-none"
+                        className="group relative w-full h-9.5 [@media(pointer:coarse)]:min-h-[44px] px-4 rounded-[12px] bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.08] hover:border-white/20 active:scale-[0.99] transition-all duration-200 flex items-center justify-between cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                       >
                         <span className="text-[12.5px] font-medium text-white">
                           Create account
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#6b7280] group-hover:text-white transition-transform duration-200 group-hover:translate-x-0.5" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#6b7280] group-hover:text-white transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                       </button>
                     </div>
                   </form>
@@ -643,99 +682,139 @@ export default function LoginPage() {
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}
                 >
-                  <div className="mb-4 sm:mb-5">
-                    <div className="mb-2.5 sm:mb-3 flex items-center justify-between">
-                      <span className="text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.24em] inline-block animate-luxury-shimmer select-none">
+                  <div className="mb-3.5 sm:mb-4">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className={CARD_EYEBROW_CLASS}>
                         GET STARTED
                       </span>
                       <button
                         type="button"
                         onClick={() => switchMode("signin")}
-                        className="inline-flex items-center gap-1.5 text-[11px] text-[#8e95a5] hover:text-white transition-colors cursor-pointer select-none"
+                        className="inline-flex items-center gap-1.5 text-[11px] text-[#8e95a5] hover:text-white transition-colors cursor-pointer select-none min-h-[24px] outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded px-1 -mr-1"
                       >
-                        <ArrowLeft className="w-3 h-3" />
+                        <ArrowLeft className="w-3 h-3" aria-hidden="true" />
                         <span>Sign in</span>
                       </button>
                     </div>
 
-                    <h2 className="text-[23px] sm:text-[25px] font-light tracking-[-0.025em] leading-[1.24] sm:leading-[1.26] space-y-1">
+                    <h2
+                      id="signup-heading"
+                      className="text-[21px] sm:text-[23px] font-light tracking-[-0.025em] leading-[1.2] text-balance"
+                    >
                       <span className="block text-white">Create your</span>
                       <span className="block text-[#8e98ab]">MΛYΛ Account.</span>
                     </h2>
                   </div>
 
-                  <form onSubmit={handleSignUpSubmit} noValidate className="flex flex-col gap-2.5">
-                    <div className="relative group">
-                      <User aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
-                      <input
-                        type="text"
-                        aria-label="Full name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Full name"
-                        required
-                        autoComplete="name"
-                        className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
-                      />
+                  <form
+                    onSubmit={handleSignUpSubmit}
+                    aria-labelledby="signup-heading"
+                    noValidate
+                    className="flex flex-col gap-2"
+                  >
+                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+                      <div className="relative group">
+                        <label htmlFor="signup-name" className="sr-only">
+                          Full name
+                        </label>
+                        <User aria-hidden="true" className={FIELD_ICON_CLASS} />
+                        <input
+                          id="signup-name"
+                          name="name"
+                          type="text"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="Full name"
+                          required
+                          autoComplete="name"
+                          enterKeyHint="next"
+                          className={ICON_FIELD_CLASS}
+                        />
+                      </div>
+
+                      <div className="relative group">
+                        <label htmlFor="signup-phone" className="sr-only">
+                          Phone number (optional)
+                        </label>
+                        <Phone aria-hidden="true" className={FIELD_ICON_CLASS} />
+                        <input
+                          id="signup-phone"
+                          name="phone"
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="Phone"
+                          autoComplete="tel"
+                          enterKeyHint="next"
+                          className={ICON_FIELD_CLASS}
+                        />
+                      </div>
                     </div>
 
                     <div className="relative group">
-                      <Building2 aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <label htmlFor="signup-business" className="sr-only">
+                        Business name
+                      </label>
+                      <Building2 aria-hidden="true" className={FIELD_ICON_CLASS} />
                       <input
+                        id="signup-business"
+                        name="organization"
                         type="text"
-                        aria-label="Business name"
                         value={businessName}
                         onChange={(e) => setBusinessName(e.target.value)}
                         placeholder="Business name"
                         required
                         autoComplete="organization"
-                        className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        enterKeyHint="next"
+                        className={ICON_FIELD_CLASS}
                       />
                     </div>
 
                     <div className="relative group">
-                      <Mail aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <label htmlFor="signup-email" className="sr-only">
+                        Work email address
+                      </label>
+                      <Mail aria-hidden="true" className={FIELD_ICON_CLASS} />
                       <input
+                        id="signup-email"
+                        name="email"
                         type="email"
-                        aria-label="Work email address"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="Work email address"
                         required
-                        autoComplete="email"
-                        className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        autoComplete="username"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        enterKeyHint="next"
+                        className={ICON_FIELD_CLASS}
                       />
                     </div>
 
                     <div className="relative group">
-                      <Phone aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <label htmlFor="signup-password" className="sr-only">
+                        Create password
+                      </label>
+                      <Lock aria-hidden="true" className={FIELD_ICON_CLASS} />
                       <input
-                        type="tel"
-                        aria-label="Phone number"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="Phone number (optional)"
-                        autoComplete="tel"
-                        className="w-full h-10 sm:h-10.5 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
-                      />
-                    </div>
-
-                    <div className="relative group">
-                      <Lock aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
-                      <input
+                        id="signup-password"
+                        name="new-password"
                         type={showPassword ? "text" : "password"}
-                        aria-label="Create password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Create password (8+ chars)"
+                        minLength={8}
                         required
                         autoComplete="new-password"
-                        className="w-full h-10 sm:h-10.5 pl-10 pr-10 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        enterKeyHint="done"
+                        className={PASSWORD_FIELD_CLASS}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8e95a5] hover:text-white transition-colors p-1 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded"
+                        aria-pressed={showPassword}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8e95a5] hover:text-white transition-colors p-1.5 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded"
                         aria-label={showPassword ? "Hide password" : "Show password"}
                       >
                         {showPassword ? (
@@ -746,7 +825,7 @@ export default function LoginPage() {
                       </button>
                     </div>
 
-                    <p className="text-[10px] text-[#6b7280] px-0.5 leading-relaxed">
+                    <p className="text-[10px] text-[#6b7280] px-0.5 leading-snug">
                       By registering, you agree to our{" "}
                       <a
                         href="#terms"
@@ -766,13 +845,13 @@ export default function LoginPage() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="group relative w-full h-10 sm:h-11 rounded-full mt-1 bg-white text-black font-medium text-[13px] tracking-tight flex items-center justify-center gap-2 hover:bg-neutral-100 active:scale-[0.99] transition-all duration-200 shadow-[0_2px_14px_rgba(255,255,255,0.08)] outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer disabled:opacity-60 select-none"
+                      className="group relative w-full h-10 [@media(pointer:coarse)]:min-h-[44px] rounded-full mt-0.5 bg-white text-black font-medium text-[13px] tracking-tight flex items-center justify-center gap-2 hover:bg-neutral-100 active:scale-[0.99] transition-all duration-200 shadow-[0_2px_14px_rgba(255,255,255,0.08)] outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer disabled:opacity-60 select-none"
                     >
                       <span>{isSubmitting ? "Creating account..." : "Create Account"}</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                     </button>
 
-                    <div className="pt-1.5 text-center text-[11px] text-[#8e95a5]">
+                    <div className="pt-1 text-center text-[11px] text-[#8e95a5]">
                       <span>Already have an account? </span>
                       <button
                         type="button"
@@ -794,49 +873,63 @@ export default function LoginPage() {
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}
                 >
-                  <div className="mb-4 sm:mb-5">
-                    <div className="mb-2.5 sm:mb-3 flex items-center justify-between">
-                      <span className="text-[9.5px] sm:text-[10px] font-medium uppercase tracking-[0.24em] inline-block animate-luxury-shimmer select-none">
+                  <div className="mb-3.5 sm:mb-4">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className={CARD_EYEBROW_CLASS}>
                         FINAL STEP
                       </span>
                       <button
                         type="button"
                         onClick={handleCancelOnboarding}
-                        className="inline-flex items-center gap-1.5 text-[11px] text-[#8e95a5] hover:text-white transition-colors cursor-pointer select-none"
+                        className="inline-flex items-center gap-1.5 text-[11px] text-[#8e95a5] hover:text-white transition-colors cursor-pointer select-none min-h-[24px] outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded px-1 -mr-1"
                       >
-                        <ArrowLeft className="w-3 h-3" />
+                        <ArrowLeft className="w-3 h-3" aria-hidden="true" />
                         <span>Back</span>
                       </button>
                     </div>
 
-                    <h2 className="text-[23px] sm:text-[25px] font-light tracking-[-0.025em] leading-[1.24] sm:leading-[1.26] space-y-1">
+                    <h2
+                      id="onboarding-heading"
+                      className="text-[21px] sm:text-[23px] font-light tracking-[-0.025em] leading-[1.2] text-balance"
+                    >
                       <span className="block text-white">Name your</span>
                       <span className="block text-[#8e98ab]">MΛYΛ Workspace.</span>
                     </h2>
                   </div>
 
-                  <form onSubmit={handleOnboardingSubmit} noValidate className="flex flex-col gap-2.5">
+                  <form
+                    onSubmit={handleOnboardingSubmit}
+                    aria-labelledby="onboarding-heading"
+                    noValidate
+                    className="flex flex-col gap-2"
+                  >
                     <div className="relative group">
-                      <Building2 aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <label htmlFor="onboarding-business" className="sr-only">
+                        Business name
+                      </label>
+                      <Building2 aria-hidden="true" className={FIELD_ICON_CLASS} />
                       <input
+                        id="onboarding-business"
+                        name="organization"
                         type="text"
-                        aria-label="Business name"
                         value={businessName}
                         onChange={(e) => setBusinessName(e.target.value)}
                         placeholder="Business name"
                         required
                         autoComplete="organization"
-                        className="w-full h-11 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        enterKeyHint="next"
+                        className={ICON_FIELD_CLASS}
                       />
                     </div>
 
-                    <label className="block">
+                    <label htmlFor="onboarding-industry" className="block">
                       <span className="sr-only">Industry</span>
                       <select
-                        aria-label="Industry"
+                        id="onboarding-industry"
+                        name="business_type"
                         value={businessType}
                         onChange={(e) => setBusinessType(e.target.value)}
-                        className="w-full h-11 px-3.5 rounded-[14px] bg-[#0b0e16]/90 border border-white/[0.08] text-[13px] text-white focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200 cursor-pointer"
+                        className={`${FIELD_BASE_CLASS} px-3.5 cursor-pointer bg-[#0b0e16]/90`}
                       >
                         {BUSINESS_TYPES.map((item) => (
                           <option key={item.value} value={item.value} className="bg-[#090C12] text-white">
@@ -847,25 +940,30 @@ export default function LoginPage() {
                     </label>
 
                     <div className="relative group">
-                      <User aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-[#7C8494] group-focus-within:text-white transition-colors pointer-events-none" />
+                      <label htmlFor="onboarding-name" className="sr-only">
+                        Your name
+                      </label>
+                      <User aria-hidden="true" className={FIELD_ICON_CLASS} />
                       <input
+                        id="onboarding-name"
+                        name="name"
                         type="text"
-                        aria-label="Your name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Your name"
                         autoComplete="name"
-                        className="w-full h-11 pl-10 pr-4 rounded-[14px] bg-[#0b0e16]/80 border border-white/[0.08] text-[13px] text-white placeholder:text-[#7C8494] focus:outline-none focus:border-white/25 focus:bg-[#0e121d] focus:ring-1 focus:ring-white/10 transition-all duration-200"
+                        enterKeyHint="done"
+                        className={ICON_FIELD_CLASS}
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="group relative w-full h-11 rounded-full mt-1.5 bg-white text-black font-medium text-[13px] tracking-tight flex items-center justify-center gap-2 hover:bg-neutral-100 active:scale-[0.99] transition-all duration-200 shadow-[0_2px_14px_rgba(255,255,255,0.08)] outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer disabled:opacity-60 select-none"
+                      className="group relative w-full h-10 [@media(pointer:coarse)]:min-h-[44px] rounded-full mt-1 bg-white text-black font-medium text-[13px] tracking-tight flex items-center justify-center gap-2 hover:bg-neutral-100 active:scale-[0.99] transition-all duration-200 shadow-[0_2px_14px_rgba(255,255,255,0.08)] outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer disabled:opacity-60 select-none"
                     >
                       <span>{isSubmitting ? "Creating workspace..." : "Enter Workspace"}</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                     </button>
                   </form>
                 </motion.div>
@@ -876,13 +974,15 @@ export default function LoginPage() {
       </div>
 
       {/* ========================================================================= */}
-      {/* 4. EDITORIAL FOOTER NAVIGATION & CAPTION                                  */}
+      {/* 4. EDITORIAL FOOTER NAVIGATION & LEGAL                                    */}
       {/* ========================================================================= */}
-      <footer className="relative z-20 w-full px-6 sm:px-10 lg:px-14 py-4 sm:py-5 flex items-center justify-between text-[9.5px] sm:text-[10px] font-mono tracking-[0.24em] uppercase select-none">
-        <div className="flex flex-col gap-0.5 leading-relaxed text-neutral-300/90 font-medium">
-          <span>BUILT FOR</span>
-          <span>A BIGGER TOMORROW.</span>
-        </div>
+      <footer className="relative z-20 w-full px-5 sm:px-10 lg:px-14 py-2.5 sm:py-3 flex items-center justify-center lg:justify-start text-[9.5px] sm:text-[10px] font-mono tracking-[0.22em] uppercase shrink-0 select-none">
+        <a
+          href="#terms"
+          className="text-neutral-300/85 hover:text-white transition-colors font-medium text-center lg:text-left outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded px-1 -mx-1"
+        >
+          Terms &amp; Conditions
+        </a>
       </footer>
     </main>
   );
