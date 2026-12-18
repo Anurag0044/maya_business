@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTheme } from "@/context/ThemeContext";
 import GhostFibers from "./GhostFibers";
@@ -113,20 +112,6 @@ export default function ClosingShowcase() {
               Built for the moments you can&apos;t afford to miss — calm,
               responsive, and quietly keeping your business in motion.
             </p>
-
-            {/* Documentation CTA */}
-            <div className="mt-7 flex items-center justify-center pointer-events-auto">
-              <Link
-                href="/docs"
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-medium text-[12.5px] border backdrop-blur-md active:scale-[0.98] transition-all duration-300 outline-none focus-visible:ring-2 ${
-                  isDark
-                    ? "border-white/15 bg-white/[0.05] text-white hover:border-white/30 hover:bg-white/[0.10] focus-visible:ring-white/60"
-                    : "border-slate-300/90 bg-white/85 text-[#0B0F17] hover:border-slate-400 hover:bg-slate-100 shadow-sm focus-visible:ring-[#0F172A]"
-                }`}
-              >
-                <span>Read docs</span>
-              </Link>
-            </div>
           </motion.div>
         </div>
       </div>

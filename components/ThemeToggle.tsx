@@ -5,9 +5,13 @@ import { useTheme } from "@/context/ThemeContext";
 
 interface ThemeToggleProps {
   className?: string;
+  surface?: "auto" | "dark" | "light";
 }
 
-export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
+export default function ThemeToggle({
+  className = "",
+  surface = "auto",
+}: ThemeToggleProps) {
   const { theme, toggleTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -20,6 +24,8 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
   }, []);
 
   const isDay = mounted ? theme === "light" : false;
+  const isLightSurface =
+    surface === "light" || (surface === "auto" && isDay);
 
   const handleToggle = useCallback(() => {
     toggleTheme();
@@ -52,18 +58,18 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
         onClick={handleToggle}
         aria-label={isDay ? "Switch to Night mode" : "Switch to Day mode"}
         title={isDay ? "Switch to Night mode (T)" : "Switch to Day mode (T)"}
-        className={`group relative w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full flex items-center justify-center cursor-pointer select-none outline-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 focus-visible:ring-1 focus-visible:ring-white/40 ${
-          isDay
-            ? "bg-[#141720] hover:bg-[#1c202c] border border-[#2b3140] hover:border-[#424c60] text-white"
-            : "bg-[#0b0d11] hover:bg-[#13161e] border border-[#1e232f] hover:border-[#333c4e] text-[#f3f4f6]"
+        className={`group relative w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full flex items-center justify-center cursor-pointer select-none outline-none transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 focus-visible:ring-1 ${
+          isLightSurface
+            ? "text-slate-600 hover:text-[#0B0F17] hover:bg-slate-900/[0.06] focus-visible:ring-slate-400"
+            : "text-white/75 hover:text-white hover:bg-white/[0.08] focus-visible:ring-white/40"
         }`}
       >
-        <div className="relative w-4.5 h-4.5 sm:w-5 sm:h-5 flex items-center justify-center">
-          {/* Night Mode: Exact Original Mathematical Crescent Moon Glyph */}
+        <div className="relative w-4 h-4 flex items-center justify-center">
+          {/* Night Mode: Minimal Crescent Moon */}
           <svg
             viewBox="0 0 24 24"
             fill="none"
-            className={`w-full h-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity ${
+            className={`w-full h-full transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity ${
               isDay
                 ? "opacity-0 scale-75 rotate-45 pointer-events-none absolute"
                 : "opacity-100 scale-100 rotate-0"
@@ -75,48 +81,45 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
               <circle
                 cx="12"
                 cy="12"
-                r="4.8"
+                r="4.7"
                 fill="black"
                 style={{
-                  transform: "translate(4.8px, -4.8px)",
+                  transform: "translate(4.6px, -4.6px)",
                 }}
               />
             </mask>
             <circle
               cx="12"
               cy="12"
-              r="5"
+              r="5.2"
               mask={`url(#${maskId})`}
               fill="currentColor"
             />
           </svg>
 
-          {/* Light Mode: Minimal & Premium Pill-Ray Sun Glyph */}
+          {/* Light Mode: Crisp Minimal Sun */}
           <svg
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.85"
+            strokeWidth="1.65"
             strokeLinecap="round"
-            className={`w-full h-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity ${
+            className={`w-full h-full transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity ${
               isDay
                 ? "opacity-100 scale-100 rotate-0"
                 : "opacity-0 scale-75 -rotate-45 pointer-events-none absolute"
             }`}
             aria-hidden="true"
           >
-            {/* Center Precision Ring */}
-            <circle cx="12" cy="12" r="4.2" />
-
-            {/* 8 Symmetrical Radial Pill Rays */}
-            <line x1="12" y1="2.4" x2="12" y2="4.8" />
-            <line x1="12" y1="2.4" x2="12" y2="4.8" transform="rotate(45 12 12)" />
-            <line x1="12" y1="2.4" x2="12" y2="4.8" transform="rotate(90 12 12)" />
-            <line x1="12" y1="2.4" x2="12" y2="4.8" transform="rotate(135 12 12)" />
-            <line x1="12" y1="2.4" x2="12" y2="4.8" transform="rotate(180 12 12)" />
-            <line x1="12" y1="2.4" x2="12" y2="4.8" transform="rotate(225 12 12)" />
-            <line x1="12" y1="2.4" x2="12" y2="4.8" transform="rotate(270 12 12)" />
-            <line x1="12" y1="2.4" x2="12" y2="4.8" transform="rotate(315 12 12)" />
+            <circle cx="12" cy="12" r="3.6" />
+            <line x1="12" y1="2.8" x2="12" y2="4.6" />
+            <line x1="12" y1="2.8" x2="12" y2="4.6" transform="rotate(45 12 12)" />
+            <line x1="12" y1="2.8" x2="12" y2="4.6" transform="rotate(90 12 12)" />
+            <line x1="12" y1="2.8" x2="12" y2="4.6" transform="rotate(135 12 12)" />
+            <line x1="12" y1="2.8" x2="12" y2="4.6" transform="rotate(180 12 12)" />
+            <line x1="12" y1="2.8" x2="12" y2="4.6" transform="rotate(225 12 12)" />
+            <line x1="12" y1="2.8" x2="12" y2="4.6" transform="rotate(270 12 12)" />
+            <line x1="12" y1="2.8" x2="12" y2="4.6" transform="rotate(315 12 12)" />
           </svg>
         </div>
       </button>

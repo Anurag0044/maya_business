@@ -44,7 +44,7 @@ const FOOTER_GROUPS: FooterGroup[] = [
     links: [
       { label: "Outcomes", href: "/#outcomes" },
       { label: "Onboarding", href: "/#getting-started" },
-      { label: "Documentation", href: "/docs" },
+      { label: "About Us", href: "/about" },
     ],
   },
   {
@@ -358,76 +358,86 @@ export default function Footer() {
             </p>
 
             {/* Minimal Cold-Aura Email Sender Bar */}
-            {sent ? (
-              <div
-                className={`mt-5 w-full max-w-[360px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-full border backdrop-blur-xl text-[12.5px] ${
-                  isDark
-                    ? "bg-white/[0.04] border-sky-300/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                    : "bg-slate-50/95 border-sky-500/25 text-[#0B0F17] shadow-2xs"
+            <div className="mt-6 w-full max-w-[360px]">
+              <p
+                className={`mb-2.5 text-[11px] font-medium uppercase tracking-[0.18em] select-none ${
+                  isDark ? "text-[#717682]" : "text-slate-400"
                 }`}
               >
-                <span className="flex items-center gap-2 min-w-0 truncate">
-                  <Check
-                    aria-hidden="true"
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      isDark ? "text-sky-300" : "text-sky-600"
-                    }`}
-                  />
-                  <span className="truncate">Thanks — we&apos;ll be in touch.</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSent(false)}
-                  className={`text-[11px] font-medium shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer ${
+                Get monthly updates
+              </p>
+
+              {sent ? (
+                <div
+                  className={`w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-full border backdrop-blur-xl text-[12.5px] ${
                     isDark
-                      ? "text-[#8e95a5] hover:text-white"
-                      : "text-slate-500 hover:text-[#0B0F17]"
+                      ? "bg-white/[0.04] border-sky-300/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                      : "bg-slate-50/95 border-sky-500/25 text-[#0B0F17] shadow-2xs"
                   }`}
                 >
-                  Reset
-                </button>
-              </div>
-            ) : (
-              <form
-                onSubmit={handleEmailSubmit}
-                className={`mt-5 w-full max-w-[360px] flex items-center p-1.5 rounded-full border backdrop-blur-xl transition-[border-color,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                  isDark
-                    ? "bg-white/[0.035] border-white/[0.11] hover:border-white/[0.18] focus-within:border-white/[0.26] focus-within:bg-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                    : "bg-slate-50/90 border-slate-200/95 hover:border-slate-300 focus-within:border-slate-400 focus-within:bg-white shadow-2xs"
-                }`}
-              >
-                <label className="flex-1 min-w-0">
-                  <span className="sr-only">Work email address</span>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
-                    className={`w-full bg-transparent pl-3.5 pr-2 py-1 text-[13px] focus:outline-none ${
+                  <span className="flex items-center gap-2 min-w-0 truncate">
+                    <Check
+                      aria-hidden="true"
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isDark ? "text-sky-300" : "text-sky-600"
+                      }`}
+                    />
+                    <span className="truncate">Thanks — we&apos;ll be in touch.</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSent(false)}
+                    className={`text-[11px] font-medium shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer ${
                       isDark
-                        ? "text-white placeholder:text-[#717682]"
-                        : "text-[#0B0F17] placeholder:text-slate-400"
+                        ? "text-[#8e95a5] hover:text-white"
+                        : "text-slate-500 hover:text-[#0B0F17]"
                     }`}
-                  />
-                </label>
-                <button
-                  type="submit"
-                  aria-label="Send email"
-                  className={`group inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[12px] font-medium tracking-[-0.01em] transition-[background-color,box-shadow,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] shrink-0 cursor-pointer outline-none focus-visible:ring-2 ${
+                  >
+                    Reset
+                  </button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleEmailSubmit}
+                  className={`w-full flex items-center p-1.5 rounded-full border backdrop-blur-xl transition-[border-color,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     isDark
-                      ? "bg-white text-[#0B0F17] hover:bg-neutral-100 hover:shadow-[0_4px_16px_rgba(255,255,255,0.16)] focus-visible:ring-white/70"
-                      : "bg-[#0B0F17] text-white hover:bg-slate-800 hover:shadow-[0_6px_18px_rgba(15,23,42,0.18)] focus-visible:ring-slate-500"
+                      ? "bg-white/[0.035] border-white/[0.11] hover:border-white/[0.18] focus-within:border-white/[0.26] focus-within:bg-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                      : "bg-slate-50/90 border-slate-200/95 hover:border-slate-300 focus-within:border-slate-400 focus-within:bg-white shadow-2xs"
                   }`}
                 >
-                  <span>Send</span>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="w-3 h-3 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5"
-                  />
-                </button>
-              </form>
-            )}
+                  <label className="flex-1 min-w-0">
+                    <span className="sr-only">Work email address</span>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Enter your email"
+                      className={`w-full bg-transparent pl-3.5 pr-2 py-1 text-[13px] focus:outline-none ${
+                        isDark
+                          ? "text-white placeholder:text-[#717682]"
+                          : "text-[#0B0F17] placeholder:text-slate-400"
+                      }`}
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    aria-label="Send email"
+                    className={`group inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[12px] font-medium tracking-[-0.01em] transition-[background-color,box-shadow,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] shrink-0 cursor-pointer outline-none focus-visible:ring-2 ${
+                      isDark
+                        ? "bg-white text-[#0B0F17] hover:bg-neutral-100 hover:shadow-[0_4px_16px_rgba(255,255,255,0.16)] focus-visible:ring-white/70"
+                        : "bg-[#0B0F17] text-white hover:bg-slate-800 hover:shadow-[0_6px_18px_rgba(15,23,42,0.18)] focus-visible:ring-slate-500"
+                    }`}
+                  >
+                    <span>Send</span>
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="w-3 h-3 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5"
+                    />
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
 
           {/* 3-Column Apple-Clean Directory */}
