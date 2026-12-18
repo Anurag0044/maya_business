@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import Metrics from "./Metrics";
+import FitteeIcon from "./FitteeIcon";
 import { usePageLoad } from "@/context/PageLoadContext";
 
 const containerVariants: Variants = {
@@ -126,6 +127,26 @@ export default function Hero() {
       {/* Metrics Row */}
       <motion.div variants={activeItemVariants}>
         <Metrics />
+      </motion.div>
+
+      {/* Companies Consulted */}
+      <motion.div
+        variants={activeItemVariants}
+        className="mt-5 pt-4 border-t border-white/[0.1] flex items-center gap-4"
+      >
+        <span className="text-[10.5px] font-medium uppercase tracking-[0.2em] text-[#9ca3af] whitespace-nowrap">
+          Companies Consulted
+        </span>
+        <span aria-hidden="true" className="h-3.5 w-[1px] bg-white/[0.14] shrink-0" />
+        <a
+          href="https://www.fittee.in/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Fittee — consulted customer website (opens in a new tab)"
+          className="group inline-flex items-center opacity-90 hover:opacity-100 transition-opacity duration-200 outline-none focus-visible:ring-1 focus-visible:ring-white/60 rounded-lg py-0.5 px-1"
+        >
+          <FitteeIcon className="h-8 sm:h-9 w-auto shrink-0 transition-transform duration-200 group-hover:scale-105" />
+        </a>
       </motion.div>
     </motion.div>
   );

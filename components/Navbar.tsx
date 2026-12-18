@@ -249,10 +249,10 @@ export default function Navbar() {
                         >
                           <div
                             onMouseLeave={() => setHoveredProduct(null)}
-                            className={`p-1 rounded-[16px] border backdrop-blur-2xl flex flex-col gap-0.5 ${
+                            className={`p-1 rounded-[16px] border flex flex-col gap-0.5 ${
                               isLightBar
-                                ? "bg-white/95 border-slate-200/90 shadow-[0_18px_42px_rgba(15,23,42,0.10)]"
-                                : "bg-[#0b0d12]/95 border-white/[0.09] shadow-[0_18px_42px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.07)]"
+                                ? "bg-white border-slate-200 shadow-[0_18px_42px_rgba(15,23,42,0.12)]"
+                                : "bg-[#0b0d12] border-white/[0.12] shadow-[0_20px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]"
                             }`}
                           >
                             {PRODUCT_ITEMS.map((product) => {
@@ -280,8 +280,8 @@ export default function Navbar() {
                                       aria-hidden="true"
                                       className={`absolute inset-0 rounded-[11px] pointer-events-none ${
                                         isLightBar
-                                          ? "bg-slate-100/95"
-                                          : "bg-white/[0.08]"
+                                          ? "bg-slate-100"
+                                          : "bg-[#161a24]"
                                       }`}
                                       transition={
                                         shouldReduceMotion
