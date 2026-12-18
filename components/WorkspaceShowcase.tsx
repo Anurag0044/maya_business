@@ -25,7 +25,6 @@ import {
   HelpCircle,
   Search,
   Bell,
-  Clock,
   ArrowRight,
   ChevronDown,
 } from "lucide-react";
@@ -60,59 +59,69 @@ const SIDEBAR_NAV: NavItem[] = [
 interface MetricItem {
   id: string;
   label: string;
+  sublabel: string;
   value: number;
   changePct: number;
   isPositive: boolean;
   strokeDark: string;
   strokeLight: string;
   sparklineD: string;
-  icon: React.ComponentType<{ className?: string }>;
+  endX: number;
+  endY: number;
 }
 
 const KPI_CARDS: MetricItem[] = [
   {
     id: "new-leads",
-    label: "NEW LEADS",
+    label: "New Leads",
+    sublabel: "from 10 last week",
     value: 12,
     changePct: 20,
     isPositive: true,
-    strokeDark: "#38bdf8",
-    strokeLight: "#0284c7",
-    sparklineD: "M 0 24 C 25 26, 45 18, 70 16 C 95 14, 105 8, 120 5",
-    icon: Users,
+    strokeDark: "#E2E8F0",
+    strokeLight: "#0F172A",
+    sparklineD: "M 0 23 C 24 24, 46 17, 70 15 C 94 13, 108 7, 120 5",
+    endX: 120,
+    endY: 5,
   },
   {
     id: "appointments",
-    label: "APPOINTMENTS",
+    label: "Appointments",
+    sublabel: "from 7 last week",
     value: 8,
     changePct: 12,
     isPositive: true,
-    strokeDark: "#c084fc",
-    strokeLight: "#7c3aed",
-    sparklineD: "M 0 23 C 25 25, 45 16, 70 17 C 95 18, 105 10, 120 6",
-    icon: Calendar,
+    strokeDark: "#7DD3FC",
+    strokeLight: "#0284C7",
+    sparklineD: "M 0 22 C 26 24, 48 16, 72 16 C 95 16, 106 9, 120 6",
+    endX: 120,
+    endY: 6,
   },
   {
     id: "calls-handled",
-    label: "CALLS HANDLED",
+    label: "Calls Handled",
+    sublabel: "from 18 last week",
     value: 24,
     changePct: 33,
     isPositive: true,
-    strokeDark: "#fbbf24",
-    strokeLight: "#d97706",
-    sparklineD: "M 0 26 C 25 27, 45 18, 65 13 C 85 8, 105 6, 120 4",
-    icon: Phone,
+    strokeDark: "#CBD5E1",
+    strokeLight: "#334155",
+    sparklineD: "M 0 25 C 25 25, 45 18, 66 13 C 88 8, 105 6, 120 4",
+    endX: 120,
+    endY: 4,
   },
   {
     id: "follow-ups",
-    label: "FOLLOW-UPS",
+    label: "Follow-ups",
+    sublabel: "pending response",
     value: 6,
     changePct: 14,
     isPositive: false,
-    strokeDark: "#fb7185",
-    strokeLight: "#e11d48",
-    sparklineD: "M 0 6 C 25 5, 45 14, 65 18 C 85 22, 105 24, 120 25",
-    icon: CheckCircle2,
+    strokeDark: "#94A3B8",
+    strokeLight: "#64748B",
+    sparklineD: "M 0 7 C 24 7, 46 13, 66 17 C 88 21, 105 23, 120 24",
+    endX: 120,
+    endY: 24,
   },
 ];
 
@@ -120,10 +129,8 @@ interface LeadSourceSlice {
   name: string;
   pct: number;
   count: number;
-  fromDark: string;
-  toDark: string;
-  fromLight: string;
-  toLight: string;
+  colorDark: string;
+  colorLight: string;
 }
 
 const LEAD_SLICES: LeadSourceSlice[] = [
@@ -131,46 +138,36 @@ const LEAD_SLICES: LeadSourceSlice[] = [
     name: "Website",
     pct: 36,
     count: 17,
-    fromDark: "#38bdf8",
-    toDark: "#1e3a8a",
-    fromLight: "#60a5fa",
-    toLight: "#1e40af",
+    colorDark: "#F8FAFC",
+    colorLight: "#0F172A",
   },
   {
     name: "WhatsApp",
     pct: 24,
     count: 12,
-    fromDark: "#34d399",
-    toDark: "#064e3b",
-    fromLight: "#34d399",
-    toLight: "#065f46",
+    colorDark: "#7DD3FC",
+    colorLight: "#0284C7",
   },
   {
     name: "Phone",
     pct: 20,
     count: 10,
-    fromDark: "#c084fc",
-    toDark: "#4c1d95",
-    fromLight: "#c084fc",
-    toLight: "#5b21b6",
+    colorDark: "#94A3B8",
+    colorLight: "#475569",
   },
   {
     name: "Walk-in",
     pct: 12,
     count: 6,
-    fromDark: "#fde68a",
-    toDark: "#78350f",
-    fromLight: "#fbbf24",
-    toLight: "#92400e",
+    colorDark: "#64748B",
+    colorLight: "#94A3B8",
   },
   {
     name: "Other",
     pct: 8,
     count: 3,
-    fromDark: "#e2e8f0",
-    toDark: "#334155",
-    fromLight: "#cbd5e1",
-    toLight: "#334155",
+    colorDark: "#475569",
+    colorLight: "#CBD5E1",
   },
 ];
 
@@ -211,6 +208,40 @@ const SAMPLE_CALLS = [
   { caller: "+91 97650 ••••2", topic: "Reschedule tomorrow 4 PM", duration: "0m 56s", outcome: "Calendar synced" },
   { caller: "+91 98112 ••••9", topic: "Product availability check", duration: "1m 32s", outcome: "Resolved" },
 ];
+
+// Deterministic precomputed dial geometry (prevents SSR/client floating-point drift)
+const DIAL_RADIUS = 71;
+const DIAL_STROKE = 9.5;
+const DIAL_CIRCUMFERENCE = Number((2 * Math.PI * DIAL_RADIUS).toFixed(3));
+const DIAL_GAP_PX = 3;
+
+const DIAL_TICKS = Array.from({ length: 48 }, (_, i) => {
+  const rad = (i * 7.5 * Math.PI) / 180;
+  const isMajor = i % 12 === 0;
+  const isMinorQuad = i % 4 === 0;
+  const rIn = isMajor ? 85.5 : isMinorQuad ? 87 : 88.5;
+  const rOut = 92;
+  return {
+    i,
+    isMajor,
+    isMinorQuad,
+    x1: Number((100 + rIn * Math.sin(rad)).toFixed(3)),
+    y1: Number((100 - rIn * Math.cos(rad)).toFixed(3)),
+    x2: Number((100 + rOut * Math.sin(rad)).toFixed(3)),
+    y2: Number((100 - rOut * Math.cos(rad)).toFixed(3)),
+  };
+});
+
+const DIAL_SEGMENTS = (() => {
+  let cumulativePct = 0;
+  return LEAD_SLICES.map((slice) => {
+    const rawLen = (slice.pct / 100) * DIAL_CIRCUMFERENCE;
+    const dashLength = Number(Math.max(0, rawLen - DIAL_GAP_PX).toFixed(3));
+    const dashOffset = Number((-((cumulativePct / 100) * DIAL_CIRCUMFERENCE + DIAL_GAP_PX / 2)).toFixed(3));
+    cumulativePct += slice.pct;
+    return { ...slice, dashLength, dashOffset };
+  });
+})();
 
 function ReplicaBrandEmblem({
   isDark,
@@ -324,7 +355,6 @@ export default function WorkspaceShowcase() {
   const headerRevealed = Boolean(shouldReduceMotion) || (headerInView && isPageReady);
   const hasRevealed = Boolean(shouldReduceMotion) || (frameInView && isPageReady);
 
-  // Subtle scroll-linked optical depth settle & ambient glow as user scrolls down
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ["start end", "end start"],
@@ -334,36 +364,19 @@ export default function WorkspaceShowcase() {
     damping: 26,
     mass: 0.45,
   });
-  const scrollFrameY = useTransform(smoothScroll, [0, 0.36], [24, 0]);
-  const scrollFrameScale = useTransform(smoothScroll, [0, 0.36], [0.978, 1]);
+  const scrollFrameY = useTransform(smoothScroll, [0, 0.36], [22, 0]);
+  const scrollFrameScale = useTransform(smoothScroll, [0, 0.36], [0.982, 1]);
   const haloOpacity = useTransform(
     smoothScroll,
     [0.04, 0.36, 0.72, 0.96],
-    [0.22, 0.65, 0.68, 0.25]
+    [0.18, 0.52, 0.55, 0.2]
   );
-  const haloY = useTransform(smoothScroll, [0, 1], [16, -16]);
+  const haloY = useTransform(smoothScroll, [0, 1], [14, -14]);
 
   const [activeTab, setActiveTab] = useState<ReplicaTab>("home");
   const [hoveredSlice, setHoveredSlice] = useState<string | null>(null);
   const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
   const [activePoint, setActivePoint] = useState<TrendPoint>(TREND_POINTS[4]);
-
-  // Donut geometry matching WorkspaceLeadSourceChart (rounded for SSR/client determinism)
-  const radius = 64;
-  const strokeWidth = 12.5;
-  const circumference = Number((2 * Math.PI * radius).toFixed(3));
-  const capGap = strokeWidth + 3.5;
-
-  let cumulativePct = 0;
-  const segments = LEAD_SLICES.map((slice) => {
-    const startPct = cumulativePct;
-    const endPct = cumulativePct + slice.pct;
-    const midAngleDeg = Number(((((startPct + endPct) / 2) / 100) * 360).toFixed(3));
-    const dashLength = Number(Math.max(0, (slice.pct / 100) * circumference - capGap).toFixed(3));
-    const dashOffset = Number((-(cumulativePct / 100) * circumference - strokeWidth / 2).toFixed(3));
-    cumulativePct += slice.pct;
-    return { ...slice, dashLength, dashOffset, midAngleDeg };
-  });
 
   const activeSliceName = hoveredSlice || selectedSlice;
   const activeSlice = LEAD_SLICES.find((s) => s.name === activeSliceName);
@@ -372,6 +385,15 @@ export default function WorkspaceShowcase() {
   const linePath =
     "M 25 85 C 50 80, 55 72, 75 70 C 105 66, 110 59, 130 56 C 160 52, 165 47, 185 45 C 215 42, 225 28, 245 28 C 275 28, 285 33, 305 35 C 335 38, 345 49, 365 52";
   const areaPath = `${linePath} L 365 105 L 25 105 Z`;
+
+  // Flat, matte Apple-grade card tokens (no heavy gradient bevels)
+  const appleCardClass = isDark
+    ? "bg-[#0D1017] border-white/[0.075] hover:border-white/[0.14]"
+    : "bg-white border-slate-200/85 hover:border-slate-300/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)]";
+
+  const kpiTileClass = isDark
+    ? "bg-[#0D1017] border-white/[0.075] hover:border-white/[0.14]"
+    : "bg-[#F8FAFC]/85 border-slate-200/85 hover:border-slate-300";
 
   return (
     <section
@@ -417,40 +439,40 @@ export default function WorkspaceShowcase() {
             }}
             className="max-w-2xl mx-auto text-center flex flex-col items-center mb-12 sm:mb-16"
           >
-          <div className="mb-3.5">
-            <span className="text-[12px] sm:text-[12.5px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-luxury-shimmer select-none">
-              THE WORKSPACE
-            </span>
-          </div>
+            <div className="mb-3.5">
+              <span className="text-[12px] sm:text-[12.5px] lg:text-[13px] font-medium uppercase tracking-[0.22em] inline-block animate-luxury-shimmer select-none">
+                THE WORKSPACE
+              </span>
+            </div>
 
-          <h2
-            className={`text-[clamp(2.25rem,3.8vw,3.75rem)] font-light tracking-[-0.03em] leading-[1.03] ${
-              isDark ? "text-white" : "text-[#0B0F17]"
-            }`}
-          >
-            <span className="block">One calm command center.</span>
-            <span
-              className={`block ${
-                isDark ? "text-[#586072]" : "text-[#64748B]"
+            <h2
+              className={`text-[clamp(2.25rem,3.8vw,3.75rem)] font-light tracking-[-0.03em] leading-[1.03] ${
+                isDark ? "text-white" : "text-[#0B0F17]"
               }`}
             >
-              All in one place.
-            </span>
-          </h2>
+              <span className="block">One calm command center.</span>
+              <span
+                className={`block ${
+                  isDark ? "text-[#586072]" : "text-[#64748B]"
+                }`}
+              >
+                All in one place.
+              </span>
+            </h2>
 
-          <p
-            className={`mt-4.5 text-[15.5px] sm:text-[17px] leading-[1.6] font-normal max-w-[560px] ${
-              isDark ? "text-[#9ca3af]" : "text-[#475569]"
-            }`}
-          >
-            Monitor live calls, qualified leads, and confirmed bookings in one
-            quiet interface — with MAYA Agent a single click away.
-          </p>
+            <p
+              className={`mt-4.5 text-[15.5px] sm:text-[17px] leading-[1.6] font-normal max-w-[560px] ${
+                isDark ? "text-[#9ca3af]" : "text-[#475569]"
+              }`}
+            >
+              Monitor live calls, qualified leads, and confirmed bookings in one
+              quiet interface — with MAYA Agent a single click away.
+            </p>
           </motion.div>
         </div>
 
         {/* ================================================================= */}
-        {/* 2. ARCHITECTURAL WORKSPACE REPLICA CHASSIS + SCENIC BACKDROP      */}
+        {/* 2. APPLE-MINIMAL WORKSPACE CHASSIS + SCENIC BACKDROP              */}
         {/* ================================================================= */}
         <div ref={frameTriggerRef} className="relative max-w-[1280px] mx-auto">
           <motion.div
@@ -482,11 +504,11 @@ export default function WorkspaceShowcase() {
                 aria-hidden="true"
                 className="absolute -inset-x-8 -top-10 bottom-12 pointer-events-none blur-3xl"
                 style={{
-                  opacity: shouldReduceMotion ? 0.55 : haloOpacity,
+                  opacity: shouldReduceMotion ? 0.5 : haloOpacity,
                   y: shouldReduceMotion ? 0 : haloY,
                   background: isDark
-                    ? "radial-gradient(ellipse 65% 50% at 50% 35%, rgba(56, 189, 248, 0.08), rgba(148, 163, 184, 0.04) 55%, transparent 80%)"
-                    : "radial-gradient(ellipse 65% 50% at 50% 35%, rgba(15, 23, 42, 0.06), transparent 78%)",
+                    ? "radial-gradient(ellipse 65% 50% at 50% 35%, rgba(148, 197, 255, 0.075), rgba(148, 163, 184, 0.03) 55%, transparent 80%)"
+                    : "radial-gradient(ellipse 65% 50% at 50% 35%, rgba(15, 23, 42, 0.055), transparent 78%)",
                 }}
               />
 
@@ -513,1383 +535,1340 @@ export default function WorkspaceShowcase() {
                   className="absolute inset-0 pointer-events-none"
                   style={{
                     background:
-                      "linear-gradient(180deg, rgba(4, 7, 15, 0.14) 0%, transparent 22%, transparent 78%, rgba(4, 7, 15, 0.24) 100%), radial-gradient(ellipse 95% 95% at 50% 50%, transparent 64%, rgba(3, 5, 12, 0.30) 100%)",
+                      "linear-gradient(180deg, rgba(4, 7, 15, 0.16) 0%, transparent 22%, transparent 78%, rgba(4, 7, 15, 0.26) 100%), radial-gradient(ellipse 95% 95% at 50% 50%, transparent 64%, rgba(3, 5, 12, 0.34) 100%)",
                     boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.10)",
                   }}
                 />
 
-                {/* Floating Outer Window Frame */}
+                {/* Floating Precision Window Chassis */}
                 <div
-                  className={`@container/replica relative z-10 w-full rounded-2xl sm:rounded-3xl border overflow-hidden transition-colors duration-300 select-none ${
+                  className={`@container/replica relative z-10 w-full rounded-2xl sm:rounded-[26px] border overflow-hidden transition-colors duration-300 select-none ${
                     isDark
-                      ? "bg-[#060709] border-white/[0.13] shadow-[0_36px_110px_-20px_rgba(0,0,0,0.94),inset_0_1px_0_rgba(255,255,255,0.10)]"
-                      : "bg-white border-white/85 shadow-[0_32px_90px_-18px_rgba(2,6,23,0.72),0_12px_32px_-8px_rgba(2,6,23,0.42),inset_0_1px_0_rgba(255,255,255,0.95)]"
+                      ? "bg-[#07090D] border-white/[0.12] shadow-[0_36px_110px_-20px_rgba(0,0,0,0.94),inset_0_1px_0_rgba(255,255,255,0.09)]"
+                      : "bg-[#FBFCFE] border-white/85 shadow-[0_32px_90px_-18px_rgba(2,6,23,0.72),0_12px_32px_-8px_rgba(2,6,23,0.42),inset_0_1px_0_rgba(255,255,255,0.95)]"
                   }`}
                 >
-                {/* Specular top-edge hairline reveal */}
-                <motion.div
-                  aria-hidden="true"
-                  initial={
-                    shouldReduceMotion ? false : { opacity: 0, scaleX: 0.35 }
-                  }
-                  animate={
-                    hasRevealed
-                      ? {
-                          opacity: shouldReduceMotion ? 0.35 : [0, 0.85, 0.35],
-                          scaleX: 1,
-                        }
-                      : { opacity: 0, scaleX: 0.35 }
-                  }
-                  transition={{
-                    duration: shouldReduceMotion ? 0 : 1.0,
-                    delay: shouldReduceMotion ? 0 : 0.08,
-                    ease: EASE_EXPO,
-                  }}
-                  className="pointer-events-none absolute top-0 inset-x-10 h-px origin-center z-20"
-                  style={{
-                    background: isDark
-                      ? "linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent)"
-                      : "linear-gradient(90deg, transparent, rgba(15,23,42,0.18), transparent)",
-                  }}
-                />
-
-                {/* Minimalist macOS Window Titlebar */}
-                <div
-                  className={`px-4 sm:px-5 py-2.5 sm:py-3 border-b flex items-center justify-between ${
-                    isDark
-                      ? "bg-[#0A0C11] border-white/[0.07]"
-                      : "bg-[#F8FAFC] border-slate-200/80"
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    <span className="w-2.5 h-2.5 rounded-full inline-block bg-[#FF5F56] border border-[#E0443E]/60 shadow-[0_0_6px_rgba(255,95,86,0.3)]" />
-                    <span className="w-2.5 h-2.5 rounded-full inline-block bg-[#FFBD2E] border border-[#DEA123]/60 shadow-[0_0_6px_rgba(255,189,46,0.3)]" />
-                    <span className="w-2.5 h-2.5 rounded-full inline-block bg-[#27C93F] border border-[#1AAB29]/60 shadow-[0_0_6px_rgba(39,201,63,0.3)]" />
-                  </div>
-                </div>
-
-                {/* =============================================================== */}
-                {/* REPLICA WORKSPACE HEADER                                        */}
-                {/* =============================================================== */}
-                <motion.div
-                  initial={shouldReduceMotion ? false : { opacity: 0 }}
-                  animate={hasRevealed ? { opacity: 1 } : { opacity: 0 }}
-                  transition={{
-                    duration: shouldReduceMotion ? 0 : 0.48,
-                    delay: shouldReduceMotion ? 0 : 0.08,
-                    ease: EASE_EXPO,
-                  }}
-                  className={`h-14 sm:h-15 px-4 sm:px-6 flex items-center justify-between border-b ${
-                    isDark
-                      ? "bg-[#060709]/90 border-white/[0.08]"
-                      : "bg-white border-[#E2E8F0]"
-                  }`}
-                >
-              <ReplicaBrandEmblem isDark={isDark} uid={uid} />
-
-              {/* Center Search Pill (Visual Replica) */}
-              <div className="hidden md:flex flex-1 max-w-md mx-6">
-                <div
-                  className={`w-full h-9 px-4 rounded-full border flex items-center gap-2.5 text-[13px] ${
-                    isDark
-                      ? "bg-[#0b0e16]/80 border-white/[0.08] text-[#7C8494]"
-                      : "bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]"
-                  }`}
-                >
-                  <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">
-                    Search leads, appointments, calls...
-                  </span>
-                </div>
-              </div>
-
-              {/* Right Utilities */}
-              <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                <div
-                  aria-hidden="true"
-                  className={`relative w-8 h-8 rounded-full flex items-center justify-center ${
-                    isDark ? "text-[#8a929f]" : "text-[#64748B]"
-                  }`}
-                >
-                  <Bell className="w-3.5 h-3.5" />
-                  <span
-                    className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-400 ring-2 ${
-                      isDark ? "ring-[#060709]" : "ring-white"
-                    }`}
-                  />
-                </div>
-
-                {/* Copilot Side-Rail Icon (Static) */}
-                <div
-                  aria-hidden="true"
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center border ${
-                    isDark
-                      ? "bg-white/[0.04] border-white/[0.08] text-[#8a929f]"
-                      : "bg-slate-100/90 border-[#E2E8F0] text-[#64748B]"
-                  }`}
-                >
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 16 16"
-                    fill="currentColor"
+                  {/* Specular top-edge hairline reveal */}
+                  <motion.div
                     aria-hidden="true"
-                  >
-                    <path d="M12.5 1H3.5C2.122 1 1 2.122 1 3.5V12.5C1 13.879 2.122 15 3.5 15H12.5C13.878 15 15 13.879 15 12.5V3.5C15 2.122 13.878 1 12.5 1ZM2 12.5V3.5C2 2.673 2.673 2 3.5 2H9V14H3.5C2.673 14 2 13.327 2 12.5ZM14 12.5C14 13.327 13.327 14 12.5 14H10V2H12.5C13.327 2 14 2.673 14 3.5V12.5Z" />
-                  </svg>
-                </div>
+                    initial={
+                      shouldReduceMotion ? false : { opacity: 0, scaleX: 0.35 }
+                    }
+                    animate={
+                      hasRevealed
+                        ? {
+                            opacity: shouldReduceMotion ? 0.35 : [0, 0.85, 0.35],
+                            scaleX: 1,
+                          }
+                        : { opacity: 0, scaleX: 0.35 }
+                    }
+                    transition={{
+                      duration: shouldReduceMotion ? 0 : 1.0,
+                      delay: shouldReduceMotion ? 0 : 0.08,
+                      ease: EASE_EXPO,
+                    }}
+                    className="pointer-events-none absolute top-0 inset-x-10 h-px origin-center z-20"
+                    style={{
+                      background: isDark
+                        ? "linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent)"
+                        : "linear-gradient(90deg, transparent, rgba(15,23,42,0.16), transparent)",
+                    }}
+                  />
 
-                {/* User Avatar */}
-                <div
-                  className={`flex items-center gap-2.5 pl-3 border-l ${
-                    isDark ? "border-white/[0.08]" : "border-[#E2E8F0]"
-                  }`}
-                >
+                  {/* Minimal Anodized macOS Titlebar */}
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-semibold border ${
+                    className={`px-4 sm:px-5 py-2.5 border-b flex items-center justify-between ${
                       isDark
-                        ? "bg-white text-black border-white"
-                        : "bg-[#0B0F17] text-white border-[#0B0F17]"
+                        ? "bg-[#090B10] border-white/[0.06]"
+                        : "bg-[#F8FAFC] border-slate-200/75"
                     }`}
                   >
-                    U
+                    <div className="flex items-center gap-1.5" aria-hidden="true">
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full inline-block ${
+                          isDark ? "bg-white/[0.16]" : "bg-slate-300/90"
+                        }`}
+                      />
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full inline-block ${
+                          isDark ? "bg-white/[0.11]" : "bg-slate-300/65"
+                        }`}
+                      />
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full inline-block ${
+                          isDark ? "bg-white/[0.08]" : "bg-slate-300/45"
+                        }`}
+                      />
+                    </div>
                   </div>
-                  <div className="hidden sm:flex flex-col text-left">
-                    <span
-                      className={`text-[13px] font-medium leading-tight ${
-                        isDark ? "text-white" : "text-[#0B0F17]"
-                      }`}
-                    >
-                      User
-                    </span>
-                    <span
-                      className={`text-[11px] leading-tight ${
-                        isDark ? "text-[#8e95a5]" : "text-[#64748B]"
-                      }`}
-                    >
-                      Front Desk Manager
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
 
-            {/* =============================================================== */}
-            {/* REPLICA BODY (SIDEBAR + MAIN STAGE)                             */}
-            {/* =============================================================== */}
-            <div className="flex flex-col @[780px]/replica:flex-row min-h-[580px] @[1000px]/replica:h-[650px]">
-              {/* Mobile / Compact Tab Bar (< 780px) */}
-              <div
-                className={`flex @[780px]/replica:hidden items-center gap-1.5 px-3.5 py-2.5 border-b overflow-x-auto no-scrollbar ${
-                  isDark
-                    ? "bg-[#060709] border-white/[0.07]"
-                    : "bg-[#F8FAFC] border-slate-200/80"
-                }`}
-              >
-                {SIDEBAR_NAV.filter((n) => n.interactive).map((item) => {
-                  const isActive = activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setActiveTab(item.id as ReplicaTab)}
-                      className={`px-3.5 py-1.5 rounded-lg text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
-                        isActive
-                          ? isDark
-                            ? "bg-white text-[#0B0F17] font-medium"
-                            : "bg-[#0F172A] text-white font-medium"
-                          : isDark
-                            ? "text-[#8a929f] hover:text-white"
-                            : "text-[#64748B] hover:text-[#0F172A]"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
+                  {/* =============================================================== */}
+                  {/* REPLICA WORKSPACE HEADER                                        */}
+                  {/* =============================================================== */}
+                  <motion.div
+                    initial={shouldReduceMotion ? false : { opacity: 0 }}
+                    animate={hasRevealed ? { opacity: 1 } : { opacity: 0 }}
+                    transition={{
+                      duration: shouldReduceMotion ? 0 : 0.48,
+                      delay: shouldReduceMotion ? 0 : 0.08,
+                      ease: EASE_EXPO,
+                    }}
+                    className={`h-13.5 sm:h-14 px-4 sm:px-6 flex items-center justify-between border-b ${
+                      isDark
+                        ? "bg-[#07090D] border-white/[0.06]"
+                        : "bg-white border-slate-200/75"
+                    }`}
+                  >
+                    <ReplicaBrandEmblem isDark={isDark} uid={uid} />
 
-              {/* Left Sidebar (>= 780px) */}
-              <motion.aside
-                initial={shouldReduceMotion ? false : { opacity: 0 }}
-                animate={hasRevealed ? { opacity: 1 } : { opacity: 0 }}
-                transition={{
-                  duration: shouldReduceMotion ? 0 : 0.48,
-                  delay: shouldReduceMotion ? 0 : 0.08,
-                  ease: EASE_EXPO,
-                }}
-                className={`hidden @[780px]/replica:flex w-56 shrink-0 flex-col justify-between border-r px-3.5 py-4 ${
-                  isDark
-                    ? "bg-[#060709] border-white/[0.07] text-[#8a929f]"
-                    : "bg-white border-slate-200/80 text-[#475569]"
-                }`}
-              >
-                <div className="flex flex-col gap-0.5">
-                  {SIDEBAR_NAV.map((item) => {
-                    const Icon = item.icon;
-                    const isActive = activeTab === item.id;
-                    const isClickable = Boolean(item.interactive);
-
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        disabled={!isClickable}
-                        onClick={() => {
-                          if (isClickable) setActiveTab(item.id as ReplicaTab);
-                        }}
-                        className={`flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] tracking-[-0.01em] transition-all duration-150 ${
-                          isClickable ? "cursor-pointer" : "cursor-default opacity-80"
-                        } ${
-                          isActive
-                            ? isDark
-                              ? "bg-white text-[#0B0F17] font-medium shadow-xs"
-                              : "bg-[#0F172A] text-white font-medium shadow-xs"
-                            : isClickable
-                              ? isDark
-                                ? "text-[#8a929f] hover:text-white hover:bg-white/[0.04]"
-                                : "text-[#475569] hover:text-[#0F172A] hover:bg-slate-100/70"
-                              : isDark
-                                ? "text-[#717682]"
-                                : "text-[#64748B]"
+                    {/* Quiet Search Bar */}
+                    <div className="hidden md:flex flex-1 max-w-sm mx-6">
+                      <div
+                        className={`w-full h-8.5 px-3.5 rounded-full border flex items-center gap-2 text-[12.5px] ${
+                          isDark
+                            ? "bg-white/[0.025] border-white/[0.07] text-[#7C8494]"
+                            : "bg-[#F8FAFC] border-slate-200/85 text-[#64748B]"
                         }`}
                       >
-                        <Icon className="w-4 h-4 shrink-0 stroke-[1.7]" />
-                        <span className="truncate">{item.label}</span>
-                        {item.badge && (
-                          <span
-                            className={`ml-auto px-2 py-0.5 rounded-full text-[11px] font-semibold leading-none ${
+                        <Search className="w-3.5 h-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                        <span className="truncate">Search leads, appointments, calls...</span>
+                      </div>
+                    </div>
+
+                    {/* Right Utilities */}
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <div
+                        aria-hidden="true"
+                        className={`relative w-8 h-8 rounded-lg flex items-center justify-center ${
+                          isDark ? "text-[#8a929f]" : "text-[#64748B]"
+                        }`}
+                      >
+                        <Bell className="w-3.5 h-3.5" />
+                        <span
+                          className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full ${
+                            isDark ? "bg-sky-300" : "bg-sky-600"
+                          }`}
+                        />
+                      </div>
+
+                      <div
+                        className={`flex items-center gap-2 pl-2.5 border-l ${
+                          isDark ? "border-white/[0.08]" : "border-slate-200/80"
+                        }`}
+                      >
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-medium ${
+                            isDark
+                              ? "bg-white/[0.1] text-white"
+                              : "bg-[#0B0F17] text-white"
+                          }`}
+                        >
+                          U
+                        </div>
+                        <span
+                          className={`hidden sm:inline text-[12.5px] font-medium ${
+                            isDark ? "text-slate-200" : "text-[#0B0F17]"
+                          }`}
+                        >
+                          Front Desk
+                        </span>
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  {/* =============================================================== */}
+                  {/* REPLICA BODY (SIDEBAR + MAIN STAGE)                             */}
+                  {/* =============================================================== */}
+                  <div className="flex flex-col @[780px]/replica:flex-row min-h-[560px] @[1000px]/replica:h-[630px]">
+                    {/* Mobile / Compact Tab Bar (< 780px) */}
+                    <div
+                      className={`flex @[780px]/replica:hidden items-center gap-1.5 px-3.5 py-2.5 border-b overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+                        isDark
+                          ? "bg-[#07090D] border-white/[0.06]"
+                          : "bg-[#F8FAFC] border-slate-200/75"
+                      }`}
+                    >
+                      {SIDEBAR_NAV.filter((n) => n.interactive).map((item) => {
+                        const isActive = activeTab === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setActiveTab(item.id as ReplicaTab)}
+                            className={`px-3.5 py-1.5 rounded-lg text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
                               isActive
                                 ? isDark
-                                  ? "bg-[#0B0F17] text-white"
-                                  : "bg-blue-600 text-white"
+                                  ? "bg-white/[0.12] text-white font-medium"
+                                  : "bg-[#0B0F17] text-white font-medium"
                                 : isDark
-                                  ? "bg-white/[0.08] text-white/80"
-                                  : "bg-blue-100 text-blue-700"
+                                  ? "text-[#8a929f] hover:text-white"
+                                  : "text-[#64748B] hover:text-[#0F172A]"
                             }`}
                           >
-                            {item.badge}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                {/* MEET MAYA AGENT Mini Card matching WorkspaceSidebar */}
-                <div
-                  className={`relative rounded-2xl p-3.5 border overflow-hidden my-2 ${
-                    isDark
-                      ? "bg-gradient-to-b from-[#111724]/95 via-[#0c101a]/95 to-[#080b12]/98 border-white/[0.09] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.10)]"
-                      : "bg-gradient-to-b from-white via-white to-[#F8FAFC] border-slate-200/90 text-[#0B0F17] shadow-2xs"
-                  }`}
-                >
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] inline-block animate-luxury-shimmer">
-                    MEET MAYA AGENT
-                  </span>
-                  <p className="mt-1.5 text-[14px] font-light tracking-[-0.02em] leading-snug">
-                    Your AI front desk,{" "}
-                    <span className={isDark ? "text-[#8e98ab]" : "text-[#64748B]"}>
-                      always on.
-                    </span>
-                  </p>
-                  <div
-                    className={`mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-medium ${
-                      isDark
-                        ? "bg-white text-[#0B0F17]"
-                        : "bg-[#0B0F17] text-white"
-                    }`}
-                  >
-                    <span>Talk to MAYA</span>
-                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                  </div>
-                </div>
-
-                {/* Bottom Settings / Help */}
-                <div
-                  className={`pt-2.5 border-t flex flex-col gap-0.5 text-[13px] ${
-                    isDark ? "border-white/[0.07]" : "border-slate-200/80"
-                  }`}
-                >
-                  <div className="flex items-center gap-3 px-3 py-1.5 opacity-75">
-                    <Settings className="w-4 h-4" />
-                    <span>Settings</span>
-                  </div>
-                  <div className="flex items-center gap-3 px-3 py-1.5 opacity-75">
-                    <HelpCircle className="w-4 h-4" />
-                    <span>Help</span>
-                  </div>
-                </div>
-              </motion.aside>
-
-              {/* Center Main Stage */}
-              <div className="flex-1 min-w-0 p-4 sm:p-5 flex flex-col justify-between gap-3.5 overflow-hidden">
-                <AnimatePresence mode="wait">
-                  {activeTab === "home" && (
-                    <motion.div
-                      key="replica-home"
-                      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                      transition={{ duration: shouldReduceMotion ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
-                      className="flex-1 min-w-0 flex flex-col justify-between gap-3.5"
+                    {/* Left Sidebar (>= 780px) */}
+                    <motion.aside
+                      initial={shouldReduceMotion ? false : { opacity: 0 }}
+                      animate={hasRevealed ? { opacity: 1 } : { opacity: 0 }}
+                      transition={{
+                        duration: shouldReduceMotion ? 0 : 0.48,
+                        delay: shouldReduceMotion ? 0 : 0.08,
+                        ease: EASE_EXPO,
+                      }}
+                      className={`hidden @[780px]/replica:flex w-54 shrink-0 flex-col justify-between border-r px-3 py-4 ${
+                        isDark
+                          ? "bg-[#07090D] border-white/[0.06] text-[#8a929f]"
+                          : "bg-white border-slate-200/75 text-[#475569]"
+                      }`}
                     >
-                      {/* Greeting Row */}
-                      <motion.div
-                        initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-                        animate={
-                          hasRevealed
-                            ? { opacity: 1, y: 0 }
-                            : { opacity: 0, y: 8 }
-                        }
-                        transition={{
-                          duration: shouldReduceMotion ? 0 : 0.52,
-                          delay: shouldReduceMotion ? 0 : 0.1,
-                          ease: EASE_EXPO,
-                        }}
-                        className="flex items-center justify-between gap-3 shrink-0"
-                      >
-                        <div>
-                          <h3
-                            className={`text-[24px] sm:text-[28px] font-light tracking-[-0.03em] leading-tight ${
-                              isDark ? "text-white" : "text-[#0B0F17]"
-                            }`}
-                          >
-                            Good afternoon.
-                          </h3>
-                          <p
-                            className={`text-[13.5px] sm:text-[14.5px] mt-0.5 ${
-                              isDark ? "text-[#9ca3af]" : "text-[#64748B]"
-                            }`}
-                          >
-                            Here&apos;s what&apos;s happening with your workspace today.
-                          </p>
-                        </div>
-
-                        <div className="hidden sm:flex items-center gap-2 shrink-0">
-                          <div
-                            className={`h-9 w-9 rounded-full border flex items-center justify-center ${
-                              isDark
-                                ? "bg-white/[0.04] border-white/[0.08] text-neutral-300"
-                                : "bg-white border-slate-200 text-slate-600"
-                            }`}
-                          >
-                            <Clock className="w-4 h-4 stroke-[1.7]" />
-                          </div>
-                          <div
-                            className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border text-[12.5px] ${
-                              isDark
-                                ? "bg-white/[0.04] border-white/[0.08] text-neutral-300"
-                                : "bg-white border-slate-200 text-slate-700"
-                            }`}
-                          >
-                            <Calendar className="w-3.5 h-3.5 opacity-75" />
-                            <span>Today</span>
-                          </div>
-                        </div>
-                      </motion.div>
-
-                      {/* 4 KPI Top Cards */}
-                      <div className="grid grid-cols-2 @[640px]/replica:grid-cols-4 gap-3 shrink-0">
-                        {KPI_CARDS.map((card, idx) => {
-                          const Icon = card.icon;
-                          const strokeColor = isDark
-                            ? card.strokeDark
-                            : card.strokeLight;
+                      <div className="flex flex-col gap-0.5">
+                        {SIDEBAR_NAV.map((item) => {
+                          const Icon = item.icon;
+                          const isActive = activeTab === item.id;
+                          const isClickable = Boolean(item.interactive);
 
                           return (
-                            <motion.div
-                              key={card.id}
-                              initial={
-                                shouldReduceMotion
-                                  ? false
-                                  : { opacity: 0, y: 12, scale: 0.985 }
-                              }
-                              animate={
-                                hasRevealed
-                                  ? { opacity: 1, y: 0, scale: 1 }
-                                  : { opacity: 0, y: 12, scale: 0.985 }
-                              }
-                              transition={{
-                                duration: shouldReduceMotion ? 0 : 0.54,
-                                delay: shouldReduceMotion ? 0 : 0.14 + idx * 0.05,
-                                ease: EASE_EXPO,
+                            <button
+                              key={item.id}
+                              type="button"
+                              disabled={!isClickable}
+                              onClick={() => {
+                                if (isClickable) setActiveTab(item.id as ReplicaTab);
                               }}
-                              className={`relative p-3.5 rounded-2xl border flex flex-col justify-between overflow-hidden transition-colors duration-200 ${
-                                isDark
-                                  ? "bg-gradient-to-b from-[#111724]/95 via-[#0c101a]/95 to-[#080b12]/98 border-white/[0.09] hover:border-white/[0.15] shadow-[inset_0_1px_0_rgba(255,255,255,0.10)]"
-                                  : "bg-gradient-to-b from-white via-white to-[#F8FAFC] border-slate-200/90 hover:border-slate-300/90 shadow-2xs"
+                              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] tracking-[-0.005em] transition-all duration-150 ${
+                                isClickable ? "cursor-pointer" : "cursor-default opacity-65"
+                              } ${
+                                isActive
+                                  ? isDark
+                                    ? "bg-white/[0.09] text-white font-medium"
+                                    : "bg-[#0F172A] text-white font-medium"
+                                  : isClickable
+                                    ? isDark
+                                      ? "text-[#8e95a5] hover:text-white hover:bg-white/[0.04]"
+                                      : "text-[#475569] hover:text-[#0F172A] hover:bg-slate-100/80"
+                                    : isDark
+                                      ? "text-[#6b7280]"
+                                      : "text-[#64748B]"
                               }`}
                             >
-                              <div className="flex items-center justify-between gap-2">
+                              <Icon className="w-3.5 h-3.5 shrink-0 stroke-[1.7]" />
+                              <span className="truncate">{item.label}</span>
+                              {item.badge && (
                                 <span
-                                  className={`text-[10.5px] font-medium uppercase tracking-[0.14em] truncate ${
-                                    isDark ? "text-[#8e95a5]" : "text-slate-500"
-                                  }`}
-                                >
-                                  {card.label}
-                                </span>
-                                <Icon
-                                  className={`w-4 h-4 shrink-0 stroke-[1.4] ${
-                                    isDark ? "text-[#717682]" : "text-slate-400"
-                                  }`}
-                                />
-                              </div>
-
-                              <div className="my-2 flex items-baseline justify-between gap-2">
-                                <span
-                                  className={`text-[32px] sm:text-[36px] font-light tracking-[-0.03em] leading-none ${
-                                    isDark ? "text-white" : "text-[#0B0F17]"
-                                  }`}
-                                >
-                                  <ReplicaCounter
-                                    value={card.value}
-                                    active={hasRevealed}
-                                    delay={0.18 + idx * 0.05}
-                                    reduceMotion={Boolean(shouldReduceMotion)}
-                                  />
-                                </span>
-
-                                <svg
-                                  viewBox="0 0 120 32"
-                                  className="w-14 sm:w-16 h-6 overflow-visible shrink-0 opacity-80"
-                                  fill="none"
-                                  aria-hidden="true"
-                                >
-                                  <defs>
-                                    <linearGradient
-                                      id={`ws-spark-${uid}-${card.id}`}
-                                      x1="0"
-                                      y1="0"
-                                      x2="0"
-                                      y2="1"
-                                    >
-                                      <stop
-                                        offset="0%"
-                                        stopColor={strokeColor}
-                                        stopOpacity={isDark ? "0.2" : "0.14"}
-                                      />
-                                      <stop
-                                        offset="100%"
-                                        stopColor={strokeColor}
-                                        stopOpacity="0"
-                                      />
-                                    </linearGradient>
-                                  </defs>
-                                  <motion.path
-                                    d={`${card.sparklineD} L 120 32 L 0 32 Z`}
-                                    fill={`url(#ws-spark-${uid}-${card.id})`}
-                                    initial={
-                                      shouldReduceMotion
-                                        ? { opacity: 1 }
-                                        : { opacity: 0 }
-                                    }
-                                    animate={{ opacity: hasRevealed ? 1 : 0 }}
-                                    transition={{
-                                      duration: shouldReduceMotion ? 0 : 0.45,
-                                      delay: shouldReduceMotion ? 0 : 0.34 + idx * 0.05,
-                                      ease: EASE_EXPO,
-                                    }}
-                                  />
-                                  <motion.path
-                                    d={card.sparklineD}
-                                    stroke={strokeColor}
-                                    strokeWidth="1.4"
-                                    strokeLinecap="round"
-                                    initial={
-                                      shouldReduceMotion
-                                        ? { pathLength: 1 }
-                                        : { pathLength: 0 }
-                                    }
-                                    animate={
-                                      hasRevealed ? { pathLength: 1 } : { pathLength: 0 }
-                                    }
-                                    transition={{
-                                      duration: shouldReduceMotion ? 0 : 0.8,
-                                      delay: shouldReduceMotion ? 0 : 0.2 + idx * 0.05,
-                                      ease: EASE_EXPO,
-                                    }}
-                                  />
-                                </svg>
-                              </div>
-
-                              <div className="flex items-center gap-1.5 text-[12px] tracking-tight truncate">
-                                <span
-                                  className={`font-medium shrink-0 ${
-                                    card.isPositive
+                                  className={`ml-auto text-[11px] font-medium tabular-nums ${
+                                    isActive
                                       ? isDark
-                                        ? "text-[#fbbf24]"
-                                        : "text-[#d97706]"
+                                        ? "text-white/90"
+                                        : "text-white/85"
                                       : isDark
-                                        ? "text-rose-400"
-                                        : "text-rose-600"
+                                        ? "text-slate-500"
+                                        : "text-slate-400"
                                   }`}
                                 >
-                                  {card.isPositive ? "↑ +" : "↓ -"}
-                                  {card.changePct}%
+                                  {item.badge}
                                 </span>
-                                <span className={isDark ? "text-white/20" : "text-slate-300"}>
-                                  ·
-                                </span>
-                                <span
-                                  className={`truncate ${
-                                    isDark ? "text-[#717682]" : "text-slate-500"
-                                  }`}
-                                >
-                                  vs last week
-                                </span>
-                              </div>
-                            </motion.div>
+                              )}
+                            </button>
                           );
                         })}
                       </div>
 
-                      {/* Analytics Row: Lead Source Donut & Appointment Trend Spline */}
-                      <div className="grid grid-cols-1 @[700px]/replica:grid-cols-2 gap-3.5 flex-1 min-h-0">
-                        {/* Left Chart: Lead Source */}
-                        <motion.div
-                          initial={
-                            shouldReduceMotion
-                              ? false
-                              : { opacity: 0, y: 14, scale: 0.988 }
-                          }
-                          animate={
-                            hasRevealed
-                              ? { opacity: 1, y: 0, scale: 1 }
-                              : { opacity: 0, y: 14, scale: 0.988 }
-                          }
-                          transition={{
-                            duration: shouldReduceMotion ? 0 : 0.58,
-                            delay: shouldReduceMotion ? 0 : 0.24,
-                            ease: EASE_EXPO,
-                          }}
-                          className={`p-4 rounded-2xl border flex flex-col justify-between overflow-hidden ${
-                            isDark
-                              ? "bg-gradient-to-b from-[#111724]/95 via-[#0c101a]/95 to-[#080b12]/98 border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.10)]"
-                              : "bg-gradient-to-b from-white via-white to-[#F8FAFC] border-slate-200/90 shadow-2xs"
+                      {/* Subtle Minimalist MAYA Agent Card in Sidebar */}
+                      <div
+                        className={`rounded-2xl p-3.5 border my-2 ${
+                          isDark
+                            ? "bg-[#0D1017] border-white/[0.075] text-white"
+                            : "bg-[#F8FAFC] border-slate-200/85 text-[#0B0F17]"
+                        }`}
+                      >
+                        <span className="text-[9.5px] font-semibold uppercase tracking-[0.2em] inline-block animate-luxury-shimmer">
+                          MAYA AGENT
+                        </span>
+                        <p className="mt-1 text-[13px] font-light tracking-[-0.015em] leading-snug">
+                          Your AI front desk,{" "}
+                          <span className={isDark ? "text-slate-400" : "text-slate-500"}>
+                            always on.
+                          </span>
+                        </p>
+                        <div
+                          className={`mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-medium ${
+                            isDark ? "text-white/90" : "text-[#0B0F17]"
                           }`}
                         >
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <h4
-                                className={`text-[15.5px] font-medium tracking-tight ${
-                                  isDark ? "text-white" : "text-[#0B0F17]"
-                                }`}
-                              >
-                                Lead Source
-                              </h4>
-                              <p
-                                className={`text-[12.5px] mt-0.5 ${
-                                  isDark ? "text-[#8e95a5]" : "text-[#64748B]"
-                                }`}
-                              >
-                                Where your leads are coming from
-                              </p>
-                            </div>
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border ${
-                                isDark
-                                  ? "bg-white/[0.04] border-white/[0.08] text-white/85"
-                                  : "bg-slate-50 border-slate-200 text-slate-700"
-                              }`}
+                          <span>Ask MAYA</span>
+                          <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                        </div>
+                      </div>
+
+                      {/* Bottom Settings / Help */}
+                      <div
+                        className={`pt-2.5 border-t flex flex-col gap-0.5 text-[12.5px] ${
+                          isDark ? "border-white/[0.06]" : "border-slate-200/75"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 px-3 py-1.5 opacity-70">
+                          <Settings className="w-3.5 h-3.5" />
+                          <span>Settings</span>
+                        </div>
+                        <div className="flex items-center gap-2.5 px-3 py-1.5 opacity-70">
+                          <HelpCircle className="w-3.5 h-3.5" />
+                          <span>Help</span>
+                        </div>
+                      </div>
+                    </motion.aside>
+
+                    {/* Center Main Stage */}
+                    <div
+                      className={`flex-1 min-w-0 p-5 sm:p-6 flex flex-col justify-between gap-4 overflow-hidden ${
+                        isDark ? "bg-[#07090D]" : "bg-[#FBFCFE]"
+                      }`}
+                    >
+                      <AnimatePresence mode="wait">
+                        {activeTab === "home" && (
+                          <motion.div
+                            key="replica-home"
+                            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                            transition={{ duration: shouldReduceMotion ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
+                            className="flex-1 min-w-0 flex flex-col justify-between gap-4"
+                          >
+                            {/* Minimalist Header Row */}
+                            <motion.div
+                              initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                              animate={
+                                hasRevealed
+                                  ? { opacity: 1, y: 0 }
+                                  : { opacity: 0, y: 8 }
+                              }
+                              transition={{
+                                duration: shouldReduceMotion ? 0 : 0.52,
+                                delay: shouldReduceMotion ? 0 : 0.1,
+                                ease: EASE_EXPO,
+                              }}
+                              className="flex items-end justify-between gap-3 shrink-0"
                             >
-                              <span>Last 7 days</span>
-                              <ChevronDown className="w-2.5 h-2.5 opacity-60" />
-                            </span>
-                          </div>
-
-                          <div className="flex-1 flex flex-col @[380px]/replica:flex-row items-center justify-center gap-4 @[380px]/replica:gap-5 sm:gap-7 py-2">
-                            {/* Swiss Horology Donut */}
-                            <div className="relative w-36 h-36 sm:w-40 sm:h-40 shrink-0 flex items-center justify-center">
-                              <svg viewBox="0 0 170 170" className="w-full h-full overflow-visible">
-                                <defs>
-                                  {segments.map((s) => (
-                                    <linearGradient
-                                      key={s.name}
-                                      id={`ws-donut-${uid}-${s.name}`}
-                                      x1="10%"
-                                      y1="50%"
-                                      x2="90%"
-                                      y2="50%"
-                                      gradientTransform={`rotate(${s.midAngleDeg + 90} 0.5 0.5)`}
-                                    >
-                                      <stop
-                                        offset="0%"
-                                        stopColor={isDark ? s.fromDark : s.fromLight}
-                                      />
-                                      <stop
-                                        offset="100%"
-                                        stopColor={isDark ? s.toDark : s.toLight}
-                                      />
-                                    </linearGradient>
-                                  ))}
-                                </defs>
-
-                                {Array.from({ length: 24 }).map((_, i) => {
-                                  const angleRad = (i * 15 * Math.PI) / 180;
-                                  const isQuad = i % 6 === 0;
-                                  const rIn = isQuad ? 74 : 75.5;
-                                  const rOut = 79;
-                                  const x1 = Number((85 + rIn * Math.sin(angleRad)).toFixed(3));
-                                  const y1 = Number((85 - rIn * Math.cos(angleRad)).toFixed(3));
-                                  const x2 = Number((85 + rOut * Math.sin(angleRad)).toFixed(3));
-                                  const y2 = Number((85 - rOut * Math.cos(angleRad)).toFixed(3));
-                                  return (
-                                    <line
-                                      key={i}
-                                      x1={x1}
-                                      y1={y1}
-                                      x2={x2}
-                                      y2={y2}
-                                      stroke={
-                                        isDark
-                                          ? isQuad
-                                            ? "rgba(255,255,255,0.2)"
-                                            : "rgba(255,255,255,0.06)"
-                                          : isQuad
-                                            ? "rgba(15,23,42,0.2)"
-                                            : "rgba(15,23,42,0.06)"
-                                      }
-                                      strokeWidth={isQuad ? "1.2" : "0.75"}
-                                      strokeLinecap="round"
-                                    />
-                                  );
-                                })}
-
-                                <circle
-                                  cx="85"
-                                  cy="85"
-                                  r={radius}
-                                  fill="none"
-                                  stroke={
-                                    isDark
-                                      ? "rgba(255,255,255,0.04)"
-                                      : "rgba(15,23,42,0.04)"
-                                  }
-                                  strokeWidth={strokeWidth}
-                                />
-
-                                <g transform="rotate(-90 85 85)">
-                                  {segments.map((seg, idx) => {
-                                    const isActive = activeSliceName === seg.name;
-                                    const dimmed = activeSliceName !== null && !isActive;
-                                    return (
-                                      <motion.circle
-                                        key={seg.name}
-                                        cx="85"
-                                        cy="85"
-                                        r={radius}
-                                        fill="none"
-                                        stroke={`url(#ws-donut-${uid}-${seg.name})`}
-                                        strokeWidth={isActive ? strokeWidth + 2 : strokeWidth}
-                                        strokeDasharray={`${seg.dashLength} ${circumference}`}
-                                        strokeDashoffset={seg.dashOffset}
-                                        strokeLinecap="round"
-                                        role="button"
-                                        tabIndex={0}
-                                        aria-label={`${seg.name}: ${seg.pct}%`}
-                                        aria-pressed={selectedSlice === seg.name}
-                                        initial={
-                                          shouldReduceMotion
-                                            ? { strokeDasharray: `${seg.dashLength} ${circumference}` }
-                                            : { strokeDasharray: `0 ${circumference}` }
-                                        }
-                                        animate={{
-                                          strokeDasharray: hasRevealed
-                                            ? `${seg.dashLength} ${circumference}`
-                                            : `0 ${circumference}`,
-                                          opacity: dimmed ? 0.25 : 1,
-                                        }}
-                                        transition={{
-                                          strokeDasharray: {
-                                            duration: shouldReduceMotion ? 0 : 0.85,
-                                            delay: shouldReduceMotion ? 0 : 0.32 + idx * 0.05,
-                                            ease: EASE_EXPO,
-                                          },
-                                          opacity: { duration: 0.2 },
-                                        }}
-                                        onMouseEnter={() => setHoveredSlice(seg.name)}
-                                        onMouseLeave={() => setHoveredSlice(null)}
-                                        onFocus={() => setHoveredSlice(seg.name)}
-                                        onBlur={() => setHoveredSlice(null)}
-                                        onClick={() =>
-                                          setSelectedSlice((prev) =>
-                                            prev === seg.name ? null : seg.name
-                                          )
-                                        }
-                                        onKeyDown={(e) => {
-                                          if (e.key === "Enter" || e.key === " ") {
-                                            e.preventDefault();
-                                            setSelectedSlice((prev) =>
-                                              prev === seg.name ? null : seg.name
-                                            );
-                                          }
-                                        }}
-                                        className="cursor-pointer outline-none"
-                                      />
-                                    );
-                                  })}
-                                </g>
-                              </svg>
-
-                              <motion.div
-                                initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
-                                animate={
-                                  hasRevealed
-                                    ? { opacity: 1, y: 0 }
-                                    : { opacity: 0, y: 4 }
-                                }
-                                transition={{
-                                  duration: shouldReduceMotion ? 0 : 0.5,
-                                  delay: shouldReduceMotion ? 0 : 0.3,
-                                  ease: EASE_EXPO,
-                                }}
-                                className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none"
-                              >
-                                <span
-                                  className={`text-[28px] sm:text-[30px] font-light tracking-[-0.03em] leading-none tabular-nums ${
+                              <div>
+                                <h3
+                                  className={`text-[24px] sm:text-[26px] font-light tracking-[-0.03em] leading-tight ${
                                     isDark ? "text-white" : "text-[#0B0F17]"
                                   }`}
                                 >
-                                  <span className={activeSlice ? "hidden" : "inline"}>
-                                    <ReplicaCounter
-                                      value={totalLeads}
-                                      active={hasRevealed}
-                                      delay={0.3}
-                                      reduceMotion={Boolean(shouldReduceMotion)}
-                                    />
-                                  </span>
-                                  {activeSlice && <span>{activeSlice.pct}%</span>}
-                                </span>
-                                <span
-                                  className={`mt-1.5 text-[10.5px] font-medium uppercase tracking-[0.14em] ${
-                                    isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                                  Good afternoon.
+                                </h3>
+                                <p
+                                  className={`text-[13px] mt-0.5 ${
+                                    isDark ? "text-slate-400" : "text-slate-500"
                                   }`}
                                 >
-                                  {activeSlice ? activeSlice.name : "Total Leads"}
-                                </span>
-                              </motion.div>
-                            </div>
+                                  Quiet overview of your customer pipeline today.
+                                </p>
+                              </div>
 
-                            {/* Interactive Legend */}
-                            <div className="flex flex-col gap-1 min-w-[155px]">
-                              {LEAD_SLICES.map((slice, idx) => {
-                                const isActive = activeSliceName === slice.name;
+                              <div
+                                className={`hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border text-[12px] font-medium shrink-0 ${
+                                  isDark
+                                    ? "bg-white/[0.03] border-white/[0.07] text-slate-300"
+                                    : "bg-white border-slate-200/90 text-slate-600"
+                                }`}
+                              >
+                                <Calendar className="w-3.5 h-3.5 opacity-70" />
+                                <span>Today</span>
+                              </div>
+                            </motion.div>
+
+                            {/* 4 Minimal Apple-Grade Telemetry Tiles */}
+                            <div className="grid grid-cols-2 @[640px]/replica:grid-cols-4 gap-3 shrink-0">
+                              {KPI_CARDS.map((card, idx) => {
+                                const strokeColor = isDark
+                                  ? card.strokeDark
+                                  : card.strokeLight;
+
                                 return (
-                                  <motion.button
-                                    key={slice.name}
-                                    type="button"
+                                  <motion.div
+                                    key={card.id}
                                     initial={
-                                      shouldReduceMotion ? false : { opacity: 0, x: -6 }
+                                      shouldReduceMotion
+                                        ? false
+                                        : { opacity: 0, y: 12, scale: 0.985 }
                                     }
                                     animate={
                                       hasRevealed
-                                        ? { opacity: 1, x: 0 }
-                                        : { opacity: 0, x: -6 }
+                                        ? { opacity: 1, y: 0, scale: 1 }
+                                        : { opacity: 0, y: 12, scale: 0.985 }
                                     }
                                     transition={{
-                                      duration: shouldReduceMotion ? 0 : 0.42,
-                                      delay: shouldReduceMotion ? 0 : 0.34 + idx * 0.04,
+                                      duration: shouldReduceMotion ? 0 : 0.54,
+                                      delay: shouldReduceMotion ? 0 : 0.14 + idx * 0.05,
                                       ease: EASE_EXPO,
                                     }}
-                                    onMouseEnter={() => setHoveredSlice(slice.name)}
-                                    onMouseLeave={() => setHoveredSlice(null)}
-                                    onClick={() =>
-                                      setSelectedSlice((prev) =>
-                                        prev === slice.name ? null : slice.name
-                                      )
-                                    }
-                                    className={`flex items-center justify-between gap-2.5 px-2 py-1 rounded-lg text-left transition-colors cursor-pointer ${
-                                      isActive
-                                        ? isDark
-                                          ? "bg-white/[0.08]"
-                                          : "bg-slate-100"
-                                        : isDark
-                                          ? "hover:bg-white/[0.03]"
-                                          : "hover:bg-slate-50"
-                                    }`}
+                                    className={`relative p-4 rounded-[18px] border flex flex-col justify-between transition-colors duration-200 ${kpiTileClass}`}
                                   >
-                                    <span className="flex items-center gap-2 min-w-0">
+                                    {/* Top Row: Clean Title + Bare Telemetry Delta */}
+                                    <div className="flex items-center justify-between gap-2">
                                       <span
-                                        className="w-2 h-1.5 rounded-full shrink-0"
-                                        style={{
-                                          background: `linear-gradient(90deg, ${
-                                            isDark ? slice.fromDark : slice.fromLight
-                                          }, ${isDark ? slice.toDark : slice.toLight})`,
-                                        }}
-                                      />
-                                      <span
-                                        className={`text-[13px] font-medium truncate ${
-                                          isActive
-                                            ? isDark
-                                              ? "text-white"
-                                              : "text-[#0B0F17]"
-                                            : isDark
-                                              ? "text-[#8e95a5]"
-                                              : "text-[#64748B]"
+                                        className={`text-[12px] font-medium tracking-[-0.01em] truncate ${
+                                          isDark ? "text-slate-300" : "text-slate-600"
                                         }`}
                                       >
-                                        {slice.name}
+                                        {card.label}
                                       </span>
-                                    </span>
-                                    <span
-                                      className={`text-[13px] font-medium tabular-nums ${
-                                        isActive
-                                          ? isDark
-                                            ? "text-white"
-                                            : "text-[#0B0F17]"
-                                          : isDark
-                                            ? "text-[#8e95a5]"
-                                            : "text-[#64748B]"
+                                      <span
+                                        className={`text-[11.5px] font-medium tracking-[-0.01em] tabular-nums shrink-0 ${
+                                          card.isPositive
+                                            ? isDark
+                                              ? "text-[#FBBF24]"
+                                              : "text-[#B45309]"
+                                            : isDark
+                                              ? "text-rose-400"
+                                              : "text-rose-600"
+                                        }`}
+                                      >
+                                        {card.isPositive ? "+" : "-"}
+                                        {card.changePct}%
+                                      </span>
+                                    </div>
+
+                                    {/* Center Row: Hero Counter + Minimal Monochrome Sparkline */}
+                                    <div className="mt-3 mb-2 flex items-end justify-between gap-2">
+                                      <span
+                                        className={`text-[32px] sm:text-[36px] font-light tracking-[-0.04em] leading-none ${
+                                          isDark ? "text-white" : "text-[#0B0F17]"
+                                        }`}
+                                      >
+                                        <ReplicaCounter
+                                          value={card.value}
+                                          active={hasRevealed}
+                                          delay={0.18 + idx * 0.05}
+                                          reduceMotion={Boolean(shouldReduceMotion)}
+                                        />
+                                      </span>
+
+                                      <svg
+                                        viewBox="0 0 124 30"
+                                        className="w-15 sm:w-16 h-6.5 overflow-visible shrink-0"
+                                        fill="none"
+                                        aria-hidden="true"
+                                      >
+                                        <defs>
+                                          <linearGradient
+                                            id={`ws-spark-${uid}-${card.id}`}
+                                            x1="0"
+                                            y1="0"
+                                            x2="0"
+                                            y2="1"
+                                          >
+                                            <stop
+                                              offset="0%"
+                                              stopColor={strokeColor}
+                                              stopOpacity={isDark ? "0.14" : "0.1"}
+                                            />
+                                            <stop
+                                              offset="100%"
+                                              stopColor={strokeColor}
+                                              stopOpacity="0"
+                                            />
+                                          </linearGradient>
+                                        </defs>
+                                        <motion.path
+                                          d={`${card.sparklineD} L 120 30 L 0 30 Z`}
+                                          fill={`url(#ws-spark-${uid}-${card.id})`}
+                                          initial={
+                                            shouldReduceMotion
+                                              ? { opacity: 1 }
+                                              : { opacity: 0 }
+                                          }
+                                          animate={{ opacity: hasRevealed ? 1 : 0 }}
+                                          transition={{
+                                            duration: shouldReduceMotion ? 0 : 0.45,
+                                            delay: shouldReduceMotion ? 0 : 0.34 + idx * 0.05,
+                                            ease: EASE_EXPO,
+                                          }}
+                                        />
+                                        <motion.path
+                                          d={card.sparklineD}
+                                          stroke={strokeColor}
+                                          strokeWidth="1.5"
+                                          strokeLinecap="round"
+                                          initial={
+                                            shouldReduceMotion
+                                              ? { pathLength: 1 }
+                                              : { pathLength: 0 }
+                                          }
+                                          animate={
+                                            hasRevealed ? { pathLength: 1 } : { pathLength: 0 }
+                                          }
+                                          transition={{
+                                            duration: shouldReduceMotion ? 0 : 0.8,
+                                            delay: shouldReduceMotion ? 0 : 0.2 + idx * 0.05,
+                                            ease: EASE_EXPO,
+                                          }}
+                                        />
+                                        <motion.circle
+                                          cx={card.endX}
+                                          cy={card.endY}
+                                          r="2.2"
+                                          fill={strokeColor}
+                                          initial={{ opacity: 0 }}
+                                          animate={{ opacity: hasRevealed ? 1 : 0 }}
+                                          transition={{
+                                            duration: shouldReduceMotion ? 0 : 0.3,
+                                            delay: shouldReduceMotion ? 0 : 0.7 + idx * 0.05,
+                                          }}
+                                        />
+                                      </svg>
+                                    </div>
+
+                                    {/* Bottom Row: Whisper-Quiet Context */}
+                                    <p
+                                      className={`text-[11.5px] tracking-[-0.005em] truncate ${
+                                        isDark ? "text-slate-500" : "text-slate-400"
                                       }`}
                                     >
-                                      {slice.pct}%
-                                    </span>
-                                  </motion.button>
+                                      {card.sublabel}
+                                    </p>
+                                  </motion.div>
                                 );
                               })}
                             </div>
-                          </div>
-                        </motion.div>
 
-                        {/* Right Chart: Appointment Trend */}
-                        <motion.div
-                          initial={
-                            shouldReduceMotion
-                              ? false
-                              : { opacity: 0, y: 14, scale: 0.988 }
-                          }
-                          animate={
-                            hasRevealed
-                              ? { opacity: 1, y: 0, scale: 1 }
-                              : { opacity: 0, y: 14, scale: 0.988 }
-                          }
-                          transition={{
-                            duration: shouldReduceMotion ? 0 : 0.58,
-                            delay: shouldReduceMotion ? 0 : 0.28,
-                            ease: EASE_EXPO,
-                          }}
-                          className={`p-4 rounded-2xl border flex flex-col justify-between overflow-hidden ${
-                            isDark
-                              ? "bg-gradient-to-b from-[#111724]/95 via-[#0c101a]/95 to-[#080b12]/98 border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.10)]"
-                              : "bg-gradient-to-b from-white via-white to-[#F8FAFC] border-slate-200/90 shadow-2xs"
-                          }`}
-                        >
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <h4
-                                className={`text-[15.5px] font-medium tracking-tight ${
-                                  isDark ? "text-white" : "text-[#0B0F17]"
-                                }`}
+                            {/* Analytics Row: Precision Chronometer Dial + Trend Spline */}
+                            <div className="grid grid-cols-1 @[700px]/replica:grid-cols-2 gap-3.5 flex-1 min-h-0">
+                              {/* Left Card: Apple Precision Dial */}
+                              <motion.div
+                                initial={
+                                  shouldReduceMotion
+                                    ? false
+                                    : { opacity: 0, y: 14, scale: 0.988 }
+                                }
+                                animate={
+                                  hasRevealed
+                                    ? { opacity: 1, y: 0, scale: 1 }
+                                    : { opacity: 0, y: 14, scale: 0.988 }
+                                }
+                                transition={{
+                                  duration: shouldReduceMotion ? 0 : 0.58,
+                                  delay: shouldReduceMotion ? 0 : 0.24,
+                                  ease: EASE_EXPO,
+                                }}
+                                className={`p-5 rounded-[20px] border flex flex-col justify-between overflow-hidden transition-colors duration-200 ${appleCardClass}`}
                               >
-                                Appointment Trend
-                              </h4>
-                              <p
-                                className={`text-[12.5px] mt-0.5 ${
-                                  isDark ? "text-[#8e95a5]" : "text-[#64748B]"
-                                }`}
-                              >
-                                Appointments scheduled this week
-                              </p>
-                            </div>
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border ${
-                                isDark
-                                  ? "bg-white/[0.04] border-white/[0.08] text-white/85"
-                                  : "bg-slate-50 border-slate-200 text-slate-700"
-                              }`}
-                            >
-                              <span>This Week</span>
-                              <ChevronDown className="w-2.5 h-2.5 opacity-60" />
-                            </span>
-                          </div>
-
-                          <div className="relative w-full h-36 my-auto flex items-center">
-                            <div
-                              className={`absolute left-0 top-1 bottom-2 w-5 flex flex-col justify-between text-[11px] tabular-nums ${
-                                isDark ? "text-[#8E95A5]" : "text-[#64748B]"
-                              }`}
-                            >
-                              <span>15</span>
-                              <span>10</span>
-                              <span>5</span>
-                              <span>0</span>
-                            </div>
-
-                            <div className="w-full h-full pl-5 pr-1 relative">
-                              <svg
-                                viewBox="0 0 390 115"
-                                className="w-full h-full overflow-visible"
-                                preserveAspectRatio="none"
-                              >
-                                <defs>
-                                  <linearGradient
-                                    id={`ws-area-${uid}`}
-                                    x1="0"
-                                    y1="0"
-                                    x2="0"
-                                    y2="1"
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <h4
+                                      className={`text-[15px] font-medium tracking-[-0.015em] ${
+                                        isDark ? "text-white" : "text-[#0B0F17]"
+                                      }`}
+                                    >
+                                      Lead Source
+                                    </h4>
+                                    <p
+                                      className={`text-[12px] mt-0.5 ${
+                                        isDark ? "text-slate-400" : "text-slate-500"
+                                      }`}
+                                    >
+                                      Channel attribution
+                                    </p>
+                                  </div>
+                                  <span
+                                    className={`inline-flex items-center gap-1 text-[11.5px] font-medium ${
+                                      isDark ? "text-slate-400" : "text-slate-500"
+                                    }`}
                                   >
-                                    <stop
-                                      offset="0%"
-                                      stopColor={isDark ? "#FFFFFF" : "#0F172A"}
-                                      stopOpacity={isDark ? "0.12" : "0.06"}
-                                    />
-                                    <stop
-                                      offset="100%"
-                                      stopColor={isDark ? "#FFFFFF" : "#0F172A"}
-                                      stopOpacity="0"
-                                    />
-                                  </linearGradient>
-                                </defs>
+                                    <span>Last 7 days</span>
+                                    <ChevronDown className="w-3 h-3 opacity-70" />
+                                  </span>
+                                </div>
 
-                                {[18, 45, 72, 100].map((yVal, i) => (
-                                  <line
-                                    key={i}
-                                    x1="20"
-                                    y1={yVal}
-                                    x2="375"
-                                    y2={yVal}
-                                    stroke={
-                                      isDark
-                                        ? "rgba(255,255,255,0.04)"
-                                        : "rgba(0,0,0,0.04)"
-                                    }
-                                    strokeWidth="0.7"
-                                    strokeDasharray="2 3"
-                                  />
-                                ))}
+                                <div className="flex-1 flex flex-col @[380px]/replica:flex-row items-center justify-center gap-5 @[380px]/replica:gap-7 py-2">
+                                  {/* Precision CNC-Segmented Chronometer Dial */}
+                                  <div className="relative w-40 h-40 sm:w-44 sm:h-44 shrink-0 flex items-center justify-center">
+                                    <svg viewBox="0 0 200 200" className="w-full h-full overflow-visible">
+                                      {/* Outer calibrated millimeter bezel ring */}
+                                      <circle
+                                        cx="100"
+                                        cy="100"
+                                        r="94"
+                                        fill="none"
+                                        stroke={
+                                          isDark
+                                            ? "rgba(255,255,255,0.06)"
+                                            : "rgba(15,23,42,0.07)"
+                                        }
+                                        strokeWidth="0.75"
+                                      />
 
-                                <motion.path
-                                  d={areaPath}
-                                  fill={`url(#ws-area-${uid})`}
-                                  initial={
-                                    shouldReduceMotion
-                                      ? { opacity: 1 }
-                                      : { opacity: 0 }
-                                  }
-                                  animate={{ opacity: hasRevealed ? 1 : 0 }}
-                                  transition={{
-                                    duration: shouldReduceMotion ? 0 : 0.55,
-                                    delay: shouldReduceMotion ? 0 : 0.52,
-                                    ease: EASE_EXPO,
-                                  }}
-                                />
-
-                                <motion.path
-                                  d={linePath}
-                                  fill="none"
-                                  stroke={isDark ? "#E2E8F0" : "#0F172A"}
-                                  strokeWidth="1.5"
-                                  strokeLinecap="round"
-                                  initial={
-                                    shouldReduceMotion
-                                      ? { pathLength: 1 }
-                                      : { pathLength: 0 }
-                                  }
-                                  animate={
-                                    hasRevealed ? { pathLength: 1 } : { pathLength: 0 }
-                                  }
-                                  transition={{
-                                    duration: shouldReduceMotion ? 0 : 0.95,
-                                    delay: shouldReduceMotion ? 0 : 0.36,
-                                    ease: EASE_EXPO,
-                                  }}
-                                />
-
-                                <motion.g
-                                  initial={
-                                    shouldReduceMotion
-                                      ? { opacity: 1 }
-                                      : { opacity: 0 }
-                                  }
-                                  animate={{ opacity: hasRevealed ? 1 : 0 }}
-                                  transition={{
-                                    duration: shouldReduceMotion ? 0 : 0.42,
-                                    delay: shouldReduceMotion ? 0 : 0.72,
-                                    ease: EASE_EXPO,
-                                  }}
-                                >
-                                  <line
-                                    x1={activePoint.x}
-                                    y1={activePoint.y + 6}
-                                    x2={activePoint.x}
-                                    y2="100"
-                                    stroke={
-                                      isDark
-                                        ? "rgba(255,255,255,0.14)"
-                                        : "rgba(15,23,42,0.14)"
-                                    }
-                                    strokeWidth="0.75"
-                                    strokeDasharray="2 2"
-                                  />
-
-                                  {TREND_POINTS.map((pt) => {
-                                    const isSelected = activePoint.day === pt.day;
-                                    return (
-                                      <g
-                                        key={pt.day}
-                                        role="button"
-                                        tabIndex={0}
-                                        aria-label={`${pt.day}: ${pt.value} appointments`}
-                                        aria-pressed={isSelected}
-                                        className="cursor-pointer outline-none"
-                                        onMouseEnter={() => setActivePoint(pt)}
-                                        onFocus={() => setActivePoint(pt)}
-                                        onClick={() => setActivePoint(pt)}
-                                        onKeyDown={(e) => {
-                                          if (e.key === "Enter" || e.key === " ") {
-                                            e.preventDefault();
-                                            setActivePoint(pt);
+                                      {/* 48 deterministic radial calibration ticks */}
+                                      {DIAL_TICKS.map((t) => (
+                                        <line
+                                          key={t.i}
+                                          x1={t.x1}
+                                          y1={t.y1}
+                                          x2={t.x2}
+                                          y2={t.y2}
+                                          stroke={
+                                            isDark
+                                              ? t.isMajor
+                                                ? "rgba(255,255,255,0.34)"
+                                                : t.isMinorQuad
+                                                  ? "rgba(255,255,255,0.14)"
+                                                  : "rgba(255,255,255,0.05)"
+                                              : t.isMajor
+                                                ? "rgba(15,23,42,0.32)"
+                                                : t.isMinorQuad
+                                                  ? "rgba(15,23,42,0.14)"
+                                                  : "rgba(15,23,42,0.05)"
                                           }
+                                          strokeWidth={t.isMajor ? "1.3" : "0.75"}
+                                          strokeLinecap="round"
+                                        />
+                                      ))}
+
+                                      {/* Recessed track underneath dial segments */}
+                                      <circle
+                                        cx="100"
+                                        cy="100"
+                                        r={DIAL_RADIUS}
+                                        fill="none"
+                                        stroke={
+                                          isDark
+                                            ? "rgba(255,255,255,0.035)"
+                                            : "rgba(15,23,42,0.045)"
+                                        }
+                                        strokeWidth={DIAL_STROKE}
+                                      />
+
+                                      {/* Architectural flat-butt arc segments */}
+                                      <g transform="rotate(-90 100 100)">
+                                        {DIAL_SEGMENTS.map((seg, idx) => {
+                                          const isActive = activeSliceName === seg.name;
+                                          const dimmed = activeSliceName !== null && !isActive;
+                                          return (
+                                            <motion.circle
+                                              key={seg.name}
+                                              cx="100"
+                                              cy="100"
+                                              r={DIAL_RADIUS}
+                                              fill="none"
+                                              stroke={isDark ? seg.colorDark : seg.colorLight}
+                                              strokeWidth={isActive ? DIAL_STROKE + 3 : DIAL_STROKE}
+                                              strokeDasharray={`${seg.dashLength} ${DIAL_CIRCUMFERENCE}`}
+                                              strokeDashoffset={seg.dashOffset}
+                                              strokeLinecap="butt"
+                                              role="button"
+                                              tabIndex={0}
+                                              aria-label={`${seg.name}: ${seg.pct}%`}
+                                              aria-pressed={selectedSlice === seg.name}
+                                              initial={
+                                                shouldReduceMotion
+                                                  ? { strokeDasharray: `${seg.dashLength} ${DIAL_CIRCUMFERENCE}` }
+                                                  : { strokeDasharray: `0 ${DIAL_CIRCUMFERENCE}` }
+                                              }
+                                              animate={{
+                                                strokeDasharray: hasRevealed
+                                                  ? `${seg.dashLength} ${DIAL_CIRCUMFERENCE}`
+                                                  : `0 ${DIAL_CIRCUMFERENCE}`,
+                                                opacity: dimmed ? 0.25 : 1,
+                                              }}
+                                              transition={{
+                                                strokeDasharray: {
+                                                  duration: shouldReduceMotion ? 0 : 0.85,
+                                                  delay: shouldReduceMotion ? 0 : 0.3 + idx * 0.05,
+                                                  ease: EASE_EXPO,
+                                                },
+                                                opacity: { duration: 0.2 },
+                                                strokeWidth: { duration: 0.18 },
+                                              }}
+                                              onMouseEnter={() => setHoveredSlice(seg.name)}
+                                              onMouseLeave={() => setHoveredSlice(null)}
+                                              onFocus={() => setHoveredSlice(seg.name)}
+                                              onBlur={() => setHoveredSlice(null)}
+                                              onClick={() =>
+                                                setSelectedSlice((prev) =>
+                                                  prev === seg.name ? null : seg.name
+                                                )
+                                              }
+                                              onKeyDown={(e) => {
+                                                if (e.key === "Enter" || e.key === " ") {
+                                                  e.preventDefault();
+                                                  setSelectedSlice((prev) =>
+                                                    prev === seg.name ? null : seg.name
+                                                  );
+                                                }
+                                              }}
+                                              className="cursor-pointer outline-none"
+                                            />
+                                          );
+                                        })}
+                                      </g>
+
+                                      {/* Inner precision ring framing the numeric dial core */}
+                                      <circle
+                                        cx="100"
+                                        cy="100"
+                                        r="55"
+                                        fill="none"
+                                        stroke={
+                                          isDark
+                                            ? "rgba(255,255,255,0.08)"
+                                            : "rgba(15,23,42,0.08)"
+                                        }
+                                        strokeWidth="0.75"
+                                      />
+                                    </svg>
+
+                                    {/* Center Chronometer Readout */}
+                                    <motion.div
+                                      initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                                      animate={
+                                        hasRevealed
+                                          ? { opacity: 1, y: 0 }
+                                          : { opacity: 0, y: 4 }
+                                      }
+                                      transition={{
+                                        duration: shouldReduceMotion ? 0 : 0.5,
+                                        delay: shouldReduceMotion ? 0 : 0.3,
+                                        ease: EASE_EXPO,
+                                      }}
+                                      className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none"
+                                    >
+                                      <span
+                                        className={`text-[30px] sm:text-[32px] font-light tracking-[-0.04em] leading-none tabular-nums ${
+                                          isDark ? "text-white" : "text-[#0B0F17]"
+                                        }`}
+                                      >
+                                        <span className={activeSlice ? "hidden" : "inline"}>
+                                          <ReplicaCounter
+                                            value={totalLeads}
+                                            active={hasRevealed}
+                                            delay={0.3}
+                                            reduceMotion={Boolean(shouldReduceMotion)}
+                                          />
+                                        </span>
+                                        {activeSlice && <span>{activeSlice.pct}%</span>}
+                                      </span>
+                                      <span
+                                        className={`mt-1.5 text-[8.5px] font-medium uppercase tracking-[0.15em] ${
+                                          isDark ? "text-slate-400" : "text-slate-500"
+                                        }`}
+                                      >
+                                        {activeSlice ? activeSlice.name : "Total Leads"}
+                                      </span>
+                                    </motion.div>
+                                  </div>
+
+                                  {/* Crisp Hairline-Divided Tabular Legend */}
+                                  <div className="flex flex-col divide-y min-w-[164px] w-full @[380px]/replica:w-auto border-y border-transparent">
+                                    {LEAD_SLICES.map((slice, idx) => {
+                                      const isActive = activeSliceName === slice.name;
+                                      return (
+                                        <motion.button
+                                          key={slice.name}
+                                          type="button"
+                                          initial={
+                                            shouldReduceMotion ? false : { opacity: 0, x: -6 }
+                                          }
+                                          animate={
+                                            hasRevealed
+                                              ? { opacity: 1, x: 0 }
+                                              : { opacity: 0, x: -6 }
+                                          }
+                                          transition={{
+                                            duration: shouldReduceMotion ? 0 : 0.42,
+                                            delay: shouldReduceMotion ? 0 : 0.34 + idx * 0.04,
+                                            ease: EASE_EXPO,
+                                          }}
+                                          onMouseEnter={() => setHoveredSlice(slice.name)}
+                                          onMouseLeave={() => setHoveredSlice(null)}
+                                          onClick={() =>
+                                            setSelectedSlice((prev) =>
+                                              prev === slice.name ? null : slice.name
+                                            )
+                                          }
+                                          className={`flex items-center justify-between gap-4 px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+                                            isDark ? "border-white/[0.04]" : "border-slate-100"
+                                          } ${
+                                            isActive
+                                              ? isDark
+                                                ? "bg-white/[0.07]"
+                                                : "bg-slate-100"
+                                              : isDark
+                                                ? "hover:bg-white/[0.03]"
+                                                : "hover:bg-slate-50"
+                                          }`}
+                                        >
+                                          <span className="flex items-center gap-2.5 min-w-0">
+                                            <span
+                                              className="w-2 h-2 rounded-[3px] shrink-0"
+                                              style={{
+                                                backgroundColor: isDark
+                                                  ? slice.colorDark
+                                                  : slice.colorLight,
+                                              }}
+                                            />
+                                            <span
+                                              className={`text-[12.5px] font-medium truncate ${
+                                                isActive
+                                                  ? isDark
+                                                    ? "text-white"
+                                                    : "text-[#0B0F17]"
+                                                  : isDark
+                                                    ? "text-slate-300"
+                                                    : "text-slate-600"
+                                              }`}
+                                            >
+                                              {slice.name}
+                                            </span>
+                                          </span>
+                                          <span
+                                            className={`text-[12.5px] font-medium tabular-nums ${
+                                              isActive
+                                                ? isDark
+                                                  ? "text-white"
+                                                  : "text-[#0B0F17]"
+                                                : isDark
+                                                  ? "text-slate-400"
+                                                  : "text-slate-500"
+                                            }`}
+                                          >
+                                            {slice.pct}%
+                                          </span>
+                                        </motion.button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              </motion.div>
+
+                              {/* Right Card: Appointment Trend Spline */}
+                              <motion.div
+                                initial={
+                                  shouldReduceMotion
+                                    ? false
+                                    : { opacity: 0, y: 14, scale: 0.988 }
+                                }
+                                animate={
+                                  hasRevealed
+                                    ? { opacity: 1, y: 0, scale: 1 }
+                                    : { opacity: 0, y: 14, scale: 0.988 }
+                                }
+                                transition={{
+                                  duration: shouldReduceMotion ? 0 : 0.58,
+                                  delay: shouldReduceMotion ? 0 : 0.28,
+                                  ease: EASE_EXPO,
+                                }}
+                                className={`p-5 rounded-[20px] border flex flex-col justify-between overflow-hidden transition-colors duration-200 ${appleCardClass}`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <h4
+                                      className={`text-[15px] font-medium tracking-[-0.015em] ${
+                                        isDark ? "text-white" : "text-[#0B0F17]"
+                                      }`}
+                                    >
+                                      Appointment Trend
+                                    </h4>
+                                    <p
+                                      className={`text-[12px] mt-0.5 ${
+                                        isDark ? "text-slate-400" : "text-slate-500"
+                                      }`}
+                                    >
+                                      Bookings scheduled this week
+                                    </p>
+                                  </div>
+                                  <span
+                                    className={`inline-flex items-center gap-1 text-[11.5px] font-medium ${
+                                      isDark ? "text-slate-400" : "text-slate-500"
+                                    }`}
+                                  >
+                                    <span>This week</span>
+                                    <ChevronDown className="w-3 h-3 opacity-70" />
+                                  </span>
+                                </div>
+
+                                <div className="relative w-full h-36 my-auto flex items-center">
+                                  <div
+                                    className={`absolute left-0 top-1 bottom-2 w-5 flex flex-col justify-between text-[11px] tabular-nums ${
+                                      isDark ? "text-slate-500" : "text-slate-400"
+                                    }`}
+                                  >
+                                    <span>15</span>
+                                    <span>10</span>
+                                    <span>5</span>
+                                    <span>0</span>
+                                  </div>
+
+                                  <div className="w-full h-full pl-5 pr-1 relative">
+                                    <svg
+                                      viewBox="0 0 390 115"
+                                      className="w-full h-full overflow-visible"
+                                      preserveAspectRatio="none"
+                                    >
+                                      <defs>
+                                        <linearGradient
+                                          id={`ws-area-${uid}`}
+                                          x1="0"
+                                          y1="0"
+                                          x2="0"
+                                          y2="1"
+                                        >
+                                          <stop
+                                            offset="0%"
+                                            stopColor={isDark ? "#FFFFFF" : "#0F172A"}
+                                            stopOpacity={isDark ? "0.1" : "0.055"}
+                                          />
+                                          <stop
+                                            offset="100%"
+                                            stopColor={isDark ? "#FFFFFF" : "#0F172A"}
+                                            stopOpacity="0"
+                                          />
+                                        </linearGradient>
+                                      </defs>
+
+                                      {[18, 45, 72, 100].map((yVal, i) => (
+                                        <line
+                                          key={i}
+                                          x1="20"
+                                          y1={yVal}
+                                          x2="375"
+                                          y2={yVal}
+                                          stroke={
+                                            isDark
+                                              ? "rgba(255,255,255,0.045)"
+                                              : "rgba(15,23,42,0.045)"
+                                          }
+                                          strokeWidth="0.75"
+                                        />
+                                      ))}
+
+                                      <motion.path
+                                        d={areaPath}
+                                        fill={`url(#ws-area-${uid})`}
+                                        initial={
+                                          shouldReduceMotion
+                                            ? { opacity: 1 }
+                                            : { opacity: 0 }
+                                        }
+                                        animate={{ opacity: hasRevealed ? 1 : 0 }}
+                                        transition={{
+                                          duration: shouldReduceMotion ? 0 : 0.55,
+                                          delay: shouldReduceMotion ? 0 : 0.52,
+                                          ease: EASE_EXPO,
+                                        }}
+                                      />
+
+                                      <motion.path
+                                        d={linePath}
+                                        fill="none"
+                                        stroke={isDark ? "#E2E8F0" : "#0F172A"}
+                                        strokeWidth="1.6"
+                                        strokeLinecap="round"
+                                        initial={
+                                          shouldReduceMotion
+                                            ? { pathLength: 1 }
+                                            : { pathLength: 0 }
+                                        }
+                                        animate={
+                                          hasRevealed ? { pathLength: 1 } : { pathLength: 0 }
+                                        }
+                                        transition={{
+                                          duration: shouldReduceMotion ? 0 : 0.95,
+                                          delay: shouldReduceMotion ? 0 : 0.36,
+                                          ease: EASE_EXPO,
+                                        }}
+                                      />
+
+                                      <motion.g
+                                        initial={
+                                          shouldReduceMotion
+                                            ? { opacity: 1 }
+                                            : { opacity: 0 }
+                                        }
+                                        animate={{ opacity: hasRevealed ? 1 : 0 }}
+                                        transition={{
+                                          duration: shouldReduceMotion ? 0 : 0.42,
+                                          delay: shouldReduceMotion ? 0 : 0.72,
+                                          ease: EASE_EXPO,
                                         }}
                                       >
-                                        <circle cx={pt.x} cy={pt.y} r="15" fill="transparent" />
-                                        {isSelected ? (
-                                          <>
-                                            <circle
-                                              cx={pt.x}
-                                              cy={pt.y}
-                                              r="6"
-                                              fill="none"
-                                              stroke={
-                                                isDark
-                                                  ? "rgba(255,255,255,0.35)"
-                                                  : "rgba(15,23,42,0.35)"
-                                              }
-                                              strokeWidth="0.9"
-                                            />
-                                            <circle
-                                              cx={pt.x}
-                                              cy={pt.y}
-                                              r="2.5"
-                                              fill={isDark ? "#FFFFFF" : "#0B0F17"}
-                                            />
-                                          </>
-                                        ) : (
-                                          <circle
-                                            cx={pt.x}
-                                            cy={pt.y}
-                                            r="1.3"
-                                            fill={
-                                              isDark
-                                                ? "rgba(255,255,255,0.22)"
-                                                : "rgba(15,23,42,0.22)"
-                                            }
-                                          />
-                                        )}
-                                      </g>
-                                    );
-                                  })}
-                                </motion.g>
-                              </svg>
+                                        <line
+                                          x1={activePoint.x}
+                                          y1={activePoint.y + 6}
+                                          x2={activePoint.x}
+                                          y2="100"
+                                          stroke={
+                                            isDark
+                                              ? "rgba(255,255,255,0.16)"
+                                              : "rgba(15,23,42,0.16)"
+                                          }
+                                          strokeWidth="0.75"
+                                        />
 
-                              {/* Tooltip Pill */}
-                              <div
-                                className="absolute pointer-events-none z-10 transition-[left,top,transform] duration-300 motion-reduce:transition-none ease-out"
-                                style={{
-                                  left: `${(activePoint.x / 390) * 100}%`,
-                                  top: `${(activePoint.y / 115) * 100}%`,
-                                  transform:
-                                    activePoint.x <= 45
-                                      ? "translate(-10%, -125%)"
-                                      : activePoint.x >= 340
-                                        ? "translate(-90%, -125%)"
-                                        : "translate(-50%, -125%)",
-                                }}
-                              >
-                                <motion.div
-                                  initial={
-                                    shouldReduceMotion
-                                      ? false
-                                      : { opacity: 0, scale: 0.92 }
-                                  }
-                                  animate={
-                                    hasRevealed
-                                      ? { opacity: 1, scale: 1 }
-                                      : { opacity: 0, scale: 0.92 }
-                                  }
-                                  transition={{
-                                    duration: shouldReduceMotion ? 0 : 0.42,
-                                    delay: shouldReduceMotion ? 0 : 0.72,
-                                    ease: EASE_EXPO,
-                                  }}
-                                  className={`flex items-center gap-1.5 px-3 py-1 rounded-xl border backdrop-blur-xl text-[12px] whitespace-nowrap ${
-                                    isDark
-                                      ? "bg-[#0c101a]/95 border-white/[0.12] text-white shadow-lg"
-                                      : "bg-white/95 border-slate-200/90 text-[#0F172A] shadow-md"
+                                        {TREND_POINTS.map((pt) => {
+                                          const isSelected = activePoint.day === pt.day;
+                                          return (
+                                            <g
+                                              key={pt.day}
+                                              role="button"
+                                              tabIndex={0}
+                                              aria-label={`${pt.day}: ${pt.value} appointments`}
+                                              aria-pressed={isSelected}
+                                              className="cursor-pointer outline-none"
+                                              onMouseEnter={() => setActivePoint(pt)}
+                                              onFocus={() => setActivePoint(pt)}
+                                              onClick={() => setActivePoint(pt)}
+                                              onKeyDown={(e) => {
+                                                if (e.key === "Enter" || e.key === " ") {
+                                                  e.preventDefault();
+                                                  setActivePoint(pt);
+                                                }
+                                              }}
+                                            >
+                                              <circle cx={pt.x} cy={pt.y} r="15" fill="transparent" />
+                                              {isSelected ? (
+                                                <>
+                                                  <circle
+                                                    cx={pt.x}
+                                                    cy={pt.y}
+                                                    r="5.5"
+                                                    fill="none"
+                                                    stroke={
+                                                      isDark
+                                                        ? "rgba(255,255,255,0.35)"
+                                                        : "rgba(15,23,42,0.35)"
+                                                    }
+                                                    strokeWidth="1"
+                                                  />
+                                                  <circle
+                                                    cx={pt.x}
+                                                    cy={pt.y}
+                                                    r="2.5"
+                                                    fill={isDark ? "#FFFFFF" : "#0B0F17"}
+                                                  />
+                                                </>
+                                              ) : (
+                                                <circle
+                                                  cx={pt.x}
+                                                  cy={pt.y}
+                                                  r="1.3"
+                                                  fill={
+                                                    isDark
+                                                      ? "rgba(255,255,255,0.22)"
+                                                      : "rgba(15,23,42,0.22)"
+                                                  }
+                                                />
+                                              )}
+                                            </g>
+                                          );
+                                        })}
+                                      </motion.g>
+                                    </svg>
+
+                                    {/* Minimal Tooltip Capsule */}
+                                    <div
+                                      className="absolute pointer-events-none z-10 transition-[left,top,transform] duration-300 motion-reduce:transition-none ease-out"
+                                      style={{
+                                        left: `${(activePoint.x / 390) * 100}%`,
+                                        top: `${(activePoint.y / 115) * 100}%`,
+                                        transform:
+                                          activePoint.x <= 45
+                                            ? "translate(-10%, -125%)"
+                                            : activePoint.x >= 340
+                                              ? "translate(-90%, -125%)"
+                                              : "translate(-50%, -125%)",
+                                      }}
+                                    >
+                                      <motion.div
+                                        initial={
+                                          shouldReduceMotion
+                                            ? false
+                                            : { opacity: 0, scale: 0.92 }
+                                        }
+                                        animate={
+                                          hasRevealed
+                                            ? { opacity: 1, scale: 1 }
+                                            : { opacity: 0, scale: 0.92 }
+                                        }
+                                        transition={{
+                                          duration: shouldReduceMotion ? 0 : 0.42,
+                                          delay: shouldReduceMotion ? 0 : 0.72,
+                                          ease: EASE_EXPO,
+                                        }}
+                                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11.5px] whitespace-nowrap ${
+                                          isDark
+                                            ? "bg-[#151A25] border-white/[0.12] text-white shadow-lg"
+                                            : "bg-white border-slate-200 text-[#0F172A] shadow-sm"
+                                        }`}
+                                      >
+                                        <span className="font-medium tabular-nums">
+                                          {activePoint.value}
+                                        </span>
+                                        <span className={isDark ? "text-slate-400" : "text-slate-500"}>
+                                          {activePoint.day}
+                                        </span>
+                                      </motion.div>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div
+                                  className={`flex justify-between pl-6 pr-2 text-[11.5px] ${
+                                    isDark ? "text-slate-500" : "text-slate-400"
                                   }`}
                                 >
-                                  <span className="font-normal tabular-nums">
-                                    {activePoint.value}
-                                  </span>
+                                  {TREND_POINTS.map((pt) => (
+                                    <button
+                                      key={pt.day}
+                                      type="button"
+                                      onClick={() => setActivePoint(pt)}
+                                      className={`cursor-pointer transition-colors ${
+                                        activePoint.day === pt.day
+                                          ? isDark
+                                            ? "text-white font-medium"
+                                            : "text-[#0B0F17] font-semibold"
+                                          : isDark
+                                            ? "hover:text-white/80"
+                                            : "hover:text-slate-900"
+                                      }`}
+                                    >
+                                      {pt.day}
+                                    </button>
+                                  ))}
+                                </div>
+                              </motion.div>
+                            </div>
+                          </motion.div>
+                        )}
+
+                        {activeTab === "leads" && (
+                          <motion.div
+                            key="replica-leads"
+                            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                            transition={{ duration: shouldReduceMotion ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
+                            className="flex-1 flex flex-col gap-4"
+                          >
+                            <div>
+                              <h3
+                                className={`text-[24px] font-light tracking-[-0.03em] ${
+                                  isDark ? "text-white" : "text-[#0B0F17]"
+                                }`}
+                              >
+                                Qualified Leads
+                              </h3>
+                              <p
+                                className={`text-[13px] mt-0.5 ${
+                                  isDark ? "text-slate-400" : "text-slate-500"
+                                }`}
+                              >
+                                Automatically scored and routed from every channel.
+                              </p>
+                            </div>
+
+                            <div
+                              className={`rounded-[20px] border divide-y overflow-hidden ${
+                                isDark
+                                  ? "bg-[#0D1017] border-white/[0.075] divide-white/[0.06]"
+                                  : "bg-white border-slate-200/85 divide-slate-100"
+                              }`}
+                            >
+                              {SAMPLE_LEADS.map((lead) => (
+                                <div
+                                  key={lead.name}
+                                  className="px-5 py-3.5 flex items-center justify-between gap-4 text-[13.5px]"
+                                >
+                                  <div className="min-w-0">
+                                    <div
+                                      className={`font-medium truncate ${
+                                        isDark ? "text-white" : "text-[#0B0F17]"
+                                      }`}
+                                    >
+                                      {lead.name}
+                                    </div>
+                                    <div
+                                      className={`text-[12px] ${
+                                        isDark ? "text-slate-400" : "text-slate-500"
+                                      }`}
+                                    >
+                                      {lead.source} · {lead.time}
+                                    </div>
+                                  </div>
                                   <span
-                                    className={
-                                      isDark ? "text-[#8e95a5]" : "text-[#64748B]"
-                                    }
+                                    className={`px-2.5 py-1 rounded-full text-[11.5px] font-medium shrink-0 ${
+                                      isDark
+                                        ? "bg-white/[0.06] text-slate-200"
+                                        : "bg-slate-100 text-[#0B0F17]"
+                                    }`}
                                   >
-                                    appointments
+                                    {lead.intent}
                                   </span>
-                                  <span className="opacity-30">·</span>
-                                  <span className="font-medium">{activePoint.day}</span>
-                                </motion.div>
-                              </div>
+                                </div>
+                              ))}
                             </div>
-                          </div>
+                          </motion.div>
+                        )}
 
-                          <div
-                            className={`flex justify-between pl-6 pr-2 text-[12px] ${
-                              isDark ? "text-[#8E95A5]" : "text-[#64748B]"
-                            }`}
+                        {activeTab === "appointments" && (
+                          <motion.div
+                            key="replica-appointments"
+                            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                            transition={{ duration: shouldReduceMotion ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
+                            className="flex-1 flex flex-col gap-4"
                           >
-                            {TREND_POINTS.map((pt) => (
-                              <button
-                                key={pt.day}
-                                type="button"
-                                onClick={() => setActivePoint(pt)}
-                                className={`cursor-pointer transition-colors ${
-                                  activePoint.day === pt.day
-                                    ? isDark
-                                      ? "text-white font-medium"
-                                      : "text-[#0B0F17] font-semibold"
-                                    : isDark
-                                      ? "hover:text-white/80"
-                                      : "hover:text-slate-900"
-                                }`}
-                              >
-                                {pt.day}
-                              </button>
-                            ))}
-                          </div>
-                        </motion.div>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {activeTab === "leads" && (
-                    <motion.div
-                      key="replica-leads"
-                      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                      transition={{ duration: shouldReduceMotion ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
-                      className="flex-1 flex flex-col gap-3.5"
-                    >
-                      <div>
-                        <h3
-                          className={`text-[24px] sm:text-[26px] font-light tracking-[-0.03em] ${
-                            isDark ? "text-white" : "text-[#0B0F17]"
-                          }`}
-                        >
-                          Qualified Leads
-                        </h3>
-                        <p
-                          className={`text-[13.5px] mt-0.5 ${
-                            isDark ? "text-[#9ca3af]" : "text-[#64748B]"
-                          }`}
-                        >
-                          Automatically scored and routed from every channel.
-                        </p>
-                      </div>
-
-                      <div
-                        className={`rounded-2xl border divide-y overflow-hidden ${
-                          isDark
-                            ? "bg-[#0B0E17]/90 border-white/[0.08] divide-white/[0.06]"
-                            : "bg-[#F8FAFC] border-slate-200/90 divide-slate-200/70"
-                        }`}
-                      >
-                        {SAMPLE_LEADS.map((lead) => (
-                          <div
-                            key={lead.name}
-                            className="px-4 py-3.5 flex items-center justify-between gap-4 text-[14px]"
-                          >
-                            <div className="min-w-0">
-                              <div
-                                className={`font-medium truncate ${
+                            <div>
+                              <h3
+                                className={`text-[24px] font-light tracking-[-0.03em] ${
                                   isDark ? "text-white" : "text-[#0B0F17]"
                                 }`}
                               >
-                                {lead.name}
-                              </div>
-                              <div
-                                className={`text-[12.5px] ${
-                                  isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                                Today&apos;s Appointments
+                              </h3>
+                              <p
+                                className={`text-[13px] mt-0.5 ${
+                                  isDark ? "text-slate-400" : "text-slate-500"
                                 }`}
                               >
-                                {lead.source} · {lead.time}
-                              </div>
+                                Synced directly against live availability with zero overlap.
+                              </p>
                             </div>
-                            <span
-                              className={`px-3 py-1 rounded-full text-[12px] font-medium border shrink-0 ${
+
+                            <div
+                              className={`rounded-[20px] border divide-y overflow-hidden ${
                                 isDark
-                                  ? "bg-white/[0.06] border-white/[0.10] text-white/90"
-                                  : "bg-white border-slate-200 text-[#0B0F17]"
+                                  ? "bg-[#0D1017] border-white/[0.075] divide-white/[0.06]"
+                                  : "bg-white border-slate-200/85 divide-slate-100"
                               }`}
                             >
-                              {lead.intent}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {activeTab === "appointments" && (
-                    <motion.div
-                      key="replica-appointments"
-                      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                      transition={{ duration: shouldReduceMotion ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
-                      className="flex-1 flex flex-col gap-3.5"
-                    >
-                      <div>
-                        <h3
-                          className={`text-[24px] sm:text-[26px] font-light tracking-[-0.03em] ${
-                            isDark ? "text-white" : "text-[#0B0F17]"
-                          }`}
-                        >
-                          Today&apos;s Appointments
-                        </h3>
-                        <p
-                          className={`text-[13.5px] mt-0.5 ${
-                            isDark ? "text-[#9ca3af]" : "text-[#64748B]"
-                          }`}
-                        >
-                          Synced directly against live availability with zero overlap.
-                        </p>
-                      </div>
-
-                      <div
-                        className={`rounded-2xl border divide-y overflow-hidden ${
-                          isDark
-                            ? "bg-[#0B0E17]/90 border-white/[0.08] divide-white/[0.06]"
-                            : "bg-[#F8FAFC] border-slate-200/90 divide-slate-200/70"
-                        }`}
-                      >
-                        {SAMPLE_APPOINTMENTS.map((appt) => (
-                          <div
-                            key={appt.client}
-                            className="px-4 py-3.5 flex items-center justify-between gap-4 text-[14px]"
-                          >
-                            <div className="flex items-center gap-3.5 min-w-0">
-                              <span
-                                className={`font-mono text-[12.5px] tabular-nums shrink-0 ${
-                                  isDark ? "text-[#9ca3af]" : "text-[#475569]"
-                                }`}
-                              >
-                                {appt.time}
-                              </span>
-                              <div className="min-w-0">
+                              {SAMPLE_APPOINTMENTS.map((appt) => (
                                 <div
-                                  className={`font-medium truncate ${
-                                    isDark ? "text-white" : "text-[#0B0F17]"
-                                  }`}
+                                  key={appt.client}
+                                  className="px-5 py-3.5 flex items-center justify-between gap-4 text-[13.5px]"
                                 >
-                                  {appt.client}
+                                  <div className="flex items-center gap-3.5 min-w-0">
+                                    <span
+                                      className={`font-mono text-[12px] tabular-nums shrink-0 ${
+                                        isDark ? "text-slate-400" : "text-slate-500"
+                                      }`}
+                                    >
+                                      {appt.time}
+                                    </span>
+                                    <div className="min-w-0">
+                                      <div
+                                        className={`font-medium truncate ${
+                                          isDark ? "text-white" : "text-[#0B0F17]"
+                                        }`}
+                                      >
+                                        {appt.client}
+                                      </div>
+                                      <div
+                                        className={`text-[12px] ${
+                                          isDark ? "text-slate-400" : "text-slate-500"
+                                        }`}
+                                      >
+                                        {appt.type}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <span
+                                    className={`px-2.5 py-1 rounded-full text-[11.5px] font-medium shrink-0 ${
+                                      isDark
+                                        ? "bg-white/[0.06] text-slate-200"
+                                        : "bg-slate-100 text-[#0B0F17]"
+                                    }`}
+                                  >
+                                    {appt.status}
+                                  </span>
                                 </div>
-                                <div
-                                  className={`text-[12.5px] ${
-                                    isDark ? "text-[#8e95a5]" : "text-[#64748B]"
-                                  }`}
-                                >
-                                  {appt.type}
-                                </div>
-                              </div>
+                              ))}
                             </div>
-                            <span
-                              className={`px-3 py-1 rounded-full text-[12px] font-medium border shrink-0 ${
-                                isDark
-                                  ? "bg-white/[0.06] border-white/[0.10] text-white/90"
-                                  : "bg-white border-slate-200 text-[#0B0F17]"
-                              }`}
-                            >
-                              {appt.status}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
+                          </motion.div>
+                        )}
 
-                  {activeTab === "calls" && (
-                    <motion.div
-                      key="replica-calls"
-                      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                      transition={{ duration: shouldReduceMotion ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
-                      className="flex-1 flex flex-col gap-3.5"
-                    >
-                      <div>
-                        <h3
-                          className={`text-[24px] sm:text-[26px] font-light tracking-[-0.03em] ${
-                            isDark ? "text-white" : "text-[#0B0F17]"
-                          }`}
-                        >
-                          Handled Calls
-                        </h3>
-                        <p
-                          className={`text-[13.5px] mt-0.5 ${
-                            isDark ? "text-[#9ca3af]" : "text-[#64748B]"
-                          }`}
-                        >
-                          Answered instantly across languages with structured summaries.
-                        </p>
-                      </div>
-
-                      <div
-                        className={`rounded-2xl border divide-y overflow-hidden ${
-                          isDark
-                            ? "bg-[#0B0E17]/90 border-white/[0.08] divide-white/[0.06]"
-                            : "bg-[#F8FAFC] border-slate-200/90 divide-slate-200/70"
-                        }`}
-                      >
-                        {SAMPLE_CALLS.map((call) => (
-                          <div
-                            key={call.caller}
-                            className="px-4 py-3.5 flex items-center justify-between gap-4 text-[14px]"
+                        {activeTab === "calls" && (
+                          <motion.div
+                            key="replica-calls"
+                            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                            transition={{ duration: shouldReduceMotion ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
+                            className="flex-1 flex flex-col gap-4"
                           >
-                            <div className="min-w-0">
-                              <div
-                                className={`font-medium truncate ${
+                            <div>
+                              <h3
+                                className={`text-[24px] font-light tracking-[-0.03em] ${
                                   isDark ? "text-white" : "text-[#0B0F17]"
                                 }`}
                               >
-                                {call.topic}
-                              </div>
-                              <div
-                                className={`text-[12.5px] font-mono ${
-                                  isDark ? "text-[#8e95a5]" : "text-[#64748B]"
+                                Handled Calls
+                              </h3>
+                              <p
+                                className={`text-[13px] mt-0.5 ${
+                                  isDark ? "text-slate-400" : "text-slate-500"
                                 }`}
                               >
-                                {call.caller} · {call.duration}
-                              </div>
+                                Answered instantly across languages with structured summaries.
+                              </p>
                             </div>
-                            <span
-                              className={`px-3 py-1 rounded-full text-[12px] font-medium border shrink-0 ${
+
+                            <div
+                              className={`rounded-[20px] border divide-y overflow-hidden ${
                                 isDark
-                                  ? "bg-white/[0.06] border-white/[0.10] text-white/90"
-                                  : "bg-white border-slate-200 text-[#0B0F17]"
+                                  ? "bg-[#0D1017] border-white/[0.075] divide-white/[0.06]"
+                                  : "bg-white border-slate-200/85 divide-slate-100"
                               }`}
                             >
-                              {call.outcome}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
+                              {SAMPLE_CALLS.map((call) => (
+                                <div
+                                  key={call.caller}
+                                  className="px-5 py-3.5 flex items-center justify-between gap-4 text-[13.5px]"
+                                >
+                                  <div className="min-w-0">
+                                    <div
+                                      className={`font-medium truncate ${
+                                        isDark ? "text-white" : "text-[#0B0F17]"
+                                      }`}
+                                    >
+                                      {call.topic}
+                                    </div>
+                                    <div
+                                      className={`text-[12px] font-mono ${
+                                        isDark ? "text-slate-400" : "text-slate-500"
+                                      }`}
+                                    >
+                                      {call.caller} · {call.duration}
+                                    </div>
+                                  </div>
+                                  <span
+                                    className={`px-2.5 py-1 rounded-full text-[11.5px] font-medium shrink-0 ${
+                                      isDark
+                                        ? "bg-white/[0.06] text-slate-200"
+                                        : "bg-slate-100 text-[#0B0F17]"
+                                    }`}
+                                  >
+                                    {call.outcome}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                </div>
               </div>
             </motion.div>
           </motion.div>
         </div>
-  </div>
-</section>
+      </div>
+    </section>
   );
 }

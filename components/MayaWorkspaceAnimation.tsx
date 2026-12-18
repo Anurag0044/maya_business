@@ -816,17 +816,29 @@ export default function MayaWorkspaceAnimation({
       {/* Top Window Header Bar: Minimal, Clean, Premium (No clutter)      */}
       {/* ----------------------------------------------------------------- */}
       <div
-        className={`px-4 sm:px-5 py-2.5 sm:py-3 border-b flex items-center justify-between text-[11px] font-mono tracking-wider transition-colors z-20 ${isDark
-          ? "bg-[#0D1018]/75 border-white/[0.07] text-[#9ca3af]"
-          : "bg-[#F8FAFC]/85 border-[#E2E8F0]/80 text-[#475569]"
+        className={`px-4 sm:px-5 py-2.5 border-b flex items-center justify-between text-[11px] font-mono tracking-wider transition-colors z-20 ${isDark
+          ? "bg-[#090B10]/85 border-white/[0.06] text-[#9ca3af]"
+          : "bg-[#F8FAFC]/90 border-slate-200/75 text-[#475569]"
           }`}
       >
         <div className="flex items-center gap-2">
-          {/* Classic macOS Colorful Traffic Lights */}
+          {/* Anodized Neutral Window Controls matching Workspace */}
           <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="w-2.5 h-2.5 rounded-full inline-block bg-[#FF5F56] border border-[#E0443E]/60 shadow-[0_0_6px_rgba(255,95,86,0.35)]" />
-            <span className="w-2.5 h-2.5 rounded-full inline-block bg-[#FFBD2E] border border-[#DEA123]/60 shadow-[0_0_6px_rgba(255,189,46,0.35)]" />
-            <span className="w-2.5 h-2.5 rounded-full inline-block bg-[#27C93F] border border-[#1AAB29]/60 shadow-[0_0_6px_rgba(39,201,63,0.35)]" />
+            <span
+              className={`w-2.5 h-2.5 rounded-full inline-block ${
+                isDark ? "bg-white/[0.16]" : "bg-slate-300/90"
+              }`}
+            />
+            <span
+              className={`w-2.5 h-2.5 rounded-full inline-block ${
+                isDark ? "bg-white/[0.11]" : "bg-slate-300/65"
+              }`}
+            />
+            <span
+              className={`w-2.5 h-2.5 rounded-full inline-block ${
+                isDark ? "bg-white/[0.08]" : "bg-slate-300/45"
+              }`}
+            />
           </div>
         </div>
       </div>
