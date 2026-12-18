@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   motion,
   useInView,
+  useMotionTemplate,
+  useMotionValue,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -75,7 +77,7 @@ const SOCIAL_LINKS: Array<{
   },
   {
     name: "Instagram",
-    href: "https://www.instagram.com",
+    href: "https://www.instagram.com/mayabusiness45?avpt=MTJqeDFsNDZvOW1i",
     renderIcon: () => (
       <svg
         viewBox="0 0 24 24"
@@ -95,7 +97,7 @@ const SOCIAL_LINKS: Array<{
   },
   {
     name: "LinkedIn",
-    href: "https://www.linkedin.com",
+    href: "https://www.linkedin.com/company/maya-business/",
     renderIcon: () => (
       <svg
         viewBox="0 0 24 24"
@@ -135,6 +137,19 @@ export default function Footer() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [hoveredLink, setHoveredLink] = useState<string | null>(null);
+  const [isMayaHovered, setIsMayaHovered] = useState(false);
+
+  const rawCursorX = useMotionValue(490);
+  const rawCursorY = useMotionValue(90);
+  const smoothCursorX = useSpring(rawCursorX, { stiffness: 220, damping: 28, mass: 0.4 });
+  const smoothCursorY = useSpring(rawCursorY, { stiffness: 220, damping: 28, mass: 0.4 });
+  const shineMask = useMotionTemplate`radial-gradient(280px circle at ${smoothCursorX}px ${smoothCursorY}px, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.45) 45%, transparent 78%)`;
+
+  const handleMayaMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    rawCursorX.set(e.clientX - rect.left);
+    rawCursorY.set(e.clientY - rect.top);
+  };
 
   const handleAnchorClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -518,11 +533,26 @@ export default function Footer() {
             isDark ? "text-[#717682]" : "text-[#64748B]"
           }`}
         >
-          <span suppressHydrationWarning>
-            © {new Date().getFullYear()} MAYA Business
-          </span>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1">
+            <span suppressHydrationWarning>
+              © {new Date().getFullYear()} MAYA Business
+            </span>
+            <span aria-hidden="true" className="opacity-45">
+              ·
+            </span>
+            <a
+              href="#terms"
+              className={`transition-colors duration-200 outline-none focus-visible:ring-1 rounded px-1 -mx-1 ${
+                isDark
+                  ? "hover:text-white focus-visible:ring-white/40"
+                  : "hover:text-[#0B0F17] focus-visible:ring-slate-400"
+              }`}
+            >
+              Terms &amp; Conditions
+            </a>
+          </div>
 
-          <div className="flex items-center gap-2" aria-label="Social Links">
+          <div className="flex items-center gap-3.5" aria-label="Social Links">
             {SOCIAL_LINKS.map((item) => (
               <a
                 key={item.name}
@@ -530,10 +560,10 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={item.name}
-                className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors duration-200 outline-none focus-visible:ring-1 ${
+                className={`p-1.5 -m-1 inline-flex items-center justify-center transition-colors duration-200 outline-none focus-visible:ring-1 rounded-md ${
                   isDark
-                    ? "border-white/[0.08] bg-white/[0.025] text-[#8e95a5] hover:text-white hover:bg-white/[0.06] hover:border-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] focus-visible:ring-white/40"
-                    : "border-slate-200/90 bg-slate-50/80 text-slate-500 hover:text-[#0B0F17] hover:bg-slate-100 hover:border-slate-300 shadow-2xs focus-visible:ring-slate-400"
+                    ? "text-[#8e95a5] hover:text-white focus-visible:ring-white/40"
+                    : "text-slate-500 hover:text-[#0B0F17] focus-visible:ring-slate-400"
                 }`}
               >
                 {item.renderIcon()}
@@ -546,7 +576,7 @@ export default function Footer() {
       {/* 3. Monumental Etched Cold-Aura Silhouette Floor */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none relative z-0 max-w-[1360px] mx-auto px-6 sm:px-10 lg:px-14 pt-2 pb-4 sm:pb-6 flex justify-center overflow-hidden"
+        className="select-none relative z-0 max-w-[1360px] mx-auto px-6 sm:px-10 lg:px-14 pt-2 pb-4 sm:pb-6 flex justify-center overflow-hidden"
         style={{
           maskImage:
             "linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.38) 58%, transparent 100%)",
@@ -554,13 +584,42 @@ export default function Footer() {
             "linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.38) 58%, transparent 100%)",
         }}
       >
-        <MayaWordmark
-          gradient
-          isDark={isDark}
-          className={`w-full max-w-[980px] h-auto ${
-            isDark ? "opacity-[0.045]" : "opacity-[0.045]"
-          }`}
-        />
+        <div
+          onMouseEnter={() => setIsMayaHovered(true)}
+          onMouseLeave={() => setIsMayaHovered(false)}
+          onMouseMove={handleMayaMouseMove}
+          className="relative w-full max-w-[980px] cursor-default"
+        >
+          <MayaWordmark
+            gradient
+            isDark={isDark}
+            className={`w-full h-auto transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              isMayaHovered ? "opacity-[0.09]" : "opacity-[0.045]"
+            }`}
+          />
+
+          {!shouldReduceMotion && (
+            <motion.div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              style={{
+                opacity: isMayaHovered ? 1 : 0,
+                maskImage: shineMask,
+                WebkitMaskImage: shineMask,
+              }}
+            >
+              <MayaWordmark
+                gradient
+                isDark={isDark}
+                className={`w-full h-auto ${
+                  isDark
+                    ? "opacity-[0.42] drop-shadow-[0_0_24px_rgba(186,230,253,0.35)]"
+                    : "opacity-[0.32] drop-shadow-[0_0_18px_rgba(15,23,42,0.16)]"
+                }`}
+              />
+            </motion.div>
+          )}
+        </div>
       </div>
     </footer>
   );

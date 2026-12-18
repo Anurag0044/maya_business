@@ -434,7 +434,7 @@ export default function WorkspaceShowcase() {
                 isDark ? "text-[#586072]" : "text-[#64748B]"
               }`}
             >
-              Built for total clarity.
+              All in one place.
             </span>
           </h2>
 
