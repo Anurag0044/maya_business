@@ -386,14 +386,10 @@ export default function WorkspaceShowcase() {
     "M 25 85 C 50 80, 55 72, 75 70 C 105 66, 110 59, 130 56 C 160 52, 165 47, 185 45 C 215 42, 225 28, 245 28 C 275 28, 285 33, 305 35 C 335 38, 345 49, 365 52";
   const areaPath = `${linePath} L 365 105 L 25 105 Z`;
 
-  // Flat, matte Apple-grade card tokens (no heavy gradient bevels)
+  // Flat, matte Apple-grade card tokens shared across KPI tiles and analytics cards
   const appleCardClass = isDark
     ? "bg-[#0D1017] border-white/[0.075] hover:border-white/[0.14]"
     : "bg-white border-slate-200/85 hover:border-slate-300/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)]";
-
-  const kpiTileClass = isDark
-    ? "bg-[#0D1017] border-white/[0.075] hover:border-white/[0.14]"
-    : "bg-[#F8FAFC]/85 border-slate-200/85 hover:border-slate-300";
 
   return (
     <section
@@ -741,7 +737,7 @@ export default function WorkspaceShowcase() {
                                 if (isClickable) setActiveTab(item.id as ReplicaTab);
                               }}
                               className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] tracking-[-0.005em] transition-all duration-150 ${
-                                isClickable ? "cursor-pointer" : "cursor-default opacity-65"
+                                isClickable ? "cursor-pointer" : "cursor-default"
                               } ${
                                 isActive
                                   ? isDark
@@ -752,22 +748,22 @@ export default function WorkspaceShowcase() {
                                       ? "text-[#8e95a5] hover:text-white hover:bg-white/[0.04]"
                                       : "text-[#475569] hover:text-[#0F172A] hover:bg-slate-100/80"
                                     : isDark
-                                      ? "text-[#6b7280]"
-                                      : "text-[#64748B]"
+                                      ? "text-[#585f6d]"
+                                      : "text-[#475569]"
                               }`}
                             >
                               <Icon className="w-3.5 h-3.5 shrink-0 stroke-[1.7]" />
                               <span className="truncate">{item.label}</span>
                               {item.badge && (
                                 <span
-                                  className={`ml-auto text-[11px] font-medium tabular-nums ${
+                                  className={`ml-auto text-[11px] font-semibold tabular-nums ${
                                     isActive
                                       ? isDark
                                         ? "text-white/90"
-                                        : "text-white/85"
+                                        : "text-white/95"
                                       : isDark
-                                        ? "text-slate-500"
-                                        : "text-slate-400"
+                                        ? "text-slate-500 font-medium"
+                                        : "text-[#334155]"
                                   }`}
                                 >
                                   {item.badge}
@@ -907,26 +903,26 @@ export default function WorkspaceShowcase() {
                                       delay: shouldReduceMotion ? 0 : 0.14 + idx * 0.05,
                                       ease: EASE_EXPO,
                                     }}
-                                    className={`relative p-4 rounded-[18px] border flex flex-col justify-between transition-colors duration-200 ${kpiTileClass}`}
+                                    className={`relative p-4 sm:p-4.5 rounded-[20px] border flex flex-col justify-between overflow-hidden transition-colors duration-200 ${appleCardClass}`}
                                   >
                                     {/* Top Row: Clean Title + Bare Telemetry Delta */}
                                     <div className="flex items-center justify-between gap-2">
                                       <span
-                                        className={`text-[12px] font-medium tracking-[-0.01em] truncate ${
-                                          isDark ? "text-slate-300" : "text-slate-600"
+                                        className={`text-[12.5px] font-medium tracking-[-0.01em] truncate ${
+                                          isDark ? "text-slate-200" : "text-[#0B0F17]"
                                         }`}
                                       >
                                         {card.label}
                                       </span>
                                       <span
-                                        className={`text-[11.5px] font-medium tracking-[-0.01em] tabular-nums shrink-0 ${
+                                        className={`text-[11.5px] font-semibold tracking-[-0.01em] tabular-nums shrink-0 ${
                                           card.isPositive
                                             ? isDark
-                                              ? "text-[#FBBF24]"
-                                              : "text-[#B45309]"
+                                              ? "text-[#FBBF24] font-medium"
+                                              : "text-[#946200]"
                                             : isDark
-                                              ? "text-rose-400"
-                                              : "text-rose-600"
+                                              ? "text-rose-400 font-medium"
+                                              : "text-[#BE123C]"
                                         }`}
                                       >
                                         {card.isPositive ? "+" : "-"}
@@ -1027,7 +1023,7 @@ export default function WorkspaceShowcase() {
                                     {/* Bottom Row: Whisper-Quiet Context */}
                                     <p
                                       className={`text-[11.5px] tracking-[-0.005em] truncate ${
-                                        isDark ? "text-slate-500" : "text-slate-400"
+                                        isDark ? "text-slate-500" : "text-slate-600 font-medium"
                                       }`}
                                     >
                                       {card.sublabel}
@@ -1069,7 +1065,7 @@ export default function WorkspaceShowcase() {
                                     </h4>
                                     <p
                                       className={`text-[12px] mt-0.5 ${
-                                        isDark ? "text-slate-400" : "text-slate-500"
+                                        isDark ? "text-slate-400" : "text-slate-600"
                                       }`}
                                     >
                                       Channel attribution
@@ -1077,7 +1073,7 @@ export default function WorkspaceShowcase() {
                                   </div>
                                   <span
                                     className={`inline-flex items-center gap-1 text-[11.5px] font-medium ${
-                                      isDark ? "text-slate-400" : "text-slate-500"
+                                      isDark ? "text-slate-400" : "text-slate-600"
                                     }`}
                                   >
                                     <span>Last 7 days</span>
@@ -1253,8 +1249,8 @@ export default function WorkspaceShowcase() {
                                         {activeSlice && <span>{activeSlice.pct}%</span>}
                                       </span>
                                       <span
-                                        className={`mt-1.5 text-[8.5px] font-medium uppercase tracking-[0.15em] ${
-                                          isDark ? "text-slate-400" : "text-slate-500"
+                                        className={`mt-1.5 text-[8.5px] font-semibold uppercase tracking-[0.15em] ${
+                                          isDark ? "text-slate-400 font-medium" : "text-slate-600"
                                         }`}
                                       >
                                         {activeSlice ? activeSlice.name : "Total Leads"}
@@ -1319,21 +1315,21 @@ export default function WorkspaceShowcase() {
                                                     : "text-[#0B0F17]"
                                                   : isDark
                                                     ? "text-slate-300"
-                                                    : "text-slate-600"
+                                                    : "text-slate-700"
                                               }`}
                                             >
                                               {slice.name}
                                             </span>
                                           </span>
                                           <span
-                                            className={`text-[12.5px] font-medium tabular-nums ${
+                                            className={`text-[12.5px] tabular-nums ${
                                               isActive
                                                 ? isDark
-                                                  ? "text-white"
-                                                  : "text-[#0B0F17]"
+                                                  ? "text-white font-medium"
+                                                  : "text-[#0B0F17] font-semibold"
                                                 : isDark
-                                                  ? "text-slate-400"
-                                                  : "text-slate-500"
+                                                  ? "text-slate-400 font-medium"
+                                                  : "text-[#1E293B] font-semibold"
                                             }`}
                                           >
                                             {slice.pct}%
@@ -1375,7 +1371,7 @@ export default function WorkspaceShowcase() {
                                     </h4>
                                     <p
                                       className={`text-[12px] mt-0.5 ${
-                                        isDark ? "text-slate-400" : "text-slate-500"
+                                        isDark ? "text-slate-400" : "text-slate-600"
                                       }`}
                                     >
                                       Bookings scheduled this week
@@ -1383,7 +1379,7 @@ export default function WorkspaceShowcase() {
                                   </div>
                                   <span
                                     className={`inline-flex items-center gap-1 text-[11.5px] font-medium ${
-                                      isDark ? "text-slate-400" : "text-slate-500"
+                                      isDark ? "text-slate-400" : "text-slate-600"
                                     }`}
                                   >
                                     <span>This week</span>
@@ -1394,7 +1390,7 @@ export default function WorkspaceShowcase() {
                                 <div className="relative w-full h-36 my-auto flex items-center">
                                   <div
                                     className={`absolute left-0 top-1 bottom-2 w-5 flex flex-col justify-between text-[11px] tabular-nums ${
-                                      isDark ? "text-slate-500" : "text-slate-400"
+                                      isDark ? "text-slate-500" : "text-slate-700 font-medium"
                                     }`}
                                   >
                                     <span>15</span>
@@ -1440,7 +1436,7 @@ export default function WorkspaceShowcase() {
                                           stroke={
                                             isDark
                                               ? "rgba(255,255,255,0.045)"
-                                              : "rgba(15,23,42,0.045)"
+                                              : "rgba(15,23,42,0.075)"
                                           }
                                           strokeWidth="0.75"
                                         />
@@ -1605,10 +1601,10 @@ export default function WorkspaceShowcase() {
                                             : "bg-white border-slate-200 text-[#0F172A] shadow-sm"
                                         }`}
                                       >
-                                        <span className="font-medium tabular-nums">
+                                        <span className="font-semibold tabular-nums">
                                           {activePoint.value}
                                         </span>
-                                        <span className={isDark ? "text-slate-400" : "text-slate-500"}>
+                                        <span className={isDark ? "text-slate-400" : "text-slate-600"}>
                                           {activePoint.day}
                                         </span>
                                       </motion.div>
@@ -1618,7 +1614,7 @@ export default function WorkspaceShowcase() {
 
                                 <div
                                   className={`flex justify-between pl-6 pr-2 text-[11.5px] ${
-                                    isDark ? "text-slate-500" : "text-slate-400"
+                                    isDark ? "text-slate-500" : "text-slate-600 font-medium"
                                   }`}
                                 >
                                   {TREND_POINTS.map((pt) => (
@@ -1755,7 +1751,7 @@ export default function WorkspaceShowcase() {
                                   <div className="flex items-center gap-3.5 min-w-0">
                                     <span
                                       className={`font-mono text-[12px] tabular-nums shrink-0 ${
-                                        isDark ? "text-slate-400" : "text-slate-500"
+                                        isDark ? "text-slate-400" : "text-slate-600 font-medium"
                                       }`}
                                     >
                                       {appt.time}
@@ -1840,7 +1836,7 @@ export default function WorkspaceShowcase() {
                                     </div>
                                     <div
                                       className={`text-[12px] font-mono ${
-                                        isDark ? "text-slate-400" : "text-slate-500"
+                                        isDark ? "text-slate-400" : "text-slate-600"
                                       }`}
                                     >
                                       {call.caller} · {call.duration}

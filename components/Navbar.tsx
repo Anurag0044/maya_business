@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useId } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion, LayoutGroup } from "framer-motion";
 import { Menu, X, ArrowUpRight, ChevronDown } from "lucide-react";
 import MayaBrand from "./MayaBrand";
 import ThemeToggle from "./ThemeToggle";
@@ -37,7 +37,12 @@ export default function Navbar() {
   const isLight = theme === "light";
   const shouldReduceMotion = useReducedMotion();
   const productDropdownRef = useRef<HTMLDivElement>(null);
-  const [activeItem, setActiveItem] = useState<string>("/#maya-receptionist");
+  const navLayoutId = useId();
+  const [activeItem, setActiveItem] = useState<string>(() => {
+    if (pathname === "/about") return "/about";
+    if (pathname === "/") return "/#maya-receptionist";
+    return "";
+  });
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isPastHero, setIsPastHero] = useState(false);
@@ -114,6 +119,7 @@ export default function Navbar() {
   const currentSelection = hoveredItem || activeItem;
   const hasDarkHero = pathname === "/";
   const isLightBar = isLight && (!hasDarkHero || isPastHero || mobileMenuOpen);
+  const skipEntrance = Boolean(shouldReduceMotion) || pathname !== "/";
 
   const handleNavClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -136,14 +142,14 @@ export default function Navbar() {
 
   return (
     <motion.header
-      initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
+      initial={skipEntrance ? false : { opacity: 0, y: -10 }}
       animate={
-        isPageReady || shouldReduceMotion
+        isPageReady || skipEntrance
           ? { opacity: 1, y: 0 }
           : { opacity: 0, y: -10 }
       }
-      transition={{ duration: shouldReduceMotion ? 0 : 0.75, ease: [0.16, 1, 0.3, 1] }}
-      className={`fixed top-0 inset-x-0 z-50 px-4 sm:px-10 lg:px-14 transition-all duration-300 ${
+      transition={{ duration: skipEntrance ? 0 : 0.75, ease: [0.16, 1, 0.3, 1] }}
+      className={`fixed top-0 inset-x-0 z-50 px-4 sm:px-10 lg:px-14 transition-[padding,background-color,border-color,box-shadow] duration-300 ${
         isScrolled || mobileMenuOpen
           ? isLightBar
             ? "py-2.5 sm:py-3 bg-white/88 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_8px_32px_rgba(15,23,42,0.06)]"
@@ -155,7 +161,10 @@ export default function Navbar() {
     >
       <div className="flex items-center justify-between gap-4 min-w-0">
         {/* Brand Identity: Authentic Precision Vector Lockup */}
-        <MayaBrand surface={isLightBar ? "light" : "dark"} />
+        <MayaBrand
+          surface={isLightBar ? "light" : "dark"}
+          animated={pathname === "/"}
+        />
 
         {/* Navigation Links + Apple-Minimal Contact Pill: Centered Architectural Capsule */}
         <nav
@@ -168,7 +177,8 @@ export default function Navbar() {
           role="navigation"
           aria-label="Main Navigation"
         >
-          <div className="flex items-center gap-0.5">
+          <LayoutGroup id={navLayoutId}>
+            <div className="flex items-center gap-0.5">
             {NAV_ITEMS.map((item) => {
               const isSelected = currentSelection === item.href && item.label === (NAV_ITEMS.find((n) => n.href === currentSelection)?.label ?? item.label);
 
@@ -207,9 +217,9 @@ export default function Navbar() {
                               ? { duration: 0 }
                               : {
                                 type: "spring",
-                                stiffness: 95,
-                                damping: 18,
-                                mass: 0.85,
+                                stiffness: 360,
+                                damping: 32,
+                                mass: 0.7,
                               }
                           }
                         />
@@ -338,9 +348,9 @@ export default function Navbar() {
                           ? { duration: 0 }
                           : {
                             type: "spring",
-                            stiffness: 95,
-                            damping: 18,
-                            mass: 0.85,
+                            stiffness: 360,
+                            damping: 32,
+                            mass: 0.7,
                           }
                       }
                     />
@@ -397,7 +407,8 @@ export default function Navbar() {
                 </Link>
               );
             })}
-          </div>
+            </div>
+          </LayoutGroup>
 
           <span
             aria-hidden="true"
